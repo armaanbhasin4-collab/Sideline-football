@@ -1,0 +1,377 @@
+// The single entry point for user actions. Every action is permission-checked HERE (engine side),
+// not just hidden in the UI, and uses the same rules/resources as the AI.
+import type { DefCall, OffCall, PracticePlan, Pos, WorldState, Unit, Promise_, STPlan } from './types';
+import { unitOfPos, DEFAULT_ST_PLAN } from './types';
+import { userCoach, userSchool, autoDepth } from './world';
+import { changeScheme, normalizeAlloc } from './practice';
+import { OFF_SCHEMES, DEF_SCHEMES, CONCEPTS, FORMATIONS } from './engine/playbook';
+import { currentNeed, step, other, type MgmtInput } from './engine/game';
+import { aiFourth } from './engine/ai';
+import { applyGameResult, createLive, resolveGameDay, rulesetFor, userGameToday, withRng } from './season';
+import { makeOffer, scoutEst, userControls, commitsTo, classLimit } from './recruiting';
+import { canCommit, commit, requestSupport } from './finance';
+import { retentionTalk } from './portal';
+import { respondToOffer, expressInterest } from './career';
+import { clamp } from './rng';
+import { sendInbox } from './news';
+import type { PlayEvent } from './types';
+
+export interface Result { ok: boolean; msg: string; event?: PlayEvent | null }
+const ok = (msg = 'Done.'): Result => ({ ok: true, msg });
+const no = (msg: string): Result => ({ ok: false, msg });
+
+export function unitAuthority(w: WorldState, unit: Unit): boolean {
+  const c = userCoach(w);
+  if (!c.job) return false;
+  const a = c.job.authority;
+  if (unit === 'offense') return a.callOffense;
+  if (unit === 'defense') return a.callDefense;
+  return a.specialTeams;
+}
+const roleName = (u: Unit) => (u === 'offense' ? 'offensive coordinator' : u === 'defense' ? 'defensive coordinator' : 'head coach / special teams coordinator');
+
+export function setDepth(w: WorldState, pos: Pos, order: string[]): Result {
+  const unit = unitOfPos(pos);
+  if (!unitAuthority(w, unit)) return no(`Unauthorized: the ${pos} depth chart belongs to the ${roleName(unit)}.`);
+  const sid = userSchool(w)!;
+  const pr = w.programs[sid];
+  const valid = new Set((pr.depth[pos] ?? []));
+  if (order.length !== valid.size || !order.every((id) => valid.has(id))) return no('Depth chart must contain exactly the current players at that position.');
+  pr.depth[pos] = order;
+  return ok(`${pos} depth chart updated.`);
+}
+
+export function setRotation(w: WorldState, pos: Pos, value: number): Result {
+  const unit = unitOfPos(pos);
+  if (!unitAuthority(w, unit)) return no(`Unauthorized: ${pos} rotation belongs to the ${roleName(unit)}.`);
+  w.programs[userSchool(w)!].rotation[pos] = clamp(value, 0, 1);
+  return ok(`${pos} rotation set to ${Math.round(value * 100)}%.`);
+}
+
+export function setPractice(w: WorldState, unit: 'offense' | 'defense', plan: PracticePlan): Result {
+  if (!unitAuthority(w, unit)) return no(`Unauthorized: ${unit} practice is run by the ${roleName(unit)}.`);
+  const p = { intensity: clamp(Math.round(plan.intensity), 1, 5), alloc: normalizeAlloc(plan.alloc), emphasis: plan.emphasis.slice(0, 3) };
+  w.programs[userSchool(w)!].practice[unit] = p;
+  return ok(`${unit} practice plan saved. It takes effect at the next scheduled session (Thursday) and resolves once.`);
+}
+
+export function setScheme(w: WorldState, unit: 'offense' | 'defense', scheme: string): Result {
+  if (!unitAuthority(w, unit)) return no(`Unauthorized: the ${unit} scheme belongs to the ${roleName(unit)}.`);
+  if (unit === 'offense' && !OFF_SCHEMES[scheme]) return no('Unknown scheme.');
+  if (unit === 'defense' && !DEF_SCHEMES[scheme]) return no('Unknown scheme.');
+  if (w.live) return no('Cannot change schemes during a game.');
+  changeScheme(w, userSchool(w)!, unit, scheme);
+  return ok(`Switched ${unit} to ${unit === 'offense' ? OFF_SCHEMES[scheme].name : DEF_SCHEMES[scheme].name}. Familiarity dropped; installation restarts.`);
+}
+
+export function setPlaycalling(w: WorldState, offense: boolean, defense: boolean): Result {
+  const c = userCoach(w);
+  if (c.job?.role !== 'HC') return no('Only the head coach decides who calls plays.');
+  w.user.callOffense = offense; w.user.callDefense = defense;
+  return ok(`You will call: ${[offense && 'offense', defense && 'defense'].filter(Boolean).join(' & ') || 'neither (fully delegated)'}.`);
+}
+
+// ---------------------------------------------------------------- recruiting
+function spendHours(w: WorldState, h: number): string | null {
+  if (w.user.weeklyHoursUsed + h > w.user.recruitHours) return `Not enough recruiting hours this week (${w.user.recruitHours - w.user.weeklyHoursUsed} left; resets Monday).`;
+  w.user.weeklyHoursUsed += h; return null;
+}
+function recruitGuard(w: WorldState, pid: string): string | null {
+  const p = w.prospects[pid];
+  if (!p) return 'Prospect not found.';
+  if (!userSchool(w)) return 'You are not employed.';
+  if (!userControls(w, p.pos)) return `Unauthorized: recruiting ${p.pos}s is handled by the ${unitOfPos(p.pos) === 'offense' ? 'offensive' : 'defensive'} staff.`;
+  if (p.status === 'signed' || p.status === 'enrolled') return `${p.first} ${p.last} has already signed with ${w.schools[p.signedWith!]?.name}.`;
+  if (w.day > rulesetFor(w).recruiting.nationalSigningDay) return 'The recruiting cycle is over.';
+  return null;
+}
+export function boardAdd(w: WorldState, pid: string): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  if (w.user.board.includes(pid)) return no('Already on your board.');
+  if (w.user.board.length >= 40) return no('Board is full (40).');
+  w.user.board.push(pid);
+  const sid = userSchool(w)!;
+  if (!w.programs[sid].board.includes(pid)) w.programs[sid].board.push(pid);
+  return ok('Added to board.');
+}
+export function boardRemove(w: WorldState, pid: string): Result { w.user.board = w.user.board.filter((x) => x !== pid); return ok('Removed.'); }
+export function scout(w: WorldState, pid: string): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  const e = spendHours(w, 2); if (e) return no(e);
+  const sid = userSchool(w)!, p = w.prospects[pid];
+  const sc = (p.scout[sid] ??= { acc: 15 + p.stars * 5, est: 0 });
+  sc.acc = clamp(sc.acc + 12 + userCoach(w).attrs.scouting / 6, 0, 97);
+  return ok(`Film study: evaluation confidence now ${Math.round(sc.acc)}%. Estimated OVR ${scoutEst(w, p, sid).est}.`);
+}
+export function contact(w: WorldState, pid: string): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  const e = spendHours(w, 1); if (e) return no(e);
+  const sid = userSchool(w)!, p = w.prospects[pid];
+  const gain = 3 + userCoach(w).attrs.recruiting / 25;
+  p.interest[sid] = clamp((p.interest[sid] ?? 0) + gain, 0, 100);
+  return ok(`Call went well (+${gain.toFixed(1)} interest).`);
+}
+export function offer(w: WorldState, pid: string): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  const sid = userSchool(w)!, p = w.prospects[pid];
+  if (p.offers.includes(sid)) return no('Already offered.');
+  const outstanding = Object.values(w.prospects).filter((x) => x.offers.includes(sid) && x.status !== 'signed').length;
+  if (outstanding >= classLimit(w, sid) * 2.5) return no('Too many outstanding offers for the class size.');
+  makeOffer(w, p, sid);
+  const s = w.schools[sid];
+  return ok(s.aid === 'need-based' ? 'Admissions support extended (Ivy: no athletic scholarship; admission and need-based aid are decided by the school).' : s.aid === 'non-scholarship' ? 'Roster-spot offer extended (non-scholarship program).' : 'Scholarship offer extended.');
+}
+export function scheduleVisit(w: WorldState, pid: string): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  const sid = userSchool(w)!, p = w.prospects[pid];
+  if (p.visits.some((v) => v.schoolId === sid)) return no('Visit already scheduled/taken.');
+  if (p.visits.length >= rulesetFor(w).recruiting.officialVisitsPerProspect) return no('Prospect has used all official visits.');
+  const e = spendHours(w, 3); if (e) return no(e);
+  const day = w.day + 7;
+  p.visits.push({ schoolId: sid, day, done: false });
+  const pr = w.programs[sid];
+  const gain = 6 + pr.facilities / 15 + pr.fanSupport / 25;
+  p.interest[sid] = clamp((p.interest[sid] ?? 0) + gain, 0, 100);
+  return ok(`Official visit scheduled (+${gain.toFixed(0)} interest).`);
+}
+export function promise(w: WorldState, pid: string, kind: 'starter' | 'playing-time'): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  const sid = userSchool(w)!, p = w.prospects[pid];
+  if (p.promises.some((x) => x.schoolId === sid)) return no('You already made him a promise.');
+  if (kind === 'starter') {
+    const open = Object.values(w.promises).filter((x) => x.schoolId === sid && x.kind === 'starter' && x.status === 'open' && x.season === w.season + 1 && (w.prospects[x.playerId]?.pos ?? w.players[x.playerId]?.pos) === p.pos).length;
+    if (open >= 1) return no(`You already promised a starting ${p.pos} job to someone in this class — a second promise would not be credible.`);
+  }
+  const id = `pr${Object.keys(w.promises).length + 1}`;
+  const pm: Promise_ = { id, schoolId: sid, coachId: userCoach(w).id, playerId: pid, kind, season: w.season + 1, made: w.day, status: 'open', text: kind === 'starter' ? `Start as a freshman in ${w.season + 1}` : `Meaningful playing time in ${w.season + 1}` };
+  w.promises[id] = pm; p.promises.push({ schoolId: sid, promiseId: id });
+  p.interest[sid] = clamp((p.interest[sid] ?? 0) + (kind === 'starter' ? 12 : 6), 0, 100);
+  return ok(`Promise made and recorded: "${pm.text}". Breaking it will hurt trust and retention.`);
+}
+export function compOffer(w: WorldState, pid: string, annual: number, years: number): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  const sid = userSchool(w)!, p = w.prospects[pid];
+  const err = canCommit(w, sid, { playerId: pid, annual, years, kind: 'recruit', note: '', byCoachId: userCoach(w).id });
+  if (err) return no(err);
+  commit(w, sid, { playerId: pid, annual, years, kind: 'recruit', note: `Institutional agreement for ${p.first} ${p.last} (void if he signs elsewhere)`, byCoachId: userCoach(w).id });
+  const ratio = annual / Math.max(10_000, p.nilAsk || 20_000);
+  p.interest[sid] = clamp((p.interest[sid] ?? 0) + Math.min(20, 8 * ratio * (0.5 + p.prefs.money)), 0, 100);
+  return ok(`Committed $${annual.toLocaleString()}/yr × ${years} from your allocation (binding if he signs).`);
+}
+
+// ---------------------------------------------------------------- retention & finance
+export function talk(w: WorldState, playerId: string, plan: 'development' | 'depth' | 'starter'): Result {
+  const msg = withRng(w, (rng) => retentionTalk(w, playerId, plan, rng));
+  return { ok: !msg.startsWith('Unknown') && !msg.includes('outside your authority') && !msg.includes('not be credible'), msg };
+}
+export function retentionComp(w: WorldState, playerId: string, annual: number, years: number): Result {
+  const sid = userSchool(w); if (!sid) return no('You are not employed.');
+  const p = w.players[playerId];
+  if (!p || p.schoolId !== sid) return no('Not on your roster.');
+  const err = canCommit(w, sid, { playerId, annual, years, kind: 'retention', note: '', byCoachId: userCoach(w).id });
+  if (err) return no(err);
+  commit(w, sid, { playerId, annual, years, kind: 'retention', note: `Retention agreement for ${p.first} ${p.last}`, byCoachId: userCoach(w).id });
+  p.dissatisfaction = clamp(p.dissatisfaction - 35, 0, 100);
+  if (p.portal === 'considering' && p.dissatisfaction < 50) p.portal = 'none';
+  return ok(`Retention agreement: $${annual.toLocaleString()}/yr × ${years}. Recorded as a financial obligation.`);
+}
+export function askSupport(w: WorldState): Result { const m = withRng(w, (rng) => requestSupport(w, rng)); return { ok: m.startsWith('Head coach approved'), msg: m }; }
+export function respondJob(w: WorldState, offerId: string, accept: boolean): Result { if (w.live) return no('Finish the game first.'); const m = respondToOffer(w, offerId, accept); return { ok: !m.includes('no longer') && !m.includes('expired'), msg: m }; }
+export function interest(w: WorldState, schoolId: string): Result { expressInterest(w, schoolId); return ok(`Your agent let ${w.schools[schoolId].name} know you are interested.`); }
+
+// ---------------------------------------------------------------- live game
+export function startUserGame(w: WorldState): Result {
+  if (w.live) return ok('Game already in progress.');
+  const g = userGameToday(w);
+  if (!g) return no('No game today.');
+  const live = createLive(w, g.id);
+  const c = userCoach(w);
+  const sid = userSchool(w)!;
+  live.userTeam = sid;
+  live.userControls = {
+    offense: !!c.job?.authority.callOffense && w.user.callOffense,
+    defense: !!c.job?.authority.callDefense && w.user.callDefense,
+    gameMgmt: !!c.job?.authority.gameManagement,
+    special: !!c.job?.authority.specialTeams,
+  };
+  if (live.userControls.special) (live.stPlan ??= {})[sid] = { ...DEFAULT_ST_PLAN, ...(w.user.stPlan ?? {}) };
+  g.status = 'live';
+  w.live = live;
+  return ok('Kickoff!');
+}
+
+export type UserNeed = { kind: 'offense' | 'defense'; fourth: boolean; pat: boolean } | { kind: 'mgmt-fourth' } | { kind: 'special-kickoff'; onsideAllowed: boolean } | { kind: 'mgmt-pat' } | { kind: 'auto' } | { kind: 'final' };
+export function userNeed(w: WorldState): UserNeed {
+  const g = w.live; if (!g) return { kind: 'final' };
+  const n = currentNeed(g, rulesetFor(w));
+  const uc = g.userControls!;
+  if (n.kind === 'final') return { kind: 'final' };
+  if (n.kind === 'kickoff') return n.kicking === g.userTeam && uc.special ? { kind: 'special-kickoff', onsideAllowed: uc.gameMgmt } : { kind: 'auto' };
+  if (n.kind === 'pat') {
+    if (n.team === g.userTeam && uc.gameMgmt && !n.mustGoForTwo) return { kind: 'mgmt-pat' };
+    return { kind: 'auto' };
+  }
+  const userOff = n.offense === g.userTeam, userDef = n.defense === g.userTeam;
+  if (n.fourthDown && userOff && uc.gameMgmt) return { kind: 'mgmt-fourth' };
+  if (userOff && uc.offense) return { kind: 'offense', fourth: n.fourthDown, pat: false };
+  if (userDef && uc.defense) return { kind: 'defense', fourth: n.fourthDown, pat: false };
+  return { kind: 'auto' };
+}
+
+export interface SnapRequest { off?: OffCall; def?: DefCall; mgmt?: MgmtInput; recommendFourth?: 'go' | 'punt' | 'fg' }
+/** One snap with user inputs. Inputs for units the user does not control are rejected. */
+export function userSnap(w: WorldState, req: SnapRequest, expectN: number): Result {
+  const g = w.live; if (!g) return no('No live game.');
+  if (g.events.length !== expectN) return { ok: true, msg: 'Already resolved.', event: null }; // idempotent (double-click/replay)
+  const n = currentNeed(g, rulesetFor(w));
+  const uc = g.userControls!;
+  if (n.kind === 'final') return no('Game over.');
+  const userTeam = g.userTeam!;
+  if (req.off) {
+    if (!(n.kind === 'scrimmage' || n.kind === 'pat') || (n.kind === 'scrimmage' ? n.offense : n.team) !== userTeam) return no('Your team is not on offense.');
+    if (!uc.offense) return no('Unauthorized: offensive playcalling belongs to the offensive coordinator.');
+    if (!CONCEPTS[req.off.concept] || !FORMATIONS[req.off.formation]) return no('Unknown play.');
+  }
+  if (req.def) {
+    if (n.kind !== 'scrimmage' && n.kind !== 'pat') return no('Not a scrimmage down.');
+    const defTeam = n.kind === 'scrimmage' ? n.defense : other(g, n.team);
+    if (defTeam !== userTeam) return no('Your team is not on defense.');
+    if (!uc.defense) return no('Unauthorized: defensive playcalling belongs to the defensive coordinator.');
+  }
+  if (req.mgmt && (req.mgmt.fourth || req.mgmt.pat || (req.mgmt.timeout && req.mgmt.timeout !== 'none') || req.mgmt.onside !== undefined) && !uc.gameMgmt) return no('Unauthorized: fourth downs, timeouts and kicking decisions belong to the head coach. Use a recommendation instead.');
+  if (req.mgmt?.kick) {
+    if (n.kind !== 'kickoff' || n.kicking !== userTeam) return no('Your team is not kicking off.');
+    if (!uc.special) return no('Unauthorized: kickoff calls belong to the special teams coordinator or head coach.');
+    if (req.mgmt.kick === 'onside' && !uc.gameMgmt) return no('Unauthorized: an onside kick is the head coach\'s decision.');
+  }
+  if (req.mgmt?.punt) {
+    if (!(n.kind === 'scrimmage' && n.fourthDown && n.offense === userTeam)) return no('Not your punt.');
+    if (!uc.special && !uc.gameMgmt) return no('Unauthorized: punt calls belong to the special teams coordinator or head coach.');
+  }
+  if (req.mgmt?.fake) {
+    if (!(n.kind === 'scrimmage' && n.fourthDown && n.offense === userTeam)) return no('A fake can only be called on your own fourth down.');
+    if (!uc.gameMgmt) return no('Unauthorized: fakes are the head coach\'s decision.');
+    if (req.mgmt.fourth !== 'punt' && req.mgmt.fourth !== 'fg') return no('A fake needs a punt or field-goal formation.');
+  }
+  let mgmt = req.mgmt;
+  if (req.recommendFourth && !uc.gameMgmt && n.kind === 'scrimmage' && n.fourthDown && n.offense === userTeam) {
+    // AI head coach weighs the coordinator's recommendation
+    const ai = aiFourth(g, userTeam);
+    const c = userCoach(w), hc = w.programs[userTeam].staff.HC;
+    const trust = clamp(0.45 + (c.relationships[hc ?? ''] ?? 0) / 200 + ((c.lastEval?.score ?? 50) - 50) / 200, 0.1, 0.9);
+    const followed = ai === req.recommendFourth || withRng(w, (r) => r.chance(trust));
+    mgmt = { ...(mgmt ?? {}), fourth: followed ? req.recommendFourth : ai };
+    w.user.recommendations.push({ day: w.day, text: `Recommended ${req.recommendFourth} on 4th down; head coach ${followed ? 'agreed' : `chose ${ai}`}.` });
+  }
+  // the opponent's pre-chosen call (from prepareSnap) is used if it exists for this snap
+  let off = req.off, def = req.def;
+  if (g.pending && g.pending.n === g.events.length) { off = off ?? g.pending.off; def = def ?? g.pending.def; }
+  const ev = step(g, { off, def, mgmt, offCaller: req.off ? 'user' : undefined, defCaller: req.def ? 'user' : undefined }, expectN, rulesetFor(w));
+  return { ok: true, msg: ev?.result ?? '', event: ev };
+}
+
+/** Standing special-teams plan (kickoff style, punt style, kick/punt return strategy). */
+export function setSTPlan(w: WorldState, patch: Partial<STPlan>): Result {
+  const c = userCoach(w);
+  if (!c.job?.authority.specialTeams) return no('Unauthorized: the special teams plan belongs to the special teams coordinator or head coach.');
+  const plan: STPlan = { ...DEFAULT_ST_PLAN, ...(w.user.stPlan ?? {}), ...patch };
+  if (!['deep', 'squib'].includes(plan.kick) || !['normal', 'directional', 'rugby'].includes(plan.punt) || !['return', 'safe'].includes(plan.kr) || !['return', 'fair', 'block'].includes(plan.pr)) return no('Unknown special teams option.');
+  w.user.stPlan = plan;
+  const sid = userSchool(w);
+  if (w.live && sid && w.live.userTeam === sid) (w.live.stPlan ??= {})[sid] = { ...plan };
+  return ok('Special teams plan updated.');
+}
+
+/** Delegated simulation using the same engine: AI fills every call (including the user's units). */
+export function simLive(w: WorldState, until: 'snap' | 'possession' | 'quarter' | 'game' | 'my-unit'): Result {
+  const g = w.live; if (!g) return no('No live game.');
+  const r = rulesetFor(w);
+  const startPoss = g.possession, startQ = g.quarter;
+  let guard = 0;
+  while (g.phase !== 'final' && guard++ < 700) {
+    if (until === 'my-unit' && guard > 1) { const need = userNeed(w); if (need.kind !== 'auto') break; }
+    step(g, {}, g.events.length, r);
+    if (until === 'snap') break;
+    if (until === 'possession' && (g.possession !== startPoss)) break;
+    if (until === 'quarter' && g.quarter !== startQ) break;
+  }
+  return ok('Simulated.');
+}
+
+export function finishUserGame(w: WorldState): Result {
+  const g = w.live; if (!g) return no('No live game.');
+  if (g.phase !== 'final') return no('Game is not over.');
+  applyGameResult(w, g);
+  w.live = null;
+  resolveGameDay(w, true); // other games on the same day (synchronized kickoff window); brackets advance even if ours was the only game
+  return ok('Final recorded.');
+}
+
+/** Sim the user's game without watching (same engine). */
+export function simUserGame(w: WorldState): Result {
+  const s = startUserGame(w); if (!s.ok) return s;
+  simLive(w, 'game');
+  return finishUserGame(w);
+}
+
+export function resolvePromises(w: WorldState) {
+  for (const pm of Object.values(w.promises)) {
+    if (pm.status !== 'open' || pm.season !== w.season) continue;
+    const p = w.players[pm.playerId];
+    if (!p) { pm.status = 'broken'; continue; }
+    if (p.schoolId !== pm.schoolId) { pm.status = 'broken'; continue; }
+    const d = w.programs[p.schoolId].depth[p.pos] ?? [];
+    const i = d.indexOf(p.id);
+    const kept = pm.kind === 'starter' ? i >= 0 && i < ({ QB: 1, RB: 1, WR: 3, TE: 1, OL: 5, DL: 4, LB: 3, CB: 3, S: 2, K: 1, P: 1 } as any)[p.pos] : p.stats.gp >= 3;
+    pm.status = kept ? 'kept' : 'broken';
+    if (!kept) { p.morale = clamp(p.morale - 25, 0, 100); p.dissatisfaction = clamp(p.dissatisfaction + 30, 0, 100); if (pm.coachId === w.user.coachId) sendInbox(w, 'Player relations', `Broken promise: ${p.first} ${p.last}`, `"${pm.text}" was not kept. His trust in the staff has dropped sharply.`, 'retention'); }
+  }
+}
+export { autoDepth, commitsTo };
+
+// ---------------------------------------------------------------- pre-snap read
+import { aiDefCall, aiOffCall, recommendOffense, recommendDefense } from './engine/ai';
+import { Rng } from './rng';
+import { COVERAGES, FRONTS, resolveFront } from './engine/playbook';
+import { ctxOf } from './engine/game';
+
+/**
+ * Pre-choose the opponent's call for the coming snap (the AI never sees the user's choice) and
+ * return what is visible before the snap: personnel/alignment with realistic uncertainty.
+ */
+export function prepareSnap(w: WorldState): { look: string[]; recommendation: string } | null {
+  const g = w.live; if (!g) return null;
+  const need = userNeed(w);
+  if (need.kind !== 'offense' && need.kind !== 'defense') return null;
+  const r = rulesetFor(w);
+  const rng = new Rng(g.rng);
+  const userTeam = g.userTeam!;
+  const opp = other(g, userTeam);
+  if (!g.pending || g.pending.n !== g.events.length) {
+    g.pending = need.kind === 'offense' ? { n: g.events.length, def: aiDefCall(g, opp, rng, r) } : { n: g.events.length, off: aiOffCall(g, opp, rng, r) };
+    g.rng = rng.state;
+  }
+  const look: string[] = [];
+  const lr = new Rng([g.rng[0] ^ 0x9e37, g.rng[1], g.rng[2], g.events.length] as any); // display-only noise
+  if (g.pending.def) {
+    const d = g.pending.def;
+    const front = FRONTS[resolveFront(ctxOf(g, opp).defScheme, d.front)];
+    const box = front.box + (d.emphasis === 'run' ? 1 : d.emphasis === 'pass' ? -1 : 0) + (lr.chance(0.25) ? (lr.chance(0.5) ? 1 : -1) : 0);
+    const twoHigh = COVERAGES[d.coverage].deep >= 2;
+    const shownTwo = lr.chance(0.78) ? twoHigh : !twoHigh; // disguise
+    look.push(`${front.name} personnel, ${box} in the box`);
+    look.push(shownTwo ? 'Two-high safety shell' : 'Single-high safety');
+    if ((d.pressure !== 'none' && lr.chance(0.6)) || (d.pressure === 'none' && lr.chance(0.12))) look.push('Linebackers creeping toward the line (possible pressure)');
+    if (COVERAGES[d.coverage].man && lr.chance(0.6)) look.push('Corners in press alignment');
+    const rec = recommendOffense(g, userTeam);
+    return { look, recommendation: `${rec.cat.replace('_', ' ')} — ${rec.why}` };
+  }
+  const o = g.pending.off!;
+  const f = FORMATIONS[o.formation];
+  look.push(`${f?.name ?? o.formation}: ${f?.rb ?? 1} RB, ${f?.te ?? 1} TE, ${f?.wr ?? 3} WR`);
+  look.push(o.tempo === 'hurry' ? 'Hurrying to the line' : o.tempo === 'milk' ? 'Milking the play clock' : 'Normal tempo');
+  if (o.special === 'kneel') look.push('Victory formation');
+  const rec = recommendDefense(g, userTeam);
+  return { look, recommendation: `${rec.preset} — ${rec.why}` };
+}
+export { ctxOf };

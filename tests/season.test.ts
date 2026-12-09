@@ -1,0 +1,21 @@
+import { newWorld, advance } from './util';
+import { validateSchedule } from '../src/sim/schedule';
+import { rulesetFor, allRecords } from '../src/sim/season';
+test('one full season cycle', () => {
+  const w = newWorld();
+  const t0 = Date.now();
+  const startSeason = w.season;
+  let guard = 0;
+  while (w.season === startSeason && guard++ < 400) advance(w, 1);
+  console.log('cycle ms', Date.now() - t0, 'season now', w.season, 'day', w.day);
+  const a = w.archive.seasons[0];
+  console.log('CFP champ', a.champions.cfp, 'FCS champ', a.champions.fcs, 'top5', a.finalTop25.slice(0, 5));
+  console.log('ivy', a.standings.ivy.map((r) => `${r.id} ${r.w}-${r.l}`).join(', '));
+  console.log('news sample', w.news.slice(0, 8).map((n) => n.text));
+  const cc = w.news.filter((n) => n.kind === 'carousel'); console.log('carousel total', cc.length, 'hires', cc.filter((n) => n.text.includes(' hires ')).length, 'fired', cc.filter((n) => n.text.includes('parts ways')).length); console.log(cc.filter((n) => !n.text.includes('interest')).slice(0, 12).map((n) => n.text));
+  console.log('schedule problems', validateSchedule(w, w.season, rulesetFor(w)).slice(0, 5));
+  console.log('players', Object.keys(w.players).length, 'prospects', Object.keys(w.prospects).length, 'size MB', JSON.stringify(w).length / 1e6);
+  const vac = Object.values(w.programs).flatMap((p) => p.vacancy.map((v) => `${p.id}:${v.role}`));
+  console.log('open vacancies', vac.length, vac.slice(0, 10));
+  console.log('inbox', w.inbox.slice(0, 10).map((m) => m.subject));
+});

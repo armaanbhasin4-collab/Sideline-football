@@ -1,0 +1,89 @@
+import { useMemo, useState } from 'react';
+import { useW, money } from '../state';
+import { userSchool, userCoach } from '../../sim/world';
+import { boardAdd, boardRemove, scout, contact, offer, scheduleVisit, promise, compOffer } from '../../sim/actions';
+import { scoutEst, classLimit, positionNeeds, classSummary, classRankings, userControls } from '../../sim/recruiting';
+import { rulesetFor } from '../../sim/season';
+import { available } from '../../sim/finance';
+import { dateLabel } from '../../data/ruleset2026';
+import { unitOfPos, type Pos, type Prospect } from '../../sim/types';
+import { SchoolLink } from '../components/common';
+
+const POSS: Pos[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P'];
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+
+export function Recruiting() {
+  const { w, bump, toast } = useW();
+  const sid = userSchool(w);
+  const [tab, setTab] = useState<'board' | 'search' | 'class' | 'national'>('board');
+  const [pos, setPos] = useState<Pos | 'all'>('all'), [st, setSt] = useState(''), [minStars, setMin] = useState(0), [q, setQ] = useState('');
+  const [sel, setSel] = useState<string | null>(null);
+  const [comp, setComp] = useState(25000);
+  const classYear = w.season + 1;
+  const pool = useMemo(() => Object.values(w.prospects).filter((p) => p.classYear === classYear), [w.prospects, classYear]);
+  if (!sid) return <div><h2>Recruiting</h2><p className="muted">You are not currently employed.</p></div>;
+  const rs = rulesetFor(w);
+  const c = userCoach(w);
+  const act = (r: { ok: boolean; msg: string }) => { toast(r.msg, r.ok); bump(); };
+  const sum = classSummary(w, sid), lim = classLimit(w, sid), needs = positionNeeds(w, sid);
+  const myUnit = c.job?.role === 'OC' ? 'offense' : c.job?.role === 'DC' ? 'defense' : null;
+  const topSchools = (p: Prospect) => Object.entries(p.interest).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const status = (p: Prospect) => p.status === 'signed' ? <span className="pill good">Signed {w.schools[p.signedWith!]?.abbr}</span> : p.status === 'committed' ? <span className={`pill ${p.committedTo === sid ? 'good' : 'warn'}`}>Committed {w.schools[p.committedTo!]?.abbr}</span> : <span className="pill">Open</span>;
+  const row = (p: Prospect) => { const e = scoutEst(w, p, sid); return <tr key={p.id} className={sel === p.id ? 'me' : ''} onClick={() => setSel(p.id)} style={{ cursor: 'pointer' }}>
+    <td><b>{p.first} {p.last}</b>{!userControls(w, p.pos) && ' 🔒'}</td><td>{p.pos}</td><td style={{ color: '#d97706' }}>{stars(p.stars)}</td><td>{p.hometown}, {p.state}</td>
+    <td className="num">{e.est}<span className="muted" style={{ fontSize: 11 }}> ±{Math.round((100 - e.acc) / 8)}</span></td>
+    <td className="num">{Math.round(p.interest[sid] ?? 0)}</td><td>{topSchools(p).map(([s]) => w.schools[s]?.abbr).join(', ')}</td><td>{status(p)}</td></tr>; };
+  const filtered = tab === 'search' ? pool.filter((p) => (pos === 'all' || p.pos === pos) && (!st || p.state === st) && p.stars >= minStars && (`${p.first} ${p.last} ${p.hometown}`).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.stars - a.stars || scoutEst(w, b, sid).est - scoutEst(w, a, sid).est).slice(0, 150) : [];
+  const board = w.user.board.map((id) => w.prospects[id]).filter(Boolean);
+  const mine = pool.filter((p) => p.committedTo === sid || p.signedWith === sid);
+  const p = sel ? w.prospects[sel] : null;
+  return (
+    <div>
+      <h2>Recruiting — class of {classYear}</h2>
+      <div className="grid3">
+        <div className="card"><div className="kpi">{sum.count}/{lim}<small>Commits / class space</small></div></div>
+        <div className="card"><div className="kpi">{w.user.recruitHours - w.user.weeklyHoursUsed}<small>Hours left this week (of {w.user.recruitHours})</small></div></div>
+        <div className="card"><div className="kpi">#{classRankings(w).findIndex((r) => r.id === sid) + 1}<small>National class rank · {sum.five}×5★ {sum.four}×4★ {sum.three}×3★</small></div></div>
+        <div className="card"><div className="kpi" style={{ fontSize: 16 }}>{dateLabel(rs.recruiting.earlySigningDay)}<small>Early signing · NSD {dateLabel(rs.recruiting.nationalSigningDay)}</small></div></div>
+      </div>
+      <p className="muted" style={{ fontSize: 13 }}>You recruit {c.job?.authority.offenseRecruit && c.job?.authority.defenseRecruit ? 'all positions' : c.job?.authority.offenseRecruit ? 'offensive positions' : 'defensive positions'}. Your positions of need: {POSS.filter((x) => (needs[x] ?? 0) > 0 && userControls(w, x)).map((x) => `${x} ${needs[x]}`).join(', ') || 'none'}. Other schools recruit the same players every week.</p>
+      <div className="tabs">{(['board', 'search', 'class', 'national'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'board' ? `My board (${board.length})` : t === 'search' ? 'Find prospects' : t === 'class' ? `My class (${mine.length})` : 'National class rankings'}</button>)}</div>
+      {tab === 'search' && <div className="row" style={{ marginBottom: 8 }}><input placeholder="Name or town" value={q} onChange={(e) => setQ(e.target.value)} /><select value={pos} onChange={(e) => setPos(e.target.value as any)}><option value="all">All positions</option>{POSS.map((x) => <option key={x}>{x}</option>)}</select>
+        <input placeholder="State (e.g. TX)" value={st} maxLength={2} onChange={(e) => setSt(e.target.value.toUpperCase())} style={{ width: 110 }} /><select value={minStars} onChange={(e) => setMin(+e.target.value)}>{[0, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n ? `${n}★+` : 'Any stars'}</option>)}</select><span className="muted" style={{ fontSize: 12 }}>{filtered.length} shown</span></div>}
+      <div className="grid2" style={{ gridTemplateColumns: p ? '1.4fr 1fr' : '1fr' }}>
+        {tab !== 'national' ? <div className="card" style={{ maxHeight: 620, overflow: 'auto' }}><table><thead><tr><th>Name</th><th>Pos</th><th>Stars</th><th>Home</th><th className="num">Est OVR</th><th className="num">Interest</th><th>Leaders</th><th>Status</th></tr></thead>
+          <tbody>{(tab === 'board' ? board : tab === 'class' ? mine : filtered).map(row)}</tbody></table>
+          {tab === 'board' && board.length === 0 && <p className="muted">Your board is empty. Use “Find prospects” to add targets.</p>}</div>
+          : <div className="card"><table><thead><tr><th>#</th><th>School</th><th className="num">Commits</th><th className="num">Points</th></tr></thead><tbody>{classRankings(w).slice(0, 50).map((r, i) => <tr key={r.id} className={r.id === sid ? 'me' : ''}><td>{i + 1}</td><td><SchoolLink id={r.id} /></td><td className="num">{r.count}</td><td className="num">{r.points}</td></tr>)}</tbody></table></div>}
+        {p && tab !== 'national' && <div className="card">
+          <div className="row"><h3 style={{ margin: 0 }}>{p.first} {p.last}</h3><span className="grow" /><button className="small" onClick={() => setSel(null)}>Close</button></div>
+          <p className="muted" style={{ fontSize: 13, margin: '4px 0' }}>{p.pos} · {p.kind} · {p.hs}, {p.hometown}, {p.state} · <span style={{ color: '#d97706' }}>{stars(p.stars)}</span> · academics {p.academics}</p>
+          <p style={{ fontSize: 13 }}>Your estimate: <b>{scoutEst(w, p, sid).est}</b> OVR (confidence {Math.round(scoutEst(w, p, sid).acc)}%). Decision expected around {dateLabel(p.decisionDay)}.</p>
+          <p style={{ fontSize: 13 }}>Cares most about: {Object.entries(p.prefs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k.replace(/([A-Z])/g, ' $1').toLowerCase()).join(', ')}.</p>
+          <h3>Interest</h3>
+          {topSchools(p).map(([s, v]) => <div key={s} className="slider"><span><SchoolLink id={s} logo={false} /></span><div className="bar"><i style={{ width: `${Math.min(100, v)}%`, background: s === sid ? '#2563eb' : '#94a3b8' }} /></div><span>{Math.round(v)}</span></div>)}
+          {!topSchools(p).some(([s]) => s === sid) && <div className="slider"><span>You</span><div className="bar"><i style={{ width: `${Math.min(100, p.interest[sid] ?? 0)}%` }} /></div><span>{Math.round(p.interest[sid] ?? 0)}</span></div>}
+          <p className="muted" style={{ fontSize: 12 }}>Offers from: {p.offers.map((o) => w.schools[o]?.abbr).join(', ') || 'none'} · Visits: {p.visits.map((v) => `${w.schools[v.schoolId]?.abbr}${v.done ? '' : ' (planned)'}`).join(', ') || 'none'}</p>
+          {userControls(w, p.pos) && p.status !== 'signed' ? <>
+            <div className="row" style={{ marginTop: 6 }}>
+              {w.user.board.includes(p.id) ? <button className="small" onClick={() => act(boardRemove(w, p.id))}>Remove from board</button> : <button className="small" onClick={() => act(boardAdd(w, p.id))}>Add to board</button>}
+              <button className="small" onClick={() => act(scout(w, p.id))}>Scout film (2h)</button>
+              <button className="small" onClick={() => act(contact(w, p.id))}>Call (1h)</button>
+              <button className="small" onClick={() => act(scheduleVisit(w, p.id))}>Official visit (3h)</button>
+              <button className="small primary" disabled={p.offers.includes(sid)} onClick={() => act(offer(w, p.id))}>{w.schools[sid].aid === 'scholarship' ? 'Offer scholarship' : 'Extend offer'}</button>
+            </div>
+            <div className="row" style={{ marginTop: 6 }}>
+              <button className="small" onClick={() => act(promise(w, p.id, 'playing-time'))}>Promise playing time</button>
+              <button className="small" onClick={() => act(promise(w, p.id, 'starter'))}>Promise starting job</button>
+            </div>
+            {w.programs[sid].finances.participatesRevShare && <div className="row" style={{ marginTop: 6 }}>
+              <span style={{ fontSize: 13 }}>Institutional comp:</span><input type="number" step={5000} min={0} value={comp} onChange={(e) => setComp(+e.target.value)} style={{ width: 110 }} />
+              <button className="small" onClick={() => act(compOffer(w, p.id, comp, 1))}>Commit /yr ×1</button>
+              <span className="muted" style={{ fontSize: 12 }}>Ask ≈ {money(p.nilAsk)} · available {myUnit ? money(available(w, sid, myUnit)) : money(available(w, sid, unitOfPos(p.pos)))}</span>
+            </div>}
+          </> : <p className="warnbox">{p.status === 'signed' ? 'Signed — recruitment is over.' : `Recruiting ${p.pos}s belongs to the ${unitOfPos(p.pos)} staff.`}</p>}
+        </div>}
+      </div>
+    </div>
+  );
+}

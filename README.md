@@ -1,2 +1,183 @@
-# Sideline-football
-sideline football game coaching 
+# SIDELINE: College Football Career
+
+A browser game in which you coach a real 2026 Division I program as offensive coordinator, defensive coordinator or head coach. It covers all 266 FBS and FCS programs, with generated players and staff. It is a playable, multi-season foundation, **not a finished game**. See *Known limitations*.
+
+## Launch
+
+Requires Node 20+.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev          # http://localhost:5173
+```
+
+```bash
+npm run build        # type-check + static build in dist/ (open with any static server)
+```
+
+```bash
+npm test             # all tests (~2.5 min, includes the 5-season soak)
+```
+
+```bash
+npm run soak         # 5-season soak only (~70 s)
+```
+
+```bash
+npm run build-data   # rebuild src/data/schools2026.json from data/raw/*.json
+```
+
+## Deploy to Vercel
+
+SIDELINE is a static site with no server and no environment variables. Saves stay in each player's browser (IndexedDB).
+
+1. Push this folder to a GitHub repository.
+2. In Vercel: **Add New → Project**, then import the repository.
+3. Keep the detected settings and deploy. `vercel.json` already sets the Vite framework, `npm run build`, the `dist` output folder and long-lived caching for hashed assets.
+
+Every push to the default branch redeploys, and pull requests get preview URLs.
+
+## Quick guide
+
+1. **Start a career**
+   - *Open career*: pick any school and any role.
+   - *Earned career*: choose from plausible starting jobs that fit your background.
+   - Job-security difficulty changes only how quickly bad evaluations cost you your job. It never changes game results.
+2. **Advance time** from the top bar:
+   - **+1 day**
+   - **Next decision**: stops when something needs you, such as a job offer, an injured starter or a portal risk.
+   - **To game day**
+   - If items are unresolved, a confirmation lists them first. The game autosaves after every advance.
+3. **Your role decides your controls.** The engine enforces this, not just the UI.
+   - **DC:** defensive depth chart, practice, scheme, play calls and recruiting.
+   - **OC:** the same for the offense.
+   - **HC:** everything, plus 4th downs, two-point tries, timeouts, fakes, onside kicks, who calls plays, and staff hiring.
+   - **Special teams** (HC, or a special teams coordinator): a standing plan (deep or squib kickoffs; standard, directional or rugby punts; return or safe kick returns; return, fair catch or block-rush punt returns) that applies to every kick, including simulated snaps. You can override each kickoff and punt live. Only the HC calls onside kicks (a surprise onside recovers about 40% of the time, an expected one about 13%) and fake punts or field goals. Game Day also scouts the opponent's special teams plan.
+   - Units you don't control are run by AI staff.
+   - Locked screens are read-only and marked 🔒.
+4. **Game day: coach it or simulate it.** Both use the same engine.
+   - Each snap: pick a call (basic categories or advanced concepts/presets), read the pre-snap look, and watch the play on the field.
+   - **Replay** re-runs the recorded animation without re-resolving the play.
+   - Plays you don't call can auto-run, or you can sim to the end of a possession, quarter or game. You can save midgame.
+5. **Week loop**
+   - **Practice** (Thursday): intensity, time allocation and up to 3 emphases. Affects prep, familiarity, development, fatigue and injuries.
+   - **Recruiting** (Wednesday cycle): you have weekly hours for film, calls and visits, plus offers, promises and institutional compensation. AI schools recruit the same prospects every week.
+6. **Offseason:** signing days, portal window (Jan 2–16), coaching carousel, departures, development and next season's schedule.
+7. **Career**
+   - Coordinators are evaluated on their own unit: opponent-adjusted yards per play compared with unit talent, plus a small team component. Head coaches are evaluated on wins against expectations.
+   - Offers arrive unsolicited and have deadlines. A move takes effect after your current team's last game.
+   - You can express interest in any opening.
+8. **Staff (head coaches):** *Staff & Career → Staff*.
+   - Dismiss coordinators or position coaches. A dismissal costs half a year's salary from the season's staff pool.
+   - Hire from a candidate pool. Each candidate shows tactics, teaching, recruiting, scheme fit, market salary and the chance they accept at your offer.
+     - Employed coaches move only for a better job or more money.
+     - A refusal rules that coach out for the season.
+   - New coordinators bring their scheme, and practice familiarity partially resets.
+   - AI searches leave your open jobs alone. If a job is still empty after five weeks, the athletic director fills it.
+   - When you become a head coach, you inherit the staff and decide who stays.
+
+## Data sources and confidence
+
+- **Schools:** `src/data/schools2026.json`, built from `data/raw/fbs2026.json` and `data/raw/fcs2026.json`.
+  - 138 FBS and 128 FCS programs: names, conferences, locations, colors and rivalries.
+  - Each school entry has a source list and confidence notes. `manifest.sources` lists every URL with its access date.
+  - Some major reference hosts (Wikipedia, ESPN, NCAA.com) could not be fetched directly, so several memberships were confirmed through search-result summaries and conference/school sites.
+- **Rules:** `src/data/ruleset2026.ts` (`ncaa-d1-football-2026.2`; saves made on `.1` keep it) tags each fact as *verified*, *reported* or *estimate*:
+  - **CFP:** stays 12 teams for 2026-27. Five highest-ranked conference champions plus seven at-large teams, straight seeding, title game Jan 25 2027. The 24-team format starts in 2027-28 and is **not** applied.
+  - **FCS playoffs:** 24 teams with 11 automatic bids. MEAC and SWAC champions meet in the Celebration Bowl.
+  - **Finance and rosters:** revenue-sharing cap about $21.3M (reported); FBS opt-in roster limit 105 (reported).
+  - **Overtime:** rules as listed.
+  - **CFP sites (verified via the CFP and ESPN schedules):**
+    - First round: Dec 18–19 at campus sites.
+    - Quarterfinals: Fiesta (Dec 30); Rose, Peach and Cotton (Jan 1).
+    - Semifinals: Orange (Jan 14) and Sugar (Jan 15).
+  - **Bowl tie-ins:** `src/data/bowls2026.ts` lists 34 bowls in pecking order, each with its conference slots, city and date. It is built from the 2026–2031 tie-in cycle as reported by FanSided, Yahoo, College Football News and the CFP/ESPN bowl schedule.
+    - Selection runs in pecking order. It avoids conference rematches and regular-season rematches, then fills open slots with at-large teams (5–7 teams if needed).
+    - Notre Dame is treated as part of the ACC pool, and UConn as part of the AAC pool.
+    - Sources disagree on a few slots. The file notes them: Las Vegas (Pac-12 vs SEC/Big Ten), Duke's Mayo and Independence.
+    - Real selection committees also weigh travel and ticket sales, which aren't modeled.
+  - **Estimates:** calendar dates, a few bowl dates, the portal window, and early/national signing days (Dec 2 2026 / Feb 3 2027).
+- **People:** all players and coaches are generated. No real people.
+- **Seasons after 2026** are alternate history on the pinned ruleset. Each save stores its ruleset id.
+
+## Verification (run on this build)
+
+- `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
+- `npm test`: **47 tests pass**.
+  - **Engine (`tests/engine.acceptance.test.ts`):**
+    - Score equals the sum of scoring plays and the quarter line.
+    - Downs, distance, ball position and clock stay legal.
+    - Box yards match the play-by-play.
+    - Animation starts at the snap spot and ends at the engine's spot (2,000+ plays checked).
+    - A stale event count is refused, so replay and skip never re-resolve.
+    - A mid-game JSON snapshot resumes to an identical result.
+    - Preparation measurably changes margins (about 15 points between extremes).
+    - Balance: an 8-point talent edge wins about 97% of games, a 3-point edge about 78%, and evenly matched teams average a 13-point margin, with about 1% of games decided by 45 or more.
+  - **World (`tests/world.acceptance.test.ts`):**
+    - **Coordinator independence:** a DC's offensive depth, scheme, practice and recruiting actions are refused. In a live game the DC was never asked for an offensive call, and every offensive input was rejected.
+    - **Financial obligations:** commitments, including next-year recruit deals, reduce the coach's allocation and cannot exceed it. Ivy schools cannot pay.
+    - **Changing jobs:** employer and permissions switch on the effective date.
+    - **Transfers:** both rosters and depth charts update.
+    - **Saves:** IndexedDB round trip and file import are identical; malformed imports are rejected; seeded worlds advance identically.
+    - **Full season:**
+      - 11 CFP games and a 23-game FCS bracket, both with champions; a MEAC vs SWAC Celebration Bowl.
+      - Every team played at least 10 games.
+      - Top prospects averaged about 7.8 offers, and 265 schools signed players; some commitments flipped.
+      - The coaching carousel ran, and no vacancy stayed open more than 90 days.
+      - Coordinator scores track their own unit far more than the other unit's.
+    - **Bowls:** at least 30 bowls with no duplicate or CFP teams, at least 70% of slots filled by contract tie-ins, and no same-conference bowls. Citrus is Big Ten vs SEC in Orlando. CFP quarterfinals are Rose, Peach, Cotton and Fiesta; semifinals are Orange and Sugar.
+  - **Special teams (`tests/specialteams.test.ts`, 600 trials each):**
+    - Squibs never go for touchbacks and shorten returns.
+    - Surprise onsides recover more than 30% of the time; expected ones under 20%.
+    - Safe returns fair-catch more and allow fewer long returns.
+    - Directional punts pin more often and travel shorter.
+    - Rugby punts allow fewer fair catches.
+    - Block rushes block more punts and sometimes draw roughing.
+    - Fakes both convert and fail, and downs and score stay consistent.
+    - **AI plans:** across 400 games every kickoff, punt and return option shows up, none takes more than 92%, and the same game always gets the same plan.
+    - **Permissions:** a DC can't set the plan or call kicks; an HC can call kickoffs and fakes, but only on their own fourth down.
+  - **Staff (`tests/staff.test.ts`):**
+    - A DC can't hire or fire.
+    - An HC's dismissal opens a search with at least 3 free agents, and the AI leaves it alone for 20 days.
+    - Out-of-band or non-candidate offers are refused, and refusals are remembered.
+    - A hire installs the coordinator's scheme within budget.
+    - The athletic director fills a job left empty for five weeks.
+  - **Soak (`tests/soak.test.ts`): 5 complete seasons (2026–2030)**, about 14 s each.
+    - Integrity checks: no duplicate people, roster sizes and position minimums, staff links, vacancies open under 60 days, finances within allocation, valid schedules, complete archives.
+    - Zero problems across all five seasons. Save size held at about 37–42 MB.
+- **Browser (Playwright, headless Chromium):**
+  - Created a Cornell DC career and opened every screen.
+  - The QB depth chart was locked for the DC.
+  - Advanced to week 3, then coached a full game: 78 defensive calls, through to the final. No console errors.
+
+## Known limitations
+
+- **Balance** is tuned on aggregate statistics: about 30 points and 75 plays per team per game, 5.6 yards per play, 59% completions. It has not been tuned against real team-level 2026 data.
+- **Saves** are large (about 40 MB). Autosave after each advance can take a moment on slow machines. Older national box scores are pruned; your own games are kept as scores.
+- **Playbook:** about 30 offensive concepts and 9 defensive presets.
+- **Special teams:**
+  - Resolved from a call plus kicker, punter and special teams coordinator ratings. There are no individual coverage-unit players or return formations.
+  - AI staffs choose a plan per game from their personnel, the opponent's returner and punter, the weather and the head coach's aggressiveness. They don't change it mid-game, and they don't call fakes or surprise onside kicks.
+  - Fakes resolve as one designed run or pass, not a full play.
+- **Postseason:** bowl selection follows contracts and pecking order but ignores travel and ticket politics. The NIL market is an index, not individual deals.
+- **Staff:**
+  - Contracts are simple: salary plus a flat dismissal settlement, with no multi-year buyout schedules.
+  - Position coaches are not tied to specific position groups. Their teaching and recruiting attributes are averaged across the staff.
+- **Recruiting:** visits are abstracted; there are no in-season contact-period restrictions beyond hours.
+- **Interface:** the UI is desktop-first, with keyboard shortcuts (Alt+1–0, Alt+W, Alt+S). Mobile layout is basic.
+
+## Suggested next steps
+
+Special-teams return formations, in-game AI special-teams adjustments and AI fakes, contract negotiation for staff, save compression and web-worker simulation for faster advancing, team-level balance tuning, and a mobile layout.
+
+## Layout
+
+- `src/sim`: the engine and world simulation, with no React.
+  - `engine/`: the football engine, AI, playbook and context.
+  - `actions.ts`: permission-checked entry points used by the UI and tests.
+- `src/ui`: React screens and the SVG field.
+- `src/store`: IndexedDB persistence and migrations.
+- `tests/`: Vitest checks.

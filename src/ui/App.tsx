@@ -1,0 +1,157 @@
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+
+class Boundary extends Component<{ children: ReactNode }, { err: string | null }> {
+  state = { err: null as string | null };
+  static getDerivedStateFromError(e: unknown) { return { err: String((e as Error)?.message ?? e) }; }
+  render() { return this.state.err ? <div className="card warnbox" style={{ marginTop: 16 }}><b>This screen hit an error and was stopped.</b> Your career data is safe; pick another screen or reload.<div className="muted" style={{ fontSize: 12, marginTop: 6 }}>{this.state.err}</div></div> : this.props.children; }
+}
+import { WorldCtx, ls, type Screen, type Prefs } from './state';
+import type { WorldState } from '../sim/types';
+import { advanceDay, userGameToday, rulesetFor, teamRecord, rankOf } from '../sim/season';
+import { userCoach, userSchool } from '../sim/world';
+import { saveWorld, listSaves, loadWorld } from '../store/db';
+import { pendingDecisions } from '../sim/decisions';
+import { dateLabel } from '../data/ruleset2026';
+import { Logo, Modal, PlayerProfile, SchoolProfile, CoachProfile } from './components/common';
+import { NewCareer } from './screens/NewCareer';
+import { GameDay } from './screens/GameDay';
+import { Home } from './screens/Home';
+import { CalendarScreen } from './screens/Calendar';
+import { Roster } from './screens/Roster';
+import { PracticeScreen } from './screens/Practice';
+import { SchemeScreen } from './screens/Scheme';
+import { Recruiting } from './screens/Recruiting';
+import { PortalScreen } from './screens/Portal';
+import { CareerScreen } from './screens/Career';
+import { FinanceScreen } from './screens/Finances';
+import { WorldScreen } from './screens/World';
+import { SavesScreen } from './screens/Saves';
+
+const NAV: { s: Screen; label: string; key: string }[] = [
+  { s: 'home', label: 'Home & Inbox', key: '1' }, { s: 'calendar', label: 'Calendar', key: '2' }, { s: 'game', label: 'Game Day', key: '3' },
+  { s: 'roster', label: 'Roster & Depth', key: '4' }, { s: 'practice', label: 'Practice', key: '5' }, { s: 'scheme', label: 'Scheme & Playbook', key: '6' },
+  { s: 'recruiting', label: 'Recruiting', key: '7' }, { s: 'portal', label: 'Portal & Retention', key: '8' }, { s: 'career', label: 'Staff & Career', key: '9' },
+  { s: 'finances', label: 'Finances', key: '0' }, { s: 'world', label: 'National World', key: 'w' }, { s: 'saves', label: 'Saves & Settings', key: 's' },
+];
+
+export function App() {
+  const [w, setW] = useState<WorldState | null>(null);
+  const [saveId, setSaveId] = useState<string>('');
+  const [tick, setTick] = useState(0);
+  const [screen, setScreen] = useState<Screen>('home');
+  const [arg, setArg] = useState<string | undefined>();
+  const [toastMsg, setToast] = useState<{ m: string; ok: boolean } | null>(null);
+  const [modal, setModal] = useState<{ kind: 'player' | 'school' | 'coach'; id: string } | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState<{ items: string[]; run: () => void } | null>(null);
+  const [prefs, setPrefsState] = useState<Prefs>(() => ({ animSpeed: 1, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, detail: 'basic', ...JSON.parse(ls.get('sideline-prefs') ?? '{}') }));
+  const setPrefs = (p: Prefs) => { setPrefsState(p); ls.set('sideline-prefs', JSON.stringify(p)); };
+  const bump = useCallback(() => setTick((t) => t + 1), []);
+  const toast = useCallback((m: string, ok = true) => { setToast({ m, ok }); setTimeout(() => setToast(null), 4200); }, []);
+  const stopRef = useRef(false);
+  const saveWarned = useRef(false);
+
+  useEffect(() => { listSaves().then((s) => { const want = ls.get('sideline-load'); ls.del('sideline-load'); const last = (want && s.find((x) => x.id === want)) || s.find((x) => x.kind === 'auto'); if (last && !w) loadWorld(last.id).then((lw) => { setW(lw); setSaveId(last.id.split(':')[0]); }).catch(() => {}); }).catch(() => {}); }, []);
+
+  const save = useCallback(async (kind: 'auto' | 'manual', name?: string) => {
+    if (!w) return;
+    const sid = userSchool(w), c = userCoach(w);
+    const id = kind === 'auto' ? `${saveId}:auto` : `${saveId}:${Date.now()}`;
+    try {
+      await saveWorld(w, id, name ?? `${c.first} ${c.last} — ${w.season}`, kind, sid ? w.schools[sid].name : 'Unemployed', c.job?.role ?? '—');
+      if (kind === 'manual') toast('Saved.');
+    } catch (e) {
+      if (kind === 'manual' || !saveWarned.current) toast(`Saving is unavailable in this browser (${String((e as Error)?.message ?? e).slice(0, 80)}). Your career continues in memory.`, false);
+      saveWarned.current = true;
+    }
+  }, [w, saveId, toast]);
+  const load = useCallback(async (id: string) => {
+    try { const lw = await loadWorld(id); setW(lw); setSaveId(id.split(':')[0]); setScreen('home'); setArg(undefined); toast('Loaded.'); }
+    catch (e) { toast(`Could not load: ${String((e as Error)?.message ?? e)}`, false); }
+  }, [toast]);
+
+  if (!w) return <NewCareer onStart={(nw, id) => { setW(nw); setSaveId(id); setScreen('home'); setTimeout(() => saveWorld(nw, `${id}:auto`, `${userCoach(nw).first} ${userCoach(nw).last}`, 'auto', nw.schools[userSchool(nw)!]?.name ?? '', userCoach(nw).job?.role ?? '').catch(() => {}), 50); }} onLoad={(lw, id) => { setW(lw); setSaveId(id); }} />;
+
+  const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); window.scrollTo(0, 0); };
+  const ctx = { w, tick, bump, go, screen, arg, toast, load, openPlayer: (id: string) => setModal({ kind: 'player', id }), openSchool: (id: string) => setModal({ kind: 'school', id }), openCoach: (id: string) => setModal({ kind: 'coach', id }), save, prefs, setPrefs };
+  const c = userCoach(w), sid = userSchool(w);
+  const rec = sid ? teamRecord(w, sid) : null;
+  const decisions = pendingDecisions(w);
+  const next = decisions[0];
+
+  /** Advance in small batches with progress feedback; stops at important events. */
+  const runAdvance = async (mode: 'day' | 'decision' | 'game') => {
+    const blockers = decisions.filter((d) => d.blocking);
+    if (blockers.some((b) => b.screen === 'game')) { go('game'); toast(blockers[0].text, false); return; }
+    stopRef.current = false;
+    const maxDays = mode === 'day' ? 1 : mode === 'game' ? 120 : 45;
+    const inbox0 = w.inbox.filter((m) => m.action && !m.action.resolved).length;
+    const offers0 = w.user.offers.filter((o) => o.status === 'open').length;
+    setBusy(0);
+    let stopNote = '';
+    for (let i = 0; i < maxDays; i++) {
+      if (stopRef.current) break;
+      const res = advanceDay(w);
+      if (res.stopped.includes('Your game today has not been played.') || res.stopped.includes('A game is in progress — finish it first.')) { stopNote = 'Game day.'; break; }
+      setBusy((i + 1) / maxDays);
+      if (i % 3 === 2) await new Promise((r) => setTimeout(r, 0));
+      if (userGameToday(w)) { stopNote = 'Game day!'; break; }
+      if (mode === 'decision') {
+        const important = res.stopped.filter((s) => s !== 'Game day');
+        const newAct = w.inbox.filter((m) => m.action && !m.action.resolved).length > inbox0 || w.user.offers.filter((o) => o.status === 'open').length > offers0;
+        if (important.length || newAct) { stopNote = important[0] ?? 'New item requires your attention.'; break; }
+      }
+      if (mode === 'game' && w.user.offers.filter((o) => o.status === 'open').length > offers0) { stopNote = 'You received a job offer.'; break; }
+    }
+    setBusy(null);
+    await save('auto');
+    bump();
+    if (stopNote) toast(stopNote);
+    if (userGameToday(w)) go('game');
+  };
+  const tryAdvance = (mode: 'day' | 'decision' | 'game') => {
+    const warn = decisions.filter((d) => !d.blocking && d.screen !== 'game').map((d) => d.text);
+    if (warn.length && mode !== 'day') setConfirm({ items: warn, run: () => runAdvance(mode) });
+    else runAdvance(mode);
+  };
+
+  const Screen = { home: Home, calendar: CalendarScreen, game: GameDay, roster: Roster, practice: PracticeScreen, scheme: SchemeScreen, recruiting: Recruiting, portal: PortalScreen, career: CareerScreen, finances: FinanceScreen, world: WorldScreen, saves: SavesScreen }[screen];
+  return (
+    <WorldCtx.Provider value={ctx}>
+      <div className="app" onKeyDown={(e) => {
+        if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT') return;
+        if (e.altKey) { const n = NAV.find((x) => x.key === e.key); if (n) { go(n.s); e.preventDefault(); } }
+      }}>
+        {busy !== null && <div className="progress" aria-label="Simulating"><i style={{ width: `${busy * 100}%` }} /></div>}
+        <aside className="side">
+          <div className="brand">SIDELINE<small>College Football Career</small></div>
+          <nav className="nav" aria-label="Main">{NAV.map((n) => <button key={n.s} className={screen === n.s ? 'on' : ''} onClick={() => go(n.s)} title={`Alt+${n.key}`}>{n.label}<span className="k">{n.key}</span></button>)}</nav>
+          <p className="muted" style={{ fontSize: 11, padding: 8 }}>Ruleset {w.rulesetId}<br />Data {w.dataVersion}<br />Seasons after 2026 are alternate history.</p>
+        </aside>
+        <main className="main">
+          <div className="topbar">
+            {sid ? <div className="idbadge"><Logo id={sid} /><div><b>{w.schools[sid].name}</b> <span className="muted">{c.job?.role}</span><div className="muted" style={{ fontSize: 12 }}>{rec!.w}-{rec!.l} · #{rankOf(w, sid)} {w.schools[sid].subdivision} · {w.conferences[w.schools[sid].conference].short}</div></div></div>
+              : <div><b>{c.first} {c.last}</b> <span className="pill warn">Unemployed</span></div>}
+            <div><b>{dateLabel(w.day)}</b><div className="muted" style={{ fontSize: 12 }}>{w.season} season · {w.phase}</div></div>
+            <div className="grow" />
+            {next && <button className="ghost" onClick={() => go(next.screen as Screen)} title="Next important decision">→ {next.text.slice(0, 60)}{next.text.length > 60 ? '…' : ''}</button>}
+            <button onClick={() => tryAdvance('day')} disabled={busy !== null}>+1 day</button>
+            <button onClick={() => tryAdvance('decision')} disabled={busy !== null} title="Advance until something needs your attention">Next decision ▸</button>
+            <button className="primary" onClick={() => tryAdvance('game')} disabled={busy !== null}>To game day ▸▸</button>
+            {busy !== null && <button onClick={() => { stopRef.current = true; }}>Stop</button>}
+          </div>
+          <Boundary key={screen + (arg ?? '')}><Screen /></Boundary>
+        </main>
+      </div>
+      {modal && <Modal title={modal.kind === 'player' ? 'Player' : modal.kind === 'school' ? 'Program' : 'Coach'} onClose={() => setModal(null)}>
+        {modal.kind === 'player' ? <PlayerProfile id={modal.id} /> : modal.kind === 'school' ? <SchoolProfile id={modal.id} /> : <CoachProfile id={modal.id} />}
+      </Modal>}
+      {confirm && <Modal title="Before you advance" onClose={() => setConfirm(null)}>
+        <p>These items are unresolved and could cost you an opportunity:</p><ul>{confirm.items.map((t, i) => <li key={i}>{t}</li>)}</ul>
+        <div className="row"><button className="primary" onClick={() => { const r = confirm.run; setConfirm(null); r(); }}>Advance anyway</button><button onClick={() => setConfirm(null)}>Go back</button></div>
+      </Modal>}
+      {toastMsg && <div className={`toast ${toastMsg.ok ? '' : 'bad'}`} role="status">{toastMsg.m}</div>}
+    </WorldCtx.Provider>
+  );
+  void rulesetFor;
+}

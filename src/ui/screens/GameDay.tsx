@@ -1,0 +1,295 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useW, ls } from '../state';
+import { Field } from '../components/Field';
+import { Logo, SchoolLink, PlayerLink, Table } from '../components/common';
+import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan } from '../../sim/actions';
+import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
+import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
+import { dirFor, absX } from '../../sim/engine/game';
+import type { DefCall, OffCall, OffCategory, PlayEvent, STPlan, PuntType } from '../../sim/types';
+import { DEFAULT_ST_PLAN } from '../../sim/types';
+import { userCoach, userSchool } from '../../sim/world';
+import { dateLabel } from '../../data/ruleset2026';
+
+const clockStr = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
+const qLabel = (q: number) => (q <= 4 ? `Q${q}` : `OT${q - 4}`);
+const ord = (n: number) => ['', '1st', '2nd', '3rd', '4th'][n] ?? `${n}th`;
+
+export function GameDay() {
+  const { w, bump, toast, prefs, save, go } = useW();
+  const g = w.live;
+  const today = userGameToday(w);
+  const sid = userSchool(w);
+  if (!sid) return <div className="card"><h3>Game Day</h3><p>You are not currently employed. Watch the Career screen for opportunities.</p></div>;
+  if (!g) {
+    const next = Object.values(w.games).filter((x) => x.status !== 'final' && (x.homeId === sid || x.awayId === sid)).sort((a, b) => a.day - b.day)[0];
+    const last = Object.values(w.games).filter((x) => x.status === 'final' && (x.homeId === sid || x.awayId === sid) && x.season === w.season).sort((a, b) => b.day - a.day)[0];
+    return (
+      <div className="grid2">
+        <div className="card">
+          <h3>{today ? 'Game day!' : 'Next game'}</h3>
+          {next ? <>
+            <div className="row"><SchoolLink id={next.awayId} rank /> <span className="muted">at</span> <SchoolLink id={next.homeId} rank /></div>
+            <p className="muted">{next.name ?? `Week ${next.week}`} · {dateLabel(next.day)} · {w.schools[next.homeId].stadium}{next.neutral ? ' (neutral site)' : ''}</p>
+            {today ? <div className="row">
+              <button className="primary" onClick={() => { const r = startUserGame(w); toast(r.msg, r.ok); bump(); }}>Coach the game</button>
+              <button onClick={() => { const r = simUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Simulate (staff handles everything)</button>
+            </div> : <p>Advance the calendar to game day ({next.day - w.day} days).</p>}
+            <RoleSummary />
+          </> : <p>No remaining games this season.</p>}
+        </div>
+        <STPlanCard />
+        {last && <div className="card"><h3>Last game</h3><BoxView boxId={last.result!.boxId} /><button className="small" onClick={() => go('world', 'box:' + last.result!.boxId)}>Full box score</button></div>}
+      </div>
+    );
+  }
+  return <LiveGame key={g.gameId} />;
+}
+
+function RoleSummary() {
+  const { w } = useW();
+  const c = userCoach(w);
+  if (!c.job) return null;
+  const a = c.job.authority;
+  const you = [a.callOffense && w.user.callOffense && 'offensive calls', a.callDefense && w.user.callDefense && 'defensive calls', a.gameManagement && '4th downs/timeouts/fakes/onside kicks', a.specialTeams && 'kickoff, punt and return calls'].filter(Boolean);
+  return <div className="okbox" style={{ marginTop: 10 }}>You control: <b>{you.join(', ') || 'nothing on game day (fully delegated)'}</b>. {!a.gameManagement && 'The head coach owns fourth downs, timeouts and kicking decisions — you can recommend.'} Your AI staff handles everything else.</div>;
+}
+
+const ST_LABEL: Record<string, string> = {
+  deep: 'Deep kick', squib: 'Squib', normal: 'Standard', directional: 'Directional (coffin corner)', rugby: 'Rugby roll',
+  return: 'Return', safe: 'Safe (fair catch / hands)', fair: 'Fair catch', block: 'Block rush',
+};
+const ST_HELP: Record<string, string> = {
+  deep: 'Touchback chance from kicker power; returns ~21 yds with big-play risk.',
+  squib: 'No touchback; receiver starts ~25-35, but the long-return threat is nearly gone.',
+  normal: 'Max distance, ~40% fair catches.', directional: 'Inside midfield: aims for the corner and goes out of bounds, usually inside the 10. Longer fields: ~4 yds shorter, more fair catches.',
+  rugby: 'Rolls on landing, half the block risk, few fair catches but short returns.',
+  return: 'Normal return team.', safe: 'Fair catch anything short; fewer big returns and fumbles; better onside recovery defense.',
+  fair: 'Fair catch nearly every punt.', block: '~3.5% block chance, but roughing risk, shorter returns and fakes work better against you.',
+};
+
+/** Standing special teams plan: applies to every kick in the game, including simulated snaps. */
+export function STPlanCard() {
+  const { w, bump, toast } = useW();
+  const c = userCoach(w);
+  if (!c.job?.authority.specialTeams) return null;
+  const plan: STPlan = { ...DEFAULT_ST_PLAN, ...(w.user.stPlan ?? {}) };
+  const set = (p: Partial<STPlan>) => { const r = setSTPlan(w, p); if (!r.ok) toast(r.msg, false); bump(); };
+  const Row = <K extends keyof STPlan>({ k, label, opts }: { k: K; label: string; opts: STPlan[K][] }) => (
+    <div style={{ marginBottom: 8 }}><div style={{ fontSize: 12, fontWeight: 600 }}>{label}</div>
+      <div className="row" style={{ gap: 4 }}>{opts.map((o) => <button key={o} className={`small ${plan[k] === o ? 'primary' : ''}`} title={ST_HELP[o]} onClick={() => set({ [k]: o } as Partial<STPlan>)}>{ST_LABEL[o]}</button>)}</div>
+      <div className="muted" style={{ fontSize: 11 }}>{ST_HELP[plan[k] as string]}</div></div>
+  );
+  return <div className="card"><h3>Special teams plan</h3>
+    <p className="muted" style={{ fontSize: 12 }}>Your standing calls. They apply to every kick, including simulated snaps; you can still override each kickoff and punt live.</p>
+    <Row k="kick" label="Kickoff" opts={['deep', 'squib']} />
+    <Row k="punt" label="Punt" opts={['normal', 'directional', 'rugby']} />
+    <Row k="kr" label="Kick return" opts={['return', 'safe']} />
+    <Row k="pr" label="Punt return" opts={['return', 'fair', 'block']} />
+  </div>;
+}
+
+function LiveGame() {
+  const { w, bump, toast, prefs, save } = useW();
+  const g = w.live!;
+  const r = rulesetFor(w);
+  const [lastEv, setLastEv] = useState<PlayEvent | null>(null);
+  const [playKey, setPlayKey] = useState(0);
+  const [animating, setAnimating] = useState(false);
+  const [offSel, setOffSel] = useState<OffCall | null>(null);
+  const [defSel, setDefSel] = useState<DefCall | null>(null);
+  const [tempo, setTempo] = useState<OffCall['tempo']>('normal');
+  const [autoOpp, setAutoOpp] = useState(true);
+  const [favorites, setFavorites] = useState<string[]>(() => JSON.parse(ls.get('sideline-favs') ?? '[]'));
+  const need = userNeed(w);
+  const home = w.schools[g.homeId], away = w.schools[g.awayId];
+  const user = g.userTeam!;
+  const userCtx = user === g.homeId ? g.ctx.home : g.ctx.away;
+  const read = useMemo(() => (need.kind === 'offense' || need.kind === 'defense') ? prepareSnap(w) : null, [g.events.length, need.kind]);
+  useEffect(() => { setOffSel(null); setDefSel(null); }, [g.events.length]);
+  const dir = dirFor(g, g.possession);
+  const los = absX(g.ballOn, dir);
+  const fd = g.phase === 'scrimmage' && !g.ot.twoPtShootout ? absX(Math.min(100, g.ballOn + g.distance), dir) : null;
+  const offCtx = g.possession === g.homeId ? g.ctx.home : g.ctx.away, defCtx = g.possession === g.homeId ? g.ctx.away : g.ctx.home;
+
+  const play = (ev: PlayEvent | null | undefined) => { if (ev) { setLastEv(ev); setPlayKey((k) => k + 1); setAnimating(true); } bump(); };
+  const snap = (req: Parameters<typeof userSnap>[1]) => {
+    const res = userSnap(w, req, g.events.length);
+    if (!res.ok) { toast(res.msg, false); return; }
+    play(res.event);
+  };
+  const auto = (until: Parameters<typeof simLive>[1]) => {
+    const before = g.events.length;
+    simLive(w, until);
+    play(g.events[g.events.length - 1] ?? null);
+    if (until !== 'snap' && g.events.length - before > 1) setAnimating(false);
+  };
+  // automatically run the opposite unit when it is not ours (coordinator spectating option)
+  useEffect(() => {
+    if (animating || g.phase === 'final') return;
+    if (need.kind === 'auto' && autoOpp) { const id = setTimeout(() => auto('my-unit'), prefs.reducedMotion ? 10 : 350); return () => clearTimeout(id); }
+  }, [need.kind, animating, autoOpp, g.events.length]);
+
+  const scheme = OFF_SCHEMES[userCtx.offScheme];
+  const defScheme = DEF_SCHEMES[userCtx.defScheme];
+  const pickOffCat = (cat: OffCategory) => {
+    const rnd = (arr: string[]) => arr[(g.events.length * 7 + arr.length) % arr.length];
+    const concept = conceptFor(userCtx.offScheme, cat, rnd);
+    setOffSel({ concept, formation: formationFor(userCtx.offScheme, concept, rnd), tempo });
+  };
+  const final = g.phase === 'final';
+  const ev = lastEv;
+  const drive = g.events.filter((e) => e.offense === g.possession).slice(-12);
+  return (
+    <div>
+      <div className="card" style={{ marginTop: 12 }}>
+        <div className="scorebug">
+          <div className="team"><Logo id={g.awayId} /><div><b>{away.name}</b><div className="muted">TO {'●'.repeat(g.timeouts.away)}{'○'.repeat(Math.max(0, 3 - g.timeouts.away))}{g.possession === g.awayId ? ' 🏈' : ''}</div></div><span className="grow" /><span className="score">{g.score.away}</span></div>
+          <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 800 }}>{final ? 'FINAL' : `${qLabel(g.quarter)} ${g.quarter <= 4 ? clockStr(g.clock) : ''}`}</div>
+            <div className="muted" style={{ fontSize: 13 }}>{g.phase === 'scrimmage' ? (g.ot.twoPtShootout ? '2-pt attempt' : `${ord(g.down)} & ${g.ballOn + g.distance >= 100 ? 'Goal' : g.distance} at ${g.ballOn >= 50 ? (g.possession === g.homeId ? away.abbr : home.abbr) + ' ' + (100 - g.ballOn) : (g.possession === g.homeId ? home.abbr : away.abbr) + ' ' + g.ballOn}`) : g.phase === 'pat' ? 'Try after touchdown' : g.phase === 'kickoff' ? 'Kickoff' : ''}</div>
+            <div className="muted" style={{ fontSize: 12 }}>{g.weather.temp}°F · wind {g.weather.wind} mph{g.weather.rain ? ' · rain' : ''}</div></div>
+          <div className="team" style={{ flexDirection: 'row-reverse' }}><Logo id={g.homeId} /><div style={{ textAlign: 'right' }}><b>{home.name}</b><div className="muted">{g.possession === g.homeId ? '🏈 ' : ''}TO {'●'.repeat(g.timeouts.home)}{'○'.repeat(Math.max(0, 3 - g.timeouts.home))}</div></div><span className="grow" /><span className="score">{g.score.home}</span></div>
+        </div>
+      </div>
+      <div className="grid2" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(300px, 1fr)', marginTop: 12 }}>
+        <div>
+          <Field ev={animating || !(need.kind === 'offense' || need.kind === 'defense') ? ev : null} losX={los} firstDownX={fd} dir={dir}
+            offColor={w.schools[ev && animating ? ev.offense : g.possession].colors[0]} offColor2={w.schools[ev && animating ? ev.offense : g.possession].colors[1]}
+            defColor={w.schools[ev && animating ? ev.defense : (g.possession === g.homeId ? g.awayId : g.homeId)].colors[0]} defColor2={w.schools[ev && animating ? ev.defense : (g.possession === g.homeId ? g.awayId : g.homeId)].colors[1]}
+            preview={!animating && (need.kind === 'offense' || need.kind === 'defense') ? { off: offSel ?? undefined, def: defSel ?? undefined } : null}
+            speed={prefs.animSpeed} reduced={prefs.reducedMotion} playKey={playKey} onDone={() => setAnimating(false)}
+            {...(() => { const evQ = ev && animating ? ev.quarter : g.quarter; const homeLeft = (evQ > 4 ? 1 : evQ % 2 === 1 ? 1 : -1) === 1; const L = homeLeft ? home : away, R = homeLeft ? away : home; return { leftAbbr: L.abbr, rightAbbr: R.abbr, leftColor: L.colors[0], rightColor: R.colors[0] }; })()} />
+          {ev && <div className="card" style={{ marginTop: 10 }}>
+            <div className="row"><b>{ev.result}</b><span className="grow" /><button className="small" onClick={() => { setPlayKey((k) => k + 1); setAnimating(true); }} title="Replays the recorded animation; does not re-resolve the play">Replay</button></div>
+            {ev.offCall && <div className="muted" style={{ fontSize: 12 }}>Offense: {CONCEPTS[ev.offCall.concept]?.name} from {FORMATIONS[ev.offCall.formation]?.name}{ev.offCaller === 'user' ? ' (your call)' : ''} · Defense: {ev.defCall ? `${FRONTS[ev.defCall.front]?.name ?? 'Base'} ${COVERAGES[ev.defCall.coverage]?.name}, ${ev.defCall.pressure === 'none' ? 'no pressure' : ev.defCall.pressure + ' pressure'}, ${ev.defCall.emphasis} emphasis${ev.defCall.contain ? ', contain' : ''}` : '—'}{ev.defCaller === 'user' ? ' (your call)' : ''}</div>}
+            {ev.factors.length > 0 && <div className="factors">Why: {ev.factors.join(' · ')}</div>}
+          </div>}
+        </div>
+        <div>
+          {final ? <div className="card"><h3>Final</h3><p>{g.score.home === g.score.away ? 'Tie' : `${w.schools[g.score.home > g.score.away ? g.homeId : g.awayId].name} wins`} {Math.max(g.score.home, g.score.away)}-{Math.min(g.score.home, g.score.away)}{g.quarter > 4 ? ` (${g.quarter - 4}OT)` : ''}.</p>
+            <button className="primary" onClick={() => { const r = finishUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Record result & continue</button></div>
+            : <CallPanel />}
+          <div className="card" style={{ marginTop: 10 }}>
+            <h3>Simulation</h3>
+            <label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={autoOpp} onChange={(e) => setAutoOpp(e.target.checked)} /> Auto-run plays I don't control (return control when my unit is up)</label>
+            <div className="row" style={{ marginTop: 6 }}>
+              <button className="small" disabled={final} onClick={() => auto('snap')}>Next play (AI)</button>
+              <button className="small" disabled={final} onClick={() => auto('possession')}>Sim possession</button>
+              <button className="small" disabled={final} onClick={() => auto('quarter')}>Sim quarter</button>
+              <button className="small" disabled={final} onClick={() => auto('game')}>Sim to end</button>
+              <button className="small" onClick={() => save('manual', 'Midgame save')}>Save midgame</button>
+            </div>
+            <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
+          </div>
+          {g.halftimeDone === false && g.quarter === 3 && g.clock === 900 && <Halftime />}
+          {(() => { const opp = g.userTeam === g.homeId ? g.awayId : g.homeId; const op = g.stPlan?.[opp]; if (!op) return null;
+            const kr = { return: 'returns kicks', safe: 'plays kick returns safe' }[op.kr], pr = { return: 'returns punts', fair: 'fair-catches punts', block: 'rushes punts for blocks' }[op.pr];
+            return <div className="card" style={{ marginTop: 10, fontSize: 13 }}><h3>Scouting: {w.schools[opp].abbr} special teams</h3>{op.kick === 'squib' ? 'Squib kicks' : 'Deep kickoffs'} · {ST_LABEL[op.punt].split(' (')[0].toLowerCase()} punts · {kr} · {pr}.
+              {op.pr === 'block' && <div className="muted" style={{ fontSize: 12 }}>A fake punt is more likely to work against this rush.</div>}</div>; })()}
+          {g.userControls!.special && <div style={{ marginTop: 10 }}><STPlanCard /></div>}
+        </div>
+      </div>
+      <div className="grid2" style={{ marginTop: 12 }}>
+        <div className="card"><h3>Current drive ({w.schools[g.possession].abbr})</h3><div className="pbp">{drive.map((e) => <div key={e.n}><span className="muted">{qLabel(e.quarter)} {e.quarter <= 4 ? clockStr(e.clockBefore) : ''} · {e.down ? `${ord(e.down)}&${e.distance}` : ''}</span> {e.result}</div>)}</div></div>
+        <div className="card"><h3>Play-by-play</h3><div className="pbp">{[...g.events].reverse().slice(0, 60).map((e) => <div key={e.n}><span className="muted">{qLabel(e.quarter)} {e.quarter <= 4 ? clockStr(e.clockBefore) : ''} {w.schools[e.offense]?.abbr}</span> {e.result}{e.factors.length ? <div className="factors">{e.factors.join(' · ')}</div> : null}</div>)}</div></div>
+      </div>
+      <TeamStatsLive />
+    </div>
+  );
+
+  function CallPanel() {
+    if (need.kind === 'auto') return <div className="card"><h3>Waiting</h3><p className="muted">{autoOpp ? 'Staff is running this snap…' : 'This snap belongs to the AI staff. Use "Next play" or a sim option.'}</p><button className="small" onClick={() => auto('snap')}>Run it</button></div>;
+    if (need.kind === 'mgmt-pat') return <div className="card decision"><h3>Try after touchdown</h3><div className="row"><button className="primary" onClick={() => snap({ mgmt: { pat: 'kick' } })}>Kick extra point</button><button onClick={() => snap({ mgmt: { pat: 'two' } })}>Go for two</button></div></div>;
+    if (need.kind === 'special-kickoff') {
+      const margin = (user === g.homeId ? g.score.away - g.score.home : g.score.home - g.score.away);
+      const obvious = g.quarter >= 4 && g.clock < 300 && margin > 0 && margin <= 16;
+      return <div className="card decision"><h3>Kickoff</h3><p className="muted" style={{ fontSize: 13 }}>Special teams call. {g.safetyKick ? 'Free kick after a safety (from the 20).' : ''}</p>
+        <div className="row"><button className="primary" onClick={() => snap({ mgmt: { kick: 'deep' } })}>Kick it deep</button><button onClick={() => snap({ mgmt: { kick: 'squib' } })}>Squib it</button>
+          {need.onsideAllowed && <button onClick={() => snap({ mgmt: { kick: 'onside' } })}>{obvious ? 'Onside (expected)' : 'Surprise onside'}</button>}</div>
+        <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{need.onsideAllowed ? (obvious ? 'They will expect an onside kick here: ~13% recovery.' : 'A surprise onside recovers far more often (~40%) but gives them a short field if it fails.') : 'Onside kicks are the head coach\'s decision.'}</p></div>;
+    }
+    if (need.kind === 'mgmt-fourth') {
+      const fgDist = 117 - g.ballOn;
+      const style: PuntType = (w.user.stPlan?.punt ?? 'normal');
+      return <div className="card decision"><h3>4th & {g.distance} at the {g.ballOn >= 50 ? `opp ${100 - g.ballOn}` : `own ${g.ballOn}`}</h3><p className="muted" style={{ fontSize: 13 }}>Head coach decision. FG would be {fgDist} yards.</p>
+        <div className="row"><button onClick={() => snap({ mgmt: { fourth: 'punt', punt: style } })} disabled={g.ot.period > 0}>Punt ({ST_LABEL[style].split(' ')[0].toLowerCase()})</button>
+          <button onClick={() => snap({ mgmt: { fourth: 'fg' } })}>Field goal</button>
+          <button className="primary" onClick={() => { const off = { concept: conceptFor(userCtx.offScheme, g.distance <= 2 ? 'inside_run' : 'quick_pass', (a) => a[0]), formation: 'gun11', tempo } as OffCall; off.formation = formationFor(userCtx.offScheme, off.concept, (a) => a[0]); snap({ mgmt: { fourth: 'go' }, off: w.live!.userControls!.offense ? off : undefined }); }}>Go for it</button></div>
+        <div className="row" style={{ marginTop: 6, fontSize: 12 }}><span className="muted">Punt style:</span>{(['normal', 'directional', 'rugby'] as const).filter((x) => x !== style).map((x) => <button key={x} className="small" disabled={g.ot.period > 0} onClick={() => snap({ mgmt: { fourth: 'punt', punt: x } })} title={ST_HELP[x]}>{ST_LABEL[x]}</button>)}</div>
+        <div className="row" style={{ marginTop: 6, fontSize: 12 }}><span className="muted">Trick:</span><button className="small" disabled={g.ot.period > 0} onClick={() => snap({ mgmt: { fourth: 'punt', fake: true } })}>Fake punt</button><button className="small" onClick={() => snap({ mgmt: { fourth: 'fg', fake: true } })}>Fake field goal</button>
+          <span className="muted">Best on short yardage when they don't expect it.</span></div></div>;
+    }
+    if (need.kind === 'final') return null;
+    const isOff = need.kind === 'offense';
+    const coordRecommend = need.fourth && !g.userControls!.gameMgmt;
+    if (need.kind !== 'offense' && need.kind !== 'defense') return null;
+    return (
+      <div className="card decision">
+        <h3>{isOff ? 'Offensive call' : 'Defensive call'} {need.fourth ? '(4th down)' : ''}</h3>
+        {read && <div className="warnbox" style={{ marginBottom: 8 }}><b>Pre-snap read:</b> {read.look.join(' · ')}<div className="muted" style={{ marginTop: 4 }}>Staff suggestion: {read.recommendation}</div></div>}
+        {isOff ? <>
+          <div className="row" style={{ marginBottom: 6, fontSize: 13 }}>Tempo: {(['normal', 'hurry', 'milk'] as const).map((t) => <button key={t} className={`small ${tempo === t ? 'primary' : ''}`} onClick={() => setTempo(t)}>{t}</button>)}
+            {g.clock < 40 && <button className="small" onClick={() => snap({ off: { concept: 'slant_flat', formation: 'gun11', tempo: 'hurry', special: 'spike' } })}>Spike</button>}
+            <button className="small" onClick={() => snap({ off: { concept: 'inside_zone', formation: 'single12', tempo: 'milk', special: 'kneel' } })}>Kneel</button></div>
+          {prefs.detail === 'basic' ? <div className="callgrid">{BASIC_OFF.map((b) => { const avail = scheme.concepts.some((c) => CONCEPTS[c].cat === b.cat); return <button key={b.cat} className={offSel && CONCEPTS[offSel.concept].cat === b.cat ? 'sel' : read?.recommendation.startsWith(b.cat.replace('_', ' ')) ? 'rec' : ''} onClick={() => pickOffCat(b.cat)}><b>{b.name}</b><span>{avail ? b.desc : 'Not in playbook (unfamiliar)'}</span></button>; })}</div>
+            : <AdvancedOff />}
+          {favorites.length > 0 && <div className="row" style={{ marginTop: 6, fontSize: 12 }}>★ {favorites.map((f) => <button key={f} className="small" onClick={() => setOffSel({ concept: f, formation: formationFor(userCtx.offScheme, f, (a) => a[0]), tempo })}>{CONCEPTS[f].name}</button>)}</div>}
+          {offSel && <div className="row" style={{ marginTop: 8 }}><span style={{ fontSize: 13 }}>Selected: <b>{CONCEPTS[offSel.concept].name}</b> from {FORMATIONS[offSel.formation].name}</span>
+            <button className="small ghost" onClick={() => { const f = favorites.includes(offSel.concept) ? favorites.filter((x) => x !== offSel.concept) : [...favorites, offSel.concept].slice(-8); setFavorites(f); ls.set('sideline-favs', JSON.stringify(f)); }}>{favorites.includes(offSel.concept) ? '★ unfavorite' : '☆ favorite'}</button></div>}
+          {coordRecommend && <div className="row" style={{ marginTop: 6, fontSize: 12 }}>Recommend to HC: {(['go', 'punt', 'fg'] as const).map((x) => <button key={x} className="small" onClick={() => snap({ off: offSel ?? undefined, recommendFourth: x })}>{x}</button>)}</div>}
+          <button className="primary" style={{ marginTop: 10, width: '100%' }} disabled={!offSel} onClick={() => snap({ off: { ...offSel!, tempo } })}>Snap it</button>
+        </> : <>
+          {prefs.detail === 'basic' ? <div className="callgrid">{DEF_PRESETS.map((p) => <button key={p.id} className={defSel && JSON.stringify(defSel) === JSON.stringify(p.call) ? 'sel' : read?.recommendation.startsWith(p.id) ? 'rec' : ''} onClick={() => setDefSel(p.call)}><b>{p.name}</b><span>{p.desc}</span></button>)}</div> : <AdvancedDef />}
+          <button className="primary" style={{ marginTop: 10, width: '100%' }} disabled={!defSel} onClick={() => snap({ def: defSel! })}>Set the defense</button>
+        </>}
+      </div>
+    );
+  }
+  function AdvancedOff() {
+    const [form, setForm] = useState(offSel?.formation ?? scheme.formations[0]);
+    return <div>
+      <div className="row" style={{ fontSize: 13 }}>Formation: <select value={form} onChange={(e) => setForm(e.target.value)}>{Object.values(FORMATIONS).map((f) => <option key={f.id} value={f.id}>{f.name}{scheme.formations.includes(f.id) ? '' : ' (not in scheme)'}</option>)}</select></div>
+      <div className="callgrid" style={{ marginTop: 6 }}>{Object.values(CONCEPTS).filter((c) => c.formations.includes(form)).map((c) => <button key={c.id} className={offSel?.concept === c.id ? 'sel' : ''} onClick={() => setOffSel({ concept: c.id, formation: form, tempo })}><b>{c.name}</b><span>{c.cat.replace('_', ' ')}{scheme.concepts.includes(c.id) ? '' : ' · not installed'}</span></button>)}</div>
+    </div>;
+  }
+  function AdvancedDef() {
+    const [d, setD] = useState<DefCall>(defSel ?? { front: 'base', coverage: defScheme.coverages[0], pressure: 'none', emphasis: 'balanced', contain: false });
+    const upd = (p: Partial<DefCall>) => { const n = { ...d, ...p }; setD(n); setDefSel(n); };
+    return <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>
+      <label>Front <select value={d.front} onChange={(e) => upd({ front: e.target.value })}><option value="base">Base ({defScheme.fronts[0]})</option>{Object.entries(FRONTS).map(([k, f]) => <option key={k} value={k}>{f.name}{defScheme.fronts.includes(k) ? '' : ' (not in scheme)'}</option>)}</select></label>
+      <label>Coverage <select value={d.coverage} onChange={(e) => upd({ coverage: e.target.value })}>{Object.entries(COVERAGES).map(([k, c]) => <option key={k} value={k}>{c.name}</option>)}</select></label>
+      <label>Pressure <select value={d.pressure} onChange={(e) => upd({ pressure: e.target.value as DefCall['pressure'] })}><option value="none">None (4-man rush)</option><option value="lb">LB blitz</option><option value="db">DB blitz</option><option value="zero">Zero blitz</option></select></label>
+      <label>Emphasis <select value={d.emphasis} onChange={(e) => upd({ emphasis: e.target.value as DefCall['emphasis'] })}><option value="run">Run</option><option value="balanced">Balanced</option><option value="pass">Pass</option></select></label>
+      <label><input type="checkbox" checked={d.contain} onChange={(e) => upd({ contain: e.target.checked })} /> Edge contain</label>
+    </div>;
+  }
+  function Halftime() {
+    const rot = userCtx.rotation.DL ?? 0.4;
+    return <div className="card" style={{ marginTop: 10 }}><h3>Halftime adjustments</h3>
+      <p className="muted" style={{ fontSize: 13 }}>Fatigue: your offense {Math.round(g.fatigue[`${user}:off`] ?? 0)}, defense {Math.round(g.fatigue[`${user}:def`] ?? 0)} (halftime recovery applied).</p>
+      {g.userControls!.defense && <div className="slider"><span>DL rotation</span><input type="range" min={0} max={100} value={rot * 100} onChange={(e) => { userCtx.rotation.DL = +e.target.value / 100; setRotation(w, 'DL', +e.target.value / 100); bump(); }} /><span>{Math.round(rot * 100)}%</span></div>}
+      <button className="small" onClick={() => { g.halftimeDone = true; bump(); }}>Done</button></div>;
+  }
+  function TeamStatsLive() {
+    const rows = [['Total yards', 'yds'], ['Passing', 'passYds'], ['Rushing', 'rushYds'], ['First downs', 'firstDowns'], ['Turnovers', 'turnovers'], ['Sacks (by defense)', 'sacks'], ['Penalties', 'penalties']] as const;
+    return <div className="card" style={{ marginTop: 12 }}><h3>Team stats</h3><table><thead><tr><th></th><th className="num">{away.abbr}</th><th className="num">{home.abbr}</th></tr></thead><tbody>
+      {rows.map(([l, k]) => <tr key={k}><td>{l}</td><td className="num">{g.team.away[k]}</td><td className="num">{g.team.home[k]}</td></tr>)}
+      <tr><td>3rd down</td><td className="num">{g.team.away.thirdConv}/{g.team.away.thirdAtt}</td><td className="num">{g.team.home.thirdConv}/{g.team.home.thirdAtt}</td></tr>
+    </tbody></table></div>;
+  }
+  void offCtx; void defCtx; void rankOf; void r; void PlayerLink; void Table;
+}
+
+export function BoxView({ boxId }: { boxId: string }) {
+  const { w } = useW();
+  const b = w.boxes[boxId];
+  if (!b) return <p className="muted">Box score unavailable.</p>;
+  const qs = Math.max(b.quarters.home.length, 4);
+  const leaders = (k: 'passYds' | 'rushYds' | 'recYds' | 'tkl') => Object.entries(b.players).filter(([, s]) => (s[k] ?? 0) > 0).sort((a, c) => (c[1][k] ?? 0) - (a[1][k] ?? 0)).slice(0, 2);
+  return <div>
+    <table><thead><tr><th>Team</th>{Array.from({ length: qs }, (_, i) => <th key={i} className="num">{i < 4 ? i + 1 : 'OT'}</th>)}<th className="num">T</th></tr></thead><tbody>
+      {(['away', 'home'] as const).map((s) => <tr key={s}><td><SchoolLink id={s === 'home' ? b.homeId : b.awayId} /></td>{Array.from({ length: qs }, (_, i) => <td key={i} className="num">{b.quarters[s][i] ?? 0}</td>)}<td className="num"><b>{b[s]}</b></td></tr>)}
+    </tbody></table>
+    <div style={{ fontSize: 12, marginTop: 6 }}>{(['passYds', 'rushYds', 'recYds', 'tkl'] as const).map((k) => <div key={k}><span className="muted">{k === 'passYds' ? 'Passing' : k === 'rushYds' ? 'Rushing' : k === 'recYds' ? 'Receiving' : 'Tackles'}:</span> {leaders(k).map(([id, s]) => <span key={id}><PlayerLink id={id} /> {s[k]} </span>)}</div>)}</div>
+  </div>;
+}

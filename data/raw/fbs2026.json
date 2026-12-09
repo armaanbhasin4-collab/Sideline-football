@@ -1,0 +1,3759 @@
+{
+  "season": 2026,
+  "subdivision": "FBS",
+  "sources": [
+    {
+      "url": "https://pac-12.com/news/2026/2/9/general-the-new-pac-12-announces-its-2026-football-schedule.aspx",
+      "accessed": "2026-12-08",
+      "covers": "Rebuilt Pac-12 2026 football: 8 members (Boise St, Colorado St, Fresno St, Oregon St, San Diego St, Texas St, Utah St, Washington St); 7-game round robin + Week 13 flex; title game Dec 4"
+    },
+    {
+      "url": "https://www.cbssports.com/college-football/news/college-football-realignment-power-ranking-the-new-look-pac-12-based-on-history-program-trajectory",
+      "accessed": "2026-12-08",
+      "covers": "Pac-12 2026 football membership; Gonzaga non-football"
+    },
+    {
+      "url": "https://sports.yahoo.com/articles/whos-league-conference-realignment-changes-165054227.html",
+      "accessed": "2026-12-08",
+      "covers": "2026 FBS realignment overview (MW, Sun Belt, C-USA, MAC changes)"
+    },
+    {
+      "url": "https://www.espn.com/college-football/story/_/id/49498819/college-football-conference-changes-realignment-fbs",
+      "accessed": "2026-12-08",
+      "covers": "2026 FBS realignment overview (via search snippets; host not fetchable from session)"
+    },
+    {
+      "url": "https://www.ndsu.edu/news/mountain-west-football-opponents-set-2026",
+      "accessed": "2026-12-08",
+      "covers": "North Dakota State joins Mountain West (football-only) and FBS in 2026; 8 MW games"
+    },
+    {
+      "url": "https://www.kob.com/sports-stories/mountain-west-adds-north-dakota-state-for-football-only/",
+      "accessed": "2026-12-08",
+      "covers": "NDSU football-only Mountain West membership"
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/2026_Mountain_West_Conference_football_season",
+      "accessed": "2026-12-08",
+      "covers": "2026 Mountain West members: Air Force, Hawai'i, Nevada, New Mexico, NDSU, NIU, SJSU, UNLV, UTEP, Wyoming (via search snippet; host not fetchable)"
+    },
+    {
+      "url": "https://hornetsports.com/news/2026/3/24/football-game-on-2026-mac-football-schedule-announced.aspx",
+      "accessed": "2026-12-08",
+      "covers": "Sacramento State joins MAC (football) / FBS in 2026; 8 MAC games among 13 teams"
+    },
+    {
+      "url": "https://fbschedules.com/2026-mac-football-schedule-announced/",
+      "accessed": "2026-12-08",
+      "covers": "2026 MAC football schedule"
+    },
+    {
+      "url": "https://conferenceusa.com/news/2026/4/29/fb-cusa-releases-revised-2026-football-schedule.aspx",
+      "accessed": "2026-12-08",
+      "covers": "C-USA 2026: 10 teams after Louisiana Tech (Sun Belt) and UTEP (MW) departures; no divisions"
+    },
+    {
+      "url": "https://www.udel.edu/udaily/2026/march/football-schedule-2026-season-conference-usa-fbs",
+      "accessed": "2026-12-08",
+      "covers": "Delaware 2026 C-USA schedule with 8 conference games"
+    },
+    {
+      "url": "https://theacc.com/news/2025/12/16/football-acc-announces-2026-league-opponents-as-move-to-nine-game-conference-schedule-begins.aspx",
+      "accessed": "2026-12-08",
+      "covers": "ACC 2026: 12 of 17 teams play 9 conference games, 5 (BC, Clemson, FSU, GT, UNC) play 8"
+    },
+    {
+      "url": "https://www.jmu.edu/news/2026/10/12-conference-announcement.shtml",
+      "accessed": "2026-12-08",
+      "covers": "James Madison accepted into American Conference; remains Sun Belt in 2026"
+    },
+    {
+      "url": "https://bvmsports.com/2026/11/19/james-madison-to-join-american-in-2027-after-sun-belt-exit-deal/",
+      "accessed": "2026-12-08",
+      "covers": "JMU joins American July 1, 2027 (not 2026)"
+    },
+    {
+      "url": "https://uconnhuskies.com/news/2026/2/17/football-huskies-announce-series-with-southern-miss-full-2026-schedule",
+      "accessed": "2026-12-08",
+      "covers": "UConn remains FBS independent in 2026"
+    }
+  ],
+  "conferences": [
+    {
+      "id": "acc",
+      "name": "Atlantic Coast Conference",
+      "short": "ACC",
+      "confGames": 9,
+      "championshipGame": true,
+      "notes": "2026 transition year: 12 of 17 teams play 9 ACC games; Boston College, Clemson, Florida State, Georgia Tech and North Carolina play 8. Full 9-game model from 2027."
+    },
+    {
+      "id": "b1g",
+      "name": "Big Ten Conference",
+      "short": "Big Ten",
+      "confGames": 9,
+      "championshipGame": true,
+      "notes": ""
+    },
+    {
+      "id": "big12",
+      "name": "Big 12 Conference",
+      "short": "Big 12",
+      "confGames": 9,
+      "championshipGame": true,
+      "notes": ""
+    },
+    {
+      "id": "sec",
+      "name": "Southeastern Conference",
+      "short": "SEC",
+      "confGames": 9,
+      "championshipGame": true,
+      "notes": "First season of 9-game SEC schedule (2026)."
+    },
+    {
+      "id": "pac12",
+      "name": "Pac-12 Conference",
+      "short": "Pac-12",
+      "confGames": 7,
+      "championshipGame": true,
+      "notes": "Rebuilt league, first season 2026. 8 football members play a 7-game round robin; a Week 13 'flex' rematch counts as non-conference. Gonzaga is a non-football member."
+    },
+    {
+      "id": "aac",
+      "name": "American Conference",
+      "short": "American",
+      "confGames": 8,
+      "championshipGame": true,
+      "notes": "Army and Navy are football members. James Madison joins July 1, 2027."
+    },
+    {
+      "id": "cusa",
+      "name": "Conference USA",
+      "short": "C-USA",
+      "confGames": 8,
+      "championshipGame": true,
+      "notes": "10 teams, no divisions in 2026 after Louisiana Tech and UTEP left."
+    },
+    {
+      "id": "mac",
+      "name": "Mid-American Conference",
+      "short": "MAC",
+      "confGames": 8,
+      "championshipGame": true,
+      "notes": "Northern Illinois left (to MW, football-only); Sacramento State joined as football member in 2026. 13 teams."
+    },
+    {
+      "id": "mw",
+      "name": "Mountain West Conference",
+      "short": "Mountain West",
+      "confGames": 8,
+      "championshipGame": true,
+      "notes": "Lost Boise St, Colorado St, Fresno St, San Diego St, Utah St to Pac-12; added UTEP, Northern Illinois (football-only) and North Dakota State (football-only, from FCS)."
+    },
+    {
+      "id": "sbc",
+      "name": "Sun Belt Conference",
+      "short": "Sun Belt",
+      "confGames": 8,
+      "championshipGame": true,
+      "notes": "Texas State left for Pac-12; Louisiana Tech joined from C-USA in 2026. James Madison leaves for the American after 2026."
+    },
+    {
+      "id": "ind",
+      "name": "FBS Independents",
+      "short": "Independent",
+      "confGames": 0,
+      "championshipGame": false,
+      "notes": "Notre Dame and UConn."
+    }
+  ],
+  "schools": [
+    {
+      "id": "alabama",
+      "name": "Alabama",
+      "fullName": "University of Alabama",
+      "nickname": "Crimson Tide",
+      "abbr": "BAMA",
+      "city": "Tuscaloosa",
+      "state": "AL",
+      "lat": 33.21,
+      "lon": -87.55,
+      "conference": "sec",
+      "colors": [
+        "#9E1B32",
+        "#828A8F"
+      ],
+      "stadium": "Bryant-Denny Stadium",
+      "capacity": 100077,
+      "rivals": [
+        "auburn",
+        "tennessee",
+        "lsu"
+      ],
+      "prestige": 98,
+      "academic": 68,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "arkansas",
+      "name": "Arkansas",
+      "fullName": "University of Arkansas",
+      "nickname": "Razorbacks",
+      "abbr": "ARK",
+      "city": "Fayetteville",
+      "state": "AR",
+      "lat": 36.07,
+      "lon": -94.18,
+      "conference": "sec",
+      "colors": [
+        "#9D2235",
+        "#FFFFFF"
+      ],
+      "stadium": "Donald W. Reynolds Razorback Stadium",
+      "capacity": 76212,
+      "rivals": [
+        "lsu",
+        "texas",
+        "missouri"
+      ],
+      "prestige": 72,
+      "academic": 60,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "auburn",
+      "name": "Auburn",
+      "fullName": "Auburn University",
+      "nickname": "Tigers",
+      "abbr": "AUB",
+      "city": "Auburn",
+      "state": "AL",
+      "lat": 32.6,
+      "lon": -85.49,
+      "conference": "sec",
+      "colors": [
+        "#0C2340",
+        "#E87722"
+      ],
+      "stadium": "Jordan-Hare Stadium",
+      "capacity": 88043,
+      "rivals": [
+        "alabama",
+        "georgia"
+      ],
+      "prestige": 86,
+      "academic": 64,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "florida",
+      "name": "Florida",
+      "fullName": "University of Florida",
+      "nickname": "Gators",
+      "abbr": "FLA",
+      "city": "Gainesville",
+      "state": "FL",
+      "lat": 29.65,
+      "lon": -82.35,
+      "conference": "sec",
+      "colors": [
+        "#0021A5",
+        "#FA4616"
+      ],
+      "stadium": "Ben Hill Griffin Stadium",
+      "capacity": 88548,
+      "rivals": [
+        "florida-state",
+        "georgia",
+        "tennessee"
+      ],
+      "prestige": 90,
+      "academic": 80,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "georgia",
+      "name": "Georgia",
+      "fullName": "University of Georgia",
+      "nickname": "Bulldogs",
+      "abbr": "UGA",
+      "city": "Athens",
+      "state": "GA",
+      "lat": 33.95,
+      "lon": -83.37,
+      "conference": "sec",
+      "colors": [
+        "#BA0C2F",
+        "#000000"
+      ],
+      "stadium": "Sanford Stadium",
+      "capacity": 93033,
+      "rivals": [
+        "georgia-tech",
+        "florida",
+        "auburn"
+      ],
+      "prestige": 94,
+      "academic": 76,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "kentucky",
+      "name": "Kentucky",
+      "fullName": "University of Kentucky",
+      "nickname": "Wildcats",
+      "abbr": "UK",
+      "city": "Lexington",
+      "state": "KY",
+      "lat": 38.02,
+      "lon": -84.51,
+      "conference": "sec",
+      "colors": [
+        "#0033A0",
+        "#FFFFFF"
+      ],
+      "stadium": "Kroger Field",
+      "capacity": 61000,
+      "rivals": [
+        "louisville",
+        "tennessee"
+      ],
+      "prestige": 58,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "lsu",
+      "name": "LSU",
+      "fullName": "Louisiana State University",
+      "nickname": "Tigers",
+      "abbr": "LSU",
+      "city": "Baton Rouge",
+      "state": "LA",
+      "lat": 30.41,
+      "lon": -91.18,
+      "conference": "sec",
+      "colors": [
+        "#461D7C",
+        "#FDD023"
+      ],
+      "stadium": "Tiger Stadium",
+      "capacity": 102321,
+      "rivals": [
+        "alabama",
+        "ole-miss",
+        "arkansas"
+      ],
+      "prestige": 92,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "mississippi-state",
+      "name": "Mississippi State",
+      "fullName": "Mississippi State University",
+      "nickname": "Bulldogs",
+      "abbr": "MSST",
+      "city": "Starkville",
+      "state": "MS",
+      "lat": 33.46,
+      "lon": -88.79,
+      "conference": "sec",
+      "colors": [
+        "#660000",
+        "#FFFFFF"
+      ],
+      "stadium": "Davis Wade Stadium",
+      "capacity": 60311,
+      "rivals": [
+        "ole-miss"
+      ],
+      "prestige": 58,
+      "academic": 55,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "missouri",
+      "name": "Missouri",
+      "fullName": "University of Missouri",
+      "nickname": "Tigers",
+      "abbr": "MIZ",
+      "city": "Columbia",
+      "state": "MO",
+      "lat": 38.94,
+      "lon": -92.33,
+      "conference": "sec",
+      "colors": [
+        "#F1B82D",
+        "#000000"
+      ],
+      "stadium": "Faurot Field at Memorial Stadium",
+      "capacity": 62621,
+      "rivals": [
+        "kansas",
+        "arkansas"
+      ],
+      "prestige": 64,
+      "academic": 64,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "oklahoma",
+      "name": "Oklahoma",
+      "fullName": "University of Oklahoma",
+      "nickname": "Sooners",
+      "abbr": "OU",
+      "city": "Norman",
+      "state": "OK",
+      "lat": 35.21,
+      "lon": -97.44,
+      "conference": "sec",
+      "colors": [
+        "#841617",
+        "#FDF9D8"
+      ],
+      "stadium": "Gaylord Family Oklahoma Memorial Stadium",
+      "capacity": 80126,
+      "rivals": [
+        "texas",
+        "oklahoma-state"
+      ],
+      "prestige": 95,
+      "academic": 64,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "ole-miss",
+      "name": "Ole Miss",
+      "fullName": "University of Mississippi",
+      "nickname": "Rebels",
+      "abbr": "MISS",
+      "city": "Oxford",
+      "state": "MS",
+      "lat": 34.36,
+      "lon": -89.53,
+      "conference": "sec",
+      "colors": [
+        "#CE1126",
+        "#14213D"
+      ],
+      "stadium": "Vaught-Hemingway Stadium",
+      "capacity": 64038,
+      "rivals": [
+        "mississippi-state",
+        "lsu"
+      ],
+      "prestige": 72,
+      "academic": 58,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "south-carolina",
+      "name": "South Carolina",
+      "fullName": "University of South Carolina",
+      "nickname": "Gamecocks",
+      "abbr": "SC",
+      "city": "Columbia",
+      "state": "SC",
+      "lat": 33.97,
+      "lon": -81.02,
+      "conference": "sec",
+      "colors": [
+        "#73000A",
+        "#000000"
+      ],
+      "stadium": "Williams-Brice Stadium",
+      "capacity": 77559,
+      "rivals": [
+        "clemson",
+        "georgia"
+      ],
+      "prestige": 64,
+      "academic": 64,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "tennessee",
+      "name": "Tennessee",
+      "fullName": "University of Tennessee",
+      "nickname": "Volunteers",
+      "abbr": "TENN",
+      "city": "Knoxville",
+      "state": "TN",
+      "lat": 35.95,
+      "lon": -83.93,
+      "conference": "sec",
+      "colors": [
+        "#FF8200",
+        "#FFFFFF"
+      ],
+      "stadium": "Neyland Stadium",
+      "capacity": 101915,
+      "rivals": [
+        "alabama",
+        "florida",
+        "vanderbilt"
+      ],
+      "prestige": 90,
+      "academic": 66,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "texas",
+      "name": "Texas",
+      "fullName": "University of Texas at Austin",
+      "nickname": "Longhorns",
+      "abbr": "TEX",
+      "city": "Austin",
+      "state": "TX",
+      "lat": 30.28,
+      "lon": -97.73,
+      "conference": "sec",
+      "colors": [
+        "#BF5700",
+        "#FFFFFF"
+      ],
+      "stadium": "Darrell K Royal-Texas Memorial Stadium",
+      "capacity": 100119,
+      "rivals": [
+        "oklahoma",
+        "texas-am"
+      ],
+      "prestige": 96,
+      "academic": 84,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "texas-am",
+      "name": "Texas A&M",
+      "fullName": "Texas A&M University",
+      "nickname": "Aggies",
+      "abbr": "TAMU",
+      "city": "College Station",
+      "state": "TX",
+      "lat": 30.61,
+      "lon": -96.34,
+      "conference": "sec",
+      "colors": [
+        "#500000",
+        "#FFFFFF"
+      ],
+      "stadium": "Kyle Field",
+      "capacity": 102733,
+      "rivals": [
+        "texas",
+        "lsu"
+      ],
+      "prestige": 82,
+      "academic": 72,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "vanderbilt",
+      "name": "Vanderbilt",
+      "fullName": "Vanderbilt University",
+      "nickname": "Commodores",
+      "abbr": "VAN",
+      "city": "Nashville",
+      "state": "TN",
+      "lat": 36.14,
+      "lon": -86.81,
+      "conference": "sec",
+      "colors": [
+        "#866D4B",
+        "#000000"
+      ],
+      "stadium": "FirstBank Stadium",
+      "capacity": 40550,
+      "rivals": [
+        "tennessee"
+      ],
+      "prestige": 36,
+      "academic": 95,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "illinois",
+      "name": "Illinois",
+      "fullName": "University of Illinois Urbana-Champaign",
+      "nickname": "Fighting Illini",
+      "abbr": "ILL",
+      "city": "Champaign",
+      "state": "IL",
+      "lat": 40.1,
+      "lon": -88.24,
+      "conference": "b1g",
+      "colors": [
+        "#E84A27",
+        "#13294B"
+      ],
+      "stadium": "Memorial Stadium",
+      "capacity": 60670,
+      "rivals": [
+        "northwestern",
+        "ohio-state"
+      ],
+      "prestige": 58,
+      "academic": 84,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "indiana",
+      "name": "Indiana",
+      "fullName": "Indiana University Bloomington",
+      "nickname": "Hoosiers",
+      "abbr": "IND",
+      "city": "Bloomington",
+      "state": "IN",
+      "lat": 39.18,
+      "lon": -86.53,
+      "conference": "b1g",
+      "colors": [
+        "#990000",
+        "#EEEDEB"
+      ],
+      "stadium": "Memorial Stadium",
+      "capacity": 52626,
+      "rivals": [
+        "purdue"
+      ],
+      "prestige": 68,
+      "academic": 74,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "iowa",
+      "name": "Iowa",
+      "fullName": "University of Iowa",
+      "nickname": "Hawkeyes",
+      "abbr": "IOWA",
+      "city": "Iowa City",
+      "state": "IA",
+      "lat": 41.66,
+      "lon": -91.55,
+      "conference": "b1g",
+      "colors": [
+        "#FFCD00",
+        "#000000"
+      ],
+      "stadium": "Kinnick Stadium",
+      "capacity": 69250,
+      "rivals": [
+        "iowa-state",
+        "minnesota",
+        "nebraska"
+      ],
+      "prestige": 74,
+      "academic": 70,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "maryland",
+      "name": "Maryland",
+      "fullName": "University of Maryland",
+      "nickname": "Terrapins",
+      "abbr": "MD",
+      "city": "College Park",
+      "state": "MD",
+      "lat": 38.99,
+      "lon": -76.95,
+      "conference": "b1g",
+      "colors": [
+        "#E03A3E",
+        "#FFD520"
+      ],
+      "stadium": "SECU Stadium",
+      "capacity": 51802,
+      "rivals": [
+        "penn-state",
+        "virginia"
+      ],
+      "prestige": 52,
+      "academic": 80,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "michigan",
+      "name": "Michigan",
+      "fullName": "University of Michigan",
+      "nickname": "Wolverines",
+      "abbr": "MICH",
+      "city": "Ann Arbor",
+      "state": "MI",
+      "lat": 42.27,
+      "lon": -83.75,
+      "conference": "b1g",
+      "colors": [
+        "#00274C",
+        "#FFCB05"
+      ],
+      "stadium": "Michigan Stadium",
+      "capacity": 107601,
+      "rivals": [
+        "ohio-state",
+        "michigan-state",
+        "notre-dame"
+      ],
+      "prestige": 97,
+      "academic": 92,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "michigan-state",
+      "name": "Michigan State",
+      "fullName": "Michigan State University",
+      "nickname": "Spartans",
+      "abbr": "MSU",
+      "city": "East Lansing",
+      "state": "MI",
+      "lat": 42.73,
+      "lon": -84.48,
+      "conference": "b1g",
+      "colors": [
+        "#18453B",
+        "#FFFFFF"
+      ],
+      "stadium": "Spartan Stadium",
+      "capacity": 75005,
+      "rivals": [
+        "michigan",
+        "notre-dame"
+      ],
+      "prestige": 74,
+      "academic": 70,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "minnesota",
+      "name": "Minnesota",
+      "fullName": "University of Minnesota",
+      "nickname": "Golden Gophers",
+      "abbr": "MINN",
+      "city": "Minneapolis",
+      "state": "MN",
+      "lat": 44.98,
+      "lon": -93.23,
+      "conference": "b1g",
+      "colors": [
+        "#7A0019",
+        "#FFCC33"
+      ],
+      "stadium": "Huntington Bank Stadium",
+      "capacity": 50805,
+      "rivals": [
+        "wisconsin",
+        "iowa"
+      ],
+      "prestige": 56,
+      "academic": 76,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "nebraska",
+      "name": "Nebraska",
+      "fullName": "University of Nebraska-Lincoln",
+      "nickname": "Cornhuskers",
+      "abbr": "NEB",
+      "city": "Lincoln",
+      "state": "NE",
+      "lat": 40.82,
+      "lon": -96.71,
+      "conference": "b1g",
+      "colors": [
+        "#E41C38",
+        "#FFFFFF"
+      ],
+      "stadium": "Memorial Stadium",
+      "capacity": 85458,
+      "rivals": [
+        "iowa",
+        "oklahoma"
+      ],
+      "prestige": 86,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "northwestern",
+      "name": "Northwestern",
+      "fullName": "Northwestern University",
+      "nickname": "Wildcats",
+      "abbr": "NW",
+      "city": "Evanston",
+      "state": "IL",
+      "lat": 42.06,
+      "lon": -87.69,
+      "conference": "b1g",
+      "colors": [
+        "#4E2A84",
+        "#FFFFFF"
+      ],
+      "stadium": "Ryan Field",
+      "capacity": 35000,
+      "rivals": [
+        "illinois"
+      ],
+      "prestige": 45,
+      "academic": 96,
+      "confidence": "high",
+      "notes": "Rebuilt Ryan Field; capacity approximate."
+    },
+    {
+      "id": "ohio-state",
+      "name": "Ohio State",
+      "fullName": "The Ohio State University",
+      "nickname": "Buckeyes",
+      "abbr": "OSU",
+      "city": "Columbus",
+      "state": "OH",
+      "lat": 40.0,
+      "lon": -83.02,
+      "conference": "b1g",
+      "colors": [
+        "#BB0000",
+        "#666666"
+      ],
+      "stadium": "Ohio Stadium",
+      "capacity": 102780,
+      "rivals": [
+        "michigan",
+        "penn-state"
+      ],
+      "prestige": 98,
+      "academic": 78,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "oregon",
+      "name": "Oregon",
+      "fullName": "University of Oregon",
+      "nickname": "Ducks",
+      "abbr": "ORE",
+      "city": "Eugene",
+      "state": "OR",
+      "lat": 44.06,
+      "lon": -123.07,
+      "conference": "b1g",
+      "colors": [
+        "#154733",
+        "#FEE123"
+      ],
+      "stadium": "Autzen Stadium",
+      "capacity": 54000,
+      "rivals": [
+        "oregon-state",
+        "washington"
+      ],
+      "prestige": 84,
+      "academic": 68,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "penn-state",
+      "name": "Penn State",
+      "fullName": "Pennsylvania State University",
+      "nickname": "Nittany Lions",
+      "abbr": "PSU",
+      "city": "University Park",
+      "state": "PA",
+      "lat": 40.81,
+      "lon": -77.86,
+      "conference": "b1g",
+      "colors": [
+        "#041E42",
+        "#FFFFFF"
+      ],
+      "stadium": "Beaver Stadium",
+      "capacity": 106572,
+      "rivals": [
+        "ohio-state",
+        "pittsburgh",
+        "michigan"
+      ],
+      "prestige": 90,
+      "academic": 76,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "purdue",
+      "name": "Purdue",
+      "fullName": "Purdue University",
+      "nickname": "Boilermakers",
+      "abbr": "PUR",
+      "city": "West Lafayette",
+      "state": "IN",
+      "lat": 40.43,
+      "lon": -86.92,
+      "conference": "b1g",
+      "colors": [
+        "#CEB888",
+        "#000000"
+      ],
+      "stadium": "Ross-Ade Stadium",
+      "capacity": 57236,
+      "rivals": [
+        "indiana"
+      ],
+      "prestige": 56,
+      "academic": 80,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "rutgers",
+      "name": "Rutgers",
+      "fullName": "Rutgers University-New Brunswick",
+      "nickname": "Scarlet Knights",
+      "abbr": "RUTG",
+      "city": "Piscataway",
+      "state": "NJ",
+      "lat": 40.51,
+      "lon": -74.46,
+      "conference": "b1g",
+      "colors": [
+        "#CC0033",
+        "#5F6A72"
+      ],
+      "stadium": "SHI Stadium",
+      "capacity": 52454,
+      "rivals": [
+        "maryland",
+        "penn-state"
+      ],
+      "prestige": 40,
+      "academic": 74,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "ucla",
+      "name": "UCLA",
+      "fullName": "University of California, Los Angeles",
+      "nickname": "Bruins",
+      "abbr": "UCLA",
+      "city": "Pasadena",
+      "state": "CA",
+      "lat": 34.16,
+      "lon": -118.17,
+      "conference": "b1g",
+      "colors": [
+        "#2D68C4",
+        "#F2A900"
+      ],
+      "stadium": "Rose Bowl",
+      "capacity": 89702,
+      "rivals": [
+        "usc"
+      ],
+      "prestige": 74,
+      "academic": 94,
+      "confidence": "high",
+      "notes": "Rose Bowl as home stadium."
+    },
+    {
+      "id": "usc",
+      "name": "USC",
+      "fullName": "University of Southern California",
+      "nickname": "Trojans",
+      "abbr": "USC",
+      "city": "Los Angeles",
+      "state": "CA",
+      "lat": 34.01,
+      "lon": -118.29,
+      "conference": "b1g",
+      "colors": [
+        "#990000",
+        "#FFC72C"
+      ],
+      "stadium": "Los Angeles Memorial Coliseum",
+      "capacity": 77500,
+      "rivals": [
+        "ucla",
+        "notre-dame"
+      ],
+      "prestige": 94,
+      "academic": 90,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "washington",
+      "name": "Washington",
+      "fullName": "University of Washington",
+      "nickname": "Huskies",
+      "abbr": "WASH",
+      "city": "Seattle",
+      "state": "WA",
+      "lat": 47.65,
+      "lon": -122.3,
+      "conference": "b1g",
+      "colors": [
+        "#4B2E83",
+        "#B7A57A"
+      ],
+      "stadium": "Husky Stadium",
+      "capacity": 70083,
+      "rivals": [
+        "washington-state",
+        "oregon"
+      ],
+      "prestige": 80,
+      "academic": 86,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "wisconsin",
+      "name": "Wisconsin",
+      "fullName": "University of Wisconsin-Madison",
+      "nickname": "Badgers",
+      "abbr": "WIS",
+      "city": "Madison",
+      "state": "WI",
+      "lat": 43.07,
+      "lon": -89.41,
+      "conference": "b1g",
+      "colors": [
+        "#C5050C",
+        "#FFFFFF"
+      ],
+      "stadium": "Camp Randall Stadium",
+      "capacity": 76057,
+      "rivals": [
+        "minnesota",
+        "iowa"
+      ],
+      "prestige": 78,
+      "academic": 86,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "boston-college",
+      "name": "Boston College",
+      "fullName": "Boston College",
+      "nickname": "Eagles",
+      "abbr": "BC",
+      "city": "Chestnut Hill",
+      "state": "MA",
+      "lat": 42.34,
+      "lon": -71.17,
+      "conference": "acc",
+      "colors": [
+        "#98002E",
+        "#BC9B6A"
+      ],
+      "stadium": "Alumni Stadium",
+      "capacity": 44500,
+      "rivals": [
+        "notre-dame",
+        "syracuse"
+      ],
+      "prestige": 52,
+      "academic": 90,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "california",
+      "name": "Cal",
+      "fullName": "University of California, Berkeley",
+      "nickname": "Golden Bears",
+      "abbr": "CAL",
+      "city": "Berkeley",
+      "state": "CA",
+      "lat": 37.87,
+      "lon": -122.25,
+      "conference": "acc",
+      "colors": [
+        "#003262",
+        "#FDB515"
+      ],
+      "stadium": "California Memorial Stadium",
+      "capacity": 62467,
+      "rivals": [
+        "stanford"
+      ],
+      "prestige": 52,
+      "academic": 96,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "clemson",
+      "name": "Clemson",
+      "fullName": "Clemson University",
+      "nickname": "Tigers",
+      "abbr": "CLEM",
+      "city": "Clemson",
+      "state": "SC",
+      "lat": 34.68,
+      "lon": -82.84,
+      "conference": "acc",
+      "colors": [
+        "#F56600",
+        "#522D80"
+      ],
+      "stadium": "Memorial Stadium",
+      "capacity": 81500,
+      "rivals": [
+        "south-carolina",
+        "florida-state"
+      ],
+      "prestige": 88,
+      "academic": 70,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "duke",
+      "name": "Duke",
+      "fullName": "Duke University",
+      "nickname": "Blue Devils",
+      "abbr": "DUKE",
+      "city": "Durham",
+      "state": "NC",
+      "lat": 36.0,
+      "lon": -78.94,
+      "conference": "acc",
+      "colors": [
+        "#003087",
+        "#FFFFFF"
+      ],
+      "stadium": "Wallace Wade Stadium",
+      "capacity": 35018,
+      "rivals": [
+        "north-carolina"
+      ],
+      "prestige": 40,
+      "academic": 98,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "florida-state",
+      "name": "Florida State",
+      "fullName": "Florida State University",
+      "nickname": "Seminoles",
+      "abbr": "FSU",
+      "city": "Tallahassee",
+      "state": "FL",
+      "lat": 30.44,
+      "lon": -84.3,
+      "conference": "acc",
+      "colors": [
+        "#782F40",
+        "#CEB888"
+      ],
+      "stadium": "Doak Campbell Stadium",
+      "capacity": 67277,
+      "rivals": [
+        "florida",
+        "miami",
+        "clemson"
+      ],
+      "prestige": 88,
+      "academic": 68,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "georgia-tech",
+      "name": "Georgia Tech",
+      "fullName": "Georgia Institute of Technology",
+      "nickname": "Yellow Jackets",
+      "abbr": "GT",
+      "city": "Atlanta",
+      "state": "GA",
+      "lat": 33.77,
+      "lon": -84.39,
+      "conference": "acc",
+      "colors": [
+        "#B3A369",
+        "#003057"
+      ],
+      "stadium": "Bobby Dodd Stadium",
+      "capacity": 51913,
+      "rivals": [
+        "georgia",
+        "clemson"
+      ],
+      "prestige": 62,
+      "academic": 92,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "louisville",
+      "name": "Louisville",
+      "fullName": "University of Louisville",
+      "nickname": "Cardinals",
+      "abbr": "LOU",
+      "city": "Louisville",
+      "state": "KY",
+      "lat": 38.21,
+      "lon": -85.76,
+      "conference": "acc",
+      "colors": [
+        "#AD0000",
+        "#000000"
+      ],
+      "stadium": "L&N Federal Credit Union Stadium",
+      "capacity": 60800,
+      "rivals": [
+        "kentucky"
+      ],
+      "prestige": 62,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "miami",
+      "name": "Miami",
+      "fullName": "University of Miami",
+      "nickname": "Hurricanes",
+      "abbr": "MIA",
+      "city": "Miami Gardens",
+      "state": "FL",
+      "lat": 25.96,
+      "lon": -80.24,
+      "conference": "acc",
+      "colors": [
+        "#F47321",
+        "#005030"
+      ],
+      "stadium": "Hard Rock Stadium",
+      "capacity": 65326,
+      "rivals": [
+        "florida-state",
+        "florida"
+      ],
+      "prestige": 90,
+      "academic": 84,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "nc-state",
+      "name": "NC State",
+      "fullName": "North Carolina State University",
+      "nickname": "Wolfpack",
+      "abbr": "NCST",
+      "city": "Raleigh",
+      "state": "NC",
+      "lat": 35.8,
+      "lon": -78.72,
+      "conference": "acc",
+      "colors": [
+        "#CC0000",
+        "#000000"
+      ],
+      "stadium": "Carter-Finley Stadium",
+      "capacity": 56919,
+      "rivals": [
+        "north-carolina",
+        "east-carolina"
+      ],
+      "prestige": 56,
+      "academic": 74,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "north-carolina",
+      "name": "North Carolina",
+      "fullName": "University of North Carolina at Chapel Hill",
+      "nickname": "Tar Heels",
+      "abbr": "UNC",
+      "city": "Chapel Hill",
+      "state": "NC",
+      "lat": 35.91,
+      "lon": -79.05,
+      "conference": "acc",
+      "colors": [
+        "#7BAFD4",
+        "#13294B"
+      ],
+      "stadium": "Kenan Memorial Stadium",
+      "capacity": 50500,
+      "rivals": [
+        "duke",
+        "nc-state",
+        "virginia"
+      ],
+      "prestige": 58,
+      "academic": 90,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "pittsburgh",
+      "name": "Pitt",
+      "fullName": "University of Pittsburgh",
+      "nickname": "Panthers",
+      "abbr": "PITT",
+      "city": "Pittsburgh",
+      "state": "PA",
+      "lat": 40.45,
+      "lon": -80.02,
+      "conference": "acc",
+      "colors": [
+        "#003594",
+        "#FFB81C"
+      ],
+      "stadium": "Acrisure Stadium",
+      "capacity": 68400,
+      "rivals": [
+        "penn-state",
+        "west-virginia"
+      ],
+      "prestige": 64,
+      "academic": 76,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "smu",
+      "name": "SMU",
+      "fullName": "Southern Methodist University",
+      "nickname": "Mustangs",
+      "abbr": "SMU",
+      "city": "Dallas",
+      "state": "TX",
+      "lat": 32.84,
+      "lon": -96.78,
+      "conference": "acc",
+      "colors": [
+        "#0033A0",
+        "#C8102E"
+      ],
+      "stadium": "Gerald J. Ford Stadium",
+      "capacity": 32000,
+      "rivals": [
+        "tcu"
+      ],
+      "prestige": 52,
+      "academic": 80,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "stanford",
+      "name": "Stanford",
+      "fullName": "Stanford University",
+      "nickname": "Cardinal",
+      "abbr": "STAN",
+      "city": "Stanford",
+      "state": "CA",
+      "lat": 37.43,
+      "lon": -122.16,
+      "conference": "acc",
+      "colors": [
+        "#8C1515",
+        "#FFFFFF"
+      ],
+      "stadium": "Stanford Stadium",
+      "capacity": 50424,
+      "rivals": [
+        "california",
+        "notre-dame"
+      ],
+      "prestige": 58,
+      "academic": 100,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "syracuse",
+      "name": "Syracuse",
+      "fullName": "Syracuse University",
+      "nickname": "Orange",
+      "abbr": "SYR",
+      "city": "Syracuse",
+      "state": "NY",
+      "lat": 43.04,
+      "lon": -76.14,
+      "conference": "acc",
+      "colors": [
+        "#F76900",
+        "#000E54"
+      ],
+      "stadium": "JMA Wireless Dome",
+      "capacity": 49057,
+      "rivals": [
+        "boston-college",
+        "pittsburgh"
+      ],
+      "prestige": 54,
+      "academic": 78,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "virginia",
+      "name": "Virginia",
+      "fullName": "University of Virginia",
+      "nickname": "Cavaliers",
+      "abbr": "UVA",
+      "city": "Charlottesville",
+      "state": "VA",
+      "lat": 38.03,
+      "lon": -78.51,
+      "conference": "acc",
+      "colors": [
+        "#232D4B",
+        "#F84C1E"
+      ],
+      "stadium": "Scott Stadium",
+      "capacity": 61500,
+      "rivals": [
+        "virginia-tech",
+        "north-carolina"
+      ],
+      "prestige": 44,
+      "academic": 94,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "virginia-tech",
+      "name": "Virginia Tech",
+      "fullName": "Virginia Polytechnic Institute and State University",
+      "nickname": "Hokies",
+      "abbr": "VT",
+      "city": "Blacksburg",
+      "state": "VA",
+      "lat": 37.22,
+      "lon": -80.42,
+      "conference": "acc",
+      "colors": [
+        "#630031",
+        "#CF4420"
+      ],
+      "stadium": "Lane Stadium",
+      "capacity": 65632,
+      "rivals": [
+        "virginia",
+        "west-virginia"
+      ],
+      "prestige": 72,
+      "academic": 76,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "wake-forest",
+      "name": "Wake Forest",
+      "fullName": "Wake Forest University",
+      "nickname": "Demon Deacons",
+      "abbr": "WAKE",
+      "city": "Winston-Salem",
+      "state": "NC",
+      "lat": 36.13,
+      "lon": -80.25,
+      "conference": "acc",
+      "colors": [
+        "#9E7E38",
+        "#000000"
+      ],
+      "stadium": "Allegacy Federal Credit Union Stadium",
+      "capacity": 31500,
+      "rivals": [
+        "north-carolina",
+        "duke"
+      ],
+      "prestige": 38,
+      "academic": 90,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "arizona",
+      "name": "Arizona",
+      "fullName": "University of Arizona",
+      "nickname": "Wildcats",
+      "abbr": "ARIZ",
+      "city": "Tucson",
+      "state": "AZ",
+      "lat": 32.23,
+      "lon": -110.95,
+      "conference": "big12",
+      "colors": [
+        "#CC0033",
+        "#003366"
+      ],
+      "stadium": "Arizona Stadium",
+      "capacity": 50782,
+      "rivals": [
+        "arizona-state"
+      ],
+      "prestige": 50,
+      "academic": 66,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "arizona-state",
+      "name": "Arizona State",
+      "fullName": "Arizona State University",
+      "nickname": "Sun Devils",
+      "abbr": "ASU",
+      "city": "Tempe",
+      "state": "AZ",
+      "lat": 33.43,
+      "lon": -111.93,
+      "conference": "big12",
+      "colors": [
+        "#8C1D40",
+        "#FFC627"
+      ],
+      "stadium": "Mountain America Stadium",
+      "capacity": 53599,
+      "rivals": [
+        "arizona"
+      ],
+      "prestige": 60,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "baylor",
+      "name": "Baylor",
+      "fullName": "Baylor University",
+      "nickname": "Bears",
+      "abbr": "BAY",
+      "city": "Waco",
+      "state": "TX",
+      "lat": 31.56,
+      "lon": -97.12,
+      "conference": "big12",
+      "colors": [
+        "#154734",
+        "#FFB81C"
+      ],
+      "stadium": "McLane Stadium",
+      "capacity": 45140,
+      "rivals": [
+        "tcu",
+        "texas-tech"
+      ],
+      "prestige": 58,
+      "academic": 70,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "byu",
+      "name": "BYU",
+      "fullName": "Brigham Young University",
+      "nickname": "Cougars",
+      "abbr": "BYU",
+      "city": "Provo",
+      "state": "UT",
+      "lat": 40.26,
+      "lon": -111.65,
+      "conference": "big12",
+      "colors": [
+        "#002E5D",
+        "#FFFFFF"
+      ],
+      "stadium": "LaVell Edwards Stadium",
+      "capacity": 62073,
+      "rivals": [
+        "utah",
+        "utah-state"
+      ],
+      "prestige": 66,
+      "academic": 74,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "ucf",
+      "name": "UCF",
+      "fullName": "University of Central Florida",
+      "nickname": "Knights",
+      "abbr": "UCF",
+      "city": "Orlando",
+      "state": "FL",
+      "lat": 28.61,
+      "lon": -81.19,
+      "conference": "big12",
+      "colors": [
+        "#000000",
+        "#FFC904"
+      ],
+      "stadium": "FBC Mortgage Stadium",
+      "capacity": 45301,
+      "rivals": [
+        "south-florida"
+      ],
+      "prestige": 50,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "cincinnati",
+      "name": "Cincinnati",
+      "fullName": "University of Cincinnati",
+      "nickname": "Bearcats",
+      "abbr": "CIN",
+      "city": "Cincinnati",
+      "state": "OH",
+      "lat": 39.13,
+      "lon": -84.52,
+      "conference": "big12",
+      "colors": [
+        "#E00122",
+        "#000000"
+      ],
+      "stadium": "Nippert Stadium",
+      "capacity": 38088,
+      "rivals": [
+        "miami-oh",
+        "louisville"
+      ],
+      "prestige": 54,
+      "academic": 64,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "colorado",
+      "name": "Colorado",
+      "fullName": "University of Colorado Boulder",
+      "nickname": "Buffaloes",
+      "abbr": "COLO",
+      "city": "Boulder",
+      "state": "CO",
+      "lat": 40.01,
+      "lon": -105.27,
+      "conference": "big12",
+      "colors": [
+        "#CFB87C",
+        "#000000"
+      ],
+      "stadium": "Folsom Field",
+      "capacity": 50183,
+      "rivals": [
+        "colorado-state",
+        "nebraska",
+        "utah"
+      ],
+      "prestige": 64,
+      "academic": 72,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "houston",
+      "name": "Houston",
+      "fullName": "University of Houston",
+      "nickname": "Cougars",
+      "abbr": "HOU",
+      "city": "Houston",
+      "state": "TX",
+      "lat": 29.72,
+      "lon": -95.35,
+      "conference": "big12",
+      "colors": [
+        "#C8102E",
+        "#FFFFFF"
+      ],
+      "stadium": "TDECU Stadium",
+      "capacity": 40000,
+      "rivals": [
+        "rice",
+        "smu"
+      ],
+      "prestige": 52,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "iowa-state",
+      "name": "Iowa State",
+      "fullName": "Iowa State University",
+      "nickname": "Cyclones",
+      "abbr": "ISU",
+      "city": "Ames",
+      "state": "IA",
+      "lat": 42.01,
+      "lon": -93.64,
+      "conference": "big12",
+      "colors": [
+        "#C8102E",
+        "#F1BE48"
+      ],
+      "stadium": "Jack Trice Stadium",
+      "capacity": 61500,
+      "rivals": [
+        "iowa",
+        "kansas-state"
+      ],
+      "prestige": 50,
+      "academic": 66,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "kansas",
+      "name": "Kansas",
+      "fullName": "University of Kansas",
+      "nickname": "Jayhawks",
+      "abbr": "KU",
+      "city": "Lawrence",
+      "state": "KS",
+      "lat": 38.96,
+      "lon": -95.25,
+      "conference": "big12",
+      "colors": [
+        "#0051BA",
+        "#E8000D"
+      ],
+      "stadium": "David Booth Kansas Memorial Stadium",
+      "capacity": 47000,
+      "rivals": [
+        "kansas-state",
+        "missouri"
+      ],
+      "prestige": 36,
+      "academic": 66,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "kansas-state",
+      "name": "Kansas State",
+      "fullName": "Kansas State University",
+      "nickname": "Wildcats",
+      "abbr": "KSU",
+      "city": "Manhattan",
+      "state": "KS",
+      "lat": 39.2,
+      "lon": -96.59,
+      "conference": "big12",
+      "colors": [
+        "#512888",
+        "#A7A7A7"
+      ],
+      "stadium": "Bill Snyder Family Stadium",
+      "capacity": 50000,
+      "rivals": [
+        "kansas",
+        "iowa-state"
+      ],
+      "prestige": 60,
+      "academic": 58,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "oklahoma-state",
+      "name": "Oklahoma State",
+      "fullName": "Oklahoma State University",
+      "nickname": "Cowboys",
+      "abbr": "OKST",
+      "city": "Stillwater",
+      "state": "OK",
+      "lat": 36.13,
+      "lon": -97.07,
+      "conference": "big12",
+      "colors": [
+        "#FF7300",
+        "#000000"
+      ],
+      "stadium": "Boone Pickens Stadium",
+      "capacity": 52305,
+      "rivals": [
+        "oklahoma",
+        "texas-tech"
+      ],
+      "prestige": 66,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "tcu",
+      "name": "TCU",
+      "fullName": "Texas Christian University",
+      "nickname": "Horned Frogs",
+      "abbr": "TCU",
+      "city": "Fort Worth",
+      "state": "TX",
+      "lat": 32.71,
+      "lon": -97.37,
+      "conference": "big12",
+      "colors": [
+        "#4D1979",
+        "#A3A9AC"
+      ],
+      "stadium": "Amon G. Carter Stadium",
+      "capacity": 45000,
+      "rivals": [
+        "smu",
+        "baylor"
+      ],
+      "prestige": 64,
+      "academic": 72,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "texas-tech",
+      "name": "Texas Tech",
+      "fullName": "Texas Tech University",
+      "nickname": "Red Raiders",
+      "abbr": "TTU",
+      "city": "Lubbock",
+      "state": "TX",
+      "lat": 33.59,
+      "lon": -101.87,
+      "conference": "big12",
+      "colors": [
+        "#CC0000",
+        "#000000"
+      ],
+      "stadium": "Jones AT&T Stadium",
+      "capacity": 60454,
+      "rivals": [
+        "texas",
+        "baylor",
+        "tcu"
+      ],
+      "prestige": 60,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "utah",
+      "name": "Utah",
+      "fullName": "University of Utah",
+      "nickname": "Utes",
+      "abbr": "UTAH",
+      "city": "Salt Lake City",
+      "state": "UT",
+      "lat": 40.76,
+      "lon": -111.85,
+      "conference": "big12",
+      "colors": [
+        "#CC0000",
+        "#808080"
+      ],
+      "stadium": "Rice-Eccles Stadium",
+      "capacity": 51444,
+      "rivals": [
+        "byu",
+        "utah-state",
+        "colorado"
+      ],
+      "prestige": 66,
+      "academic": 70,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "west-virginia",
+      "name": "West Virginia",
+      "fullName": "West Virginia University",
+      "nickname": "Mountaineers",
+      "abbr": "WVU",
+      "city": "Morgantown",
+      "state": "WV",
+      "lat": 39.65,
+      "lon": -79.95,
+      "conference": "big12",
+      "colors": [
+        "#002855",
+        "#EAAA00"
+      ],
+      "stadium": "Milan Puskar Stadium",
+      "capacity": 60000,
+      "rivals": [
+        "pittsburgh",
+        "virginia-tech",
+        "marshall"
+      ],
+      "prestige": 64,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "army",
+      "name": "Army",
+      "fullName": "United States Military Academy",
+      "nickname": "Black Knights",
+      "abbr": "ARMY",
+      "city": "West Point",
+      "state": "NY",
+      "lat": 41.39,
+      "lon": -73.96,
+      "conference": "aac",
+      "colors": [
+        "#000000",
+        "#D3BC8D"
+      ],
+      "stadium": "Michie Stadium",
+      "capacity": 38000,
+      "rivals": [
+        "navy",
+        "air-force"
+      ],
+      "prestige": 62,
+      "academic": 88,
+      "confidence": "high",
+      "notes": "American Conference football member; other sports in Patriot League."
+    },
+    {
+      "id": "charlotte",
+      "name": "Charlotte",
+      "fullName": "University of North Carolina at Charlotte",
+      "nickname": "49ers",
+      "abbr": "CLT",
+      "city": "Charlotte",
+      "state": "NC",
+      "lat": 35.31,
+      "lon": -80.74,
+      "conference": "aac",
+      "colors": [
+        "#005035",
+        "#A49665"
+      ],
+      "stadium": "Jerry Richardson Stadium",
+      "capacity": 15314,
+      "rivals": [
+        "east-carolina",
+        "appalachian-state"
+      ],
+      "prestige": 16,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "east-carolina",
+      "name": "East Carolina",
+      "fullName": "East Carolina University",
+      "nickname": "Pirates",
+      "abbr": "ECU",
+      "city": "Greenville",
+      "state": "NC",
+      "lat": 35.6,
+      "lon": -77.37,
+      "conference": "aac",
+      "colors": [
+        "#592A8A",
+        "#FDC82F"
+      ],
+      "stadium": "Dowdy-Ficklen Stadium",
+      "capacity": 51000,
+      "rivals": [
+        "nc-state",
+        "marshall"
+      ],
+      "prestige": 40,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "florida-atlantic",
+      "name": "Florida Atlantic",
+      "fullName": "Florida Atlantic University",
+      "nickname": "Owls",
+      "abbr": "FAU",
+      "city": "Boca Raton",
+      "state": "FL",
+      "lat": 26.38,
+      "lon": -80.1,
+      "conference": "aac",
+      "colors": [
+        "#003366",
+        "#CC0000"
+      ],
+      "stadium": "FAU Stadium",
+      "capacity": 29419,
+      "rivals": [
+        "fiu"
+      ],
+      "prestige": 26,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "memphis",
+      "name": "Memphis",
+      "fullName": "University of Memphis",
+      "nickname": "Tigers",
+      "abbr": "MEM",
+      "city": "Memphis",
+      "state": "TN",
+      "lat": 35.12,
+      "lon": -90.03,
+      "conference": "aac",
+      "colors": [
+        "#003087",
+        "#898D8D"
+      ],
+      "stadium": "Simmons Bank Liberty Stadium",
+      "capacity": 58325,
+      "rivals": [
+        "ole-miss",
+        "uab",
+        "tulane"
+      ],
+      "prestige": 44,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "navy",
+      "name": "Navy",
+      "fullName": "United States Naval Academy",
+      "nickname": "Midshipmen",
+      "abbr": "NAVY",
+      "city": "Annapolis",
+      "state": "MD",
+      "lat": 38.98,
+      "lon": -76.49,
+      "conference": "aac",
+      "colors": [
+        "#00205B",
+        "#C5B783"
+      ],
+      "stadium": "Navy-Marine Corps Memorial Stadium",
+      "capacity": 34000,
+      "rivals": [
+        "army",
+        "air-force",
+        "notre-dame"
+      ],
+      "prestige": 60,
+      "academic": 90,
+      "confidence": "high",
+      "notes": "American Conference football member; other sports in Patriot League."
+    },
+    {
+      "id": "north-texas",
+      "name": "North Texas",
+      "fullName": "University of North Texas",
+      "nickname": "Mean Green",
+      "abbr": "UNT",
+      "city": "Denton",
+      "state": "TX",
+      "lat": 33.2,
+      "lon": -97.16,
+      "conference": "aac",
+      "colors": [
+        "#00853E",
+        "#000000"
+      ],
+      "stadium": "DATCU Stadium",
+      "capacity": 30850,
+      "rivals": [
+        "smu",
+        "utsa"
+      ],
+      "prestige": 30,
+      "academic": 54,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "rice",
+      "name": "Rice",
+      "fullName": "Rice University",
+      "nickname": "Owls",
+      "abbr": "RICE",
+      "city": "Houston",
+      "state": "TX",
+      "lat": 29.72,
+      "lon": -95.41,
+      "conference": "aac",
+      "colors": [
+        "#00205B",
+        "#7C7E7F"
+      ],
+      "stadium": "Rice Stadium",
+      "capacity": 47000,
+      "rivals": [
+        "houston"
+      ],
+      "prestige": 28,
+      "academic": 96,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "south-florida",
+      "name": "South Florida",
+      "fullName": "University of South Florida",
+      "nickname": "Bulls",
+      "abbr": "USF",
+      "city": "Tampa",
+      "state": "FL",
+      "lat": 27.98,
+      "lon": -82.5,
+      "conference": "aac",
+      "colors": [
+        "#006747",
+        "#CFC493"
+      ],
+      "stadium": "Raymond James Stadium",
+      "capacity": 65618,
+      "rivals": [
+        "ucf"
+      ],
+      "prestige": 38,
+      "academic": 64,
+      "confidence": "high",
+      "notes": "On-campus stadium under construction; 2026 home assumed Raymond James Stadium."
+    },
+    {
+      "id": "temple",
+      "name": "Temple",
+      "fullName": "Temple University",
+      "nickname": "Owls",
+      "abbr": "TEM",
+      "city": "Philadelphia",
+      "state": "PA",
+      "lat": 39.9,
+      "lon": -75.17,
+      "conference": "aac",
+      "colors": [
+        "#9D2235",
+        "#FFFFFF"
+      ],
+      "stadium": "Lincoln Financial Field",
+      "capacity": 69328,
+      "rivals": [
+        "navy",
+        "penn-state"
+      ],
+      "prestige": 28,
+      "academic": 60,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "tulane",
+      "name": "Tulane",
+      "fullName": "Tulane University",
+      "nickname": "Green Wave",
+      "abbr": "TUL",
+      "city": "New Orleans",
+      "state": "LA",
+      "lat": 29.94,
+      "lon": -90.12,
+      "conference": "aac",
+      "colors": [
+        "#006747",
+        "#418FDE"
+      ],
+      "stadium": "Yulman Stadium",
+      "capacity": 30000,
+      "rivals": [
+        "lsu",
+        "southern-miss",
+        "memphis"
+      ],
+      "prestige": 46,
+      "academic": 86,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "tulsa",
+      "name": "Tulsa",
+      "fullName": "University of Tulsa",
+      "nickname": "Golden Hurricane",
+      "abbr": "TLSA",
+      "city": "Tulsa",
+      "state": "OK",
+      "lat": 36.15,
+      "lon": -95.94,
+      "conference": "aac",
+      "colors": [
+        "#002D72",
+        "#C8102E"
+      ],
+      "stadium": "Skelly Field at H. A. Chapman Stadium",
+      "capacity": 30000,
+      "rivals": [
+        "oklahoma-state",
+        "arkansas"
+      ],
+      "prestige": 32,
+      "academic": 70,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "uab",
+      "name": "UAB",
+      "fullName": "University of Alabama at Birmingham",
+      "nickname": "Blazers",
+      "abbr": "UAB",
+      "city": "Birmingham",
+      "state": "AL",
+      "lat": 33.5,
+      "lon": -86.8,
+      "conference": "aac",
+      "colors": [
+        "#1E6B52",
+        "#F4C300"
+      ],
+      "stadium": "Protective Stadium",
+      "capacity": 47100,
+      "rivals": [
+        "memphis",
+        "southern-miss",
+        "troy"
+      ],
+      "prestige": 24,
+      "academic": 58,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "utsa",
+      "name": "UTSA",
+      "fullName": "University of Texas at San Antonio",
+      "nickname": "Roadrunners",
+      "abbr": "UTSA",
+      "city": "San Antonio",
+      "state": "TX",
+      "lat": 29.42,
+      "lon": -98.49,
+      "conference": "aac",
+      "colors": [
+        "#0C2340",
+        "#F15A22"
+      ],
+      "stadium": "Alamodome",
+      "capacity": 64000,
+      "rivals": [
+        "texas-state",
+        "north-texas"
+      ],
+      "prestige": 28,
+      "academic": 50,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "delaware",
+      "name": "Delaware",
+      "fullName": "University of Delaware",
+      "nickname": "Fightin' Blue Hens",
+      "abbr": "DEL",
+      "city": "Newark",
+      "state": "DE",
+      "lat": 39.66,
+      "lon": -75.75,
+      "conference": "cusa",
+      "colors": [
+        "#00539F",
+        "#FFD200"
+      ],
+      "stadium": "Delaware Stadium",
+      "capacity": 18800,
+      "rivals": [
+        "villanova",
+        "james-madison"
+      ],
+      "prestige": 30,
+      "academic": 70,
+      "confidence": "high",
+      "notes": "Second FBS season (joined C-USA 2025)."
+    },
+    {
+      "id": "fiu",
+      "name": "FIU",
+      "fullName": "Florida International University",
+      "nickname": "Panthers",
+      "abbr": "FIU",
+      "city": "Miami",
+      "state": "FL",
+      "lat": 25.75,
+      "lon": -80.37,
+      "conference": "cusa",
+      "colors": [
+        "#081E3F",
+        "#B6862C"
+      ],
+      "stadium": "Pitbull Stadium",
+      "capacity": 20000,
+      "rivals": [
+        "florida-atlantic"
+      ],
+      "prestige": 12,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "jacksonville-state",
+      "name": "Jacksonville State",
+      "fullName": "Jacksonville State University",
+      "nickname": "Gamecocks",
+      "abbr": "JVST",
+      "city": "Jacksonville",
+      "state": "AL",
+      "lat": 33.82,
+      "lon": -85.77,
+      "conference": "cusa",
+      "colors": [
+        "#CC0000",
+        "#FFFFFF"
+      ],
+      "stadium": "AmFirst Stadium",
+      "capacity": 24000,
+      "rivals": [
+        "kennesaw-state",
+        "troy"
+      ],
+      "prestige": 22,
+      "academic": 40,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "kennesaw-state",
+      "name": "Kennesaw State",
+      "fullName": "Kennesaw State University",
+      "nickname": "Owls",
+      "abbr": "KENN",
+      "city": "Kennesaw",
+      "state": "GA",
+      "lat": 34.03,
+      "lon": -84.58,
+      "conference": "cusa",
+      "colors": [
+        "#FDBB30",
+        "#0B1315"
+      ],
+      "stadium": "Fifth Third Stadium",
+      "capacity": 10200,
+      "rivals": [
+        "jacksonville-state"
+      ],
+      "prestige": 10,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "liberty",
+      "name": "Liberty",
+      "fullName": "Liberty University",
+      "nickname": "Flames",
+      "abbr": "LIB",
+      "city": "Lynchburg",
+      "state": "VA",
+      "lat": 37.35,
+      "lon": -79.18,
+      "conference": "cusa",
+      "colors": [
+        "#0A254E",
+        "#C2002F"
+      ],
+      "stadium": "Williams Stadium",
+      "capacity": 25000,
+      "rivals": [
+        "james-madison",
+        "old-dominion"
+      ],
+      "prestige": 32,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "middle-tennessee",
+      "name": "Middle Tennessee",
+      "fullName": "Middle Tennessee State University",
+      "nickname": "Blue Raiders",
+      "abbr": "MTSU",
+      "city": "Murfreesboro",
+      "state": "TN",
+      "lat": 35.85,
+      "lon": -86.37,
+      "conference": "cusa",
+      "colors": [
+        "#0066CC",
+        "#FFFFFF"
+      ],
+      "stadium": "Johnny \"Red\" Floyd Stadium",
+      "capacity": 30788,
+      "rivals": [
+        "western-kentucky"
+      ],
+      "prestige": 20,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "missouri-state",
+      "name": "Missouri State",
+      "fullName": "Missouri State University",
+      "nickname": "Bears",
+      "abbr": "MOST",
+      "city": "Springfield",
+      "state": "MO",
+      "lat": 37.2,
+      "lon": -93.28,
+      "conference": "cusa",
+      "colors": [
+        "#5E0009",
+        "#FFFFFF"
+      ],
+      "stadium": "Plaster Stadium",
+      "capacity": 17500,
+      "rivals": [
+        "southern-illinois"
+      ],
+      "prestige": 14,
+      "academic": 46,
+      "confidence": "high",
+      "notes": "Second FBS season (joined C-USA 2025)."
+    },
+    {
+      "id": "new-mexico-state",
+      "name": "New Mexico State",
+      "fullName": "New Mexico State University",
+      "nickname": "Aggies",
+      "abbr": "NMSU",
+      "city": "Las Cruces",
+      "state": "NM",
+      "lat": 32.28,
+      "lon": -106.75,
+      "conference": "cusa",
+      "colors": [
+        "#8C0B42",
+        "#FFFFFF"
+      ],
+      "stadium": "Aggie Memorial Stadium",
+      "capacity": 28853,
+      "rivals": [
+        "new-mexico",
+        "utep"
+      ],
+      "prestige": 14,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "sam-houston",
+      "name": "Sam Houston",
+      "fullName": "Sam Houston State University",
+      "nickname": "Bearkats",
+      "abbr": "SHSU",
+      "city": "Huntsville",
+      "state": "TX",
+      "lat": 30.71,
+      "lon": -95.55,
+      "conference": "cusa",
+      "colors": [
+        "#F76800",
+        "#FFFFFF"
+      ],
+      "stadium": "Bowers Stadium",
+      "capacity": 14000,
+      "rivals": [
+        "stephen-f-austin"
+      ],
+      "prestige": 22,
+      "academic": 44,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "western-kentucky",
+      "name": "Western Kentucky",
+      "fullName": "Western Kentucky University",
+      "nickname": "Hilltoppers",
+      "abbr": "WKU",
+      "city": "Bowling Green",
+      "state": "KY",
+      "lat": 36.98,
+      "lon": -86.45,
+      "conference": "cusa",
+      "colors": [
+        "#C60C30",
+        "#FFFFFF"
+      ],
+      "stadium": "Houchens Industries-L. T. Smith Stadium",
+      "capacity": 22113,
+      "rivals": [
+        "middle-tennessee",
+        "marshall"
+      ],
+      "prestige": 28,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "akron",
+      "name": "Akron",
+      "fullName": "University of Akron",
+      "nickname": "Zips",
+      "abbr": "AKR",
+      "city": "Akron",
+      "state": "OH",
+      "lat": 41.07,
+      "lon": -81.51,
+      "conference": "mac",
+      "colors": [
+        "#041E42",
+        "#A89968"
+      ],
+      "stadium": "InfoCision Stadium",
+      "capacity": 30000,
+      "rivals": [
+        "kent-state"
+      ],
+      "prestige": 12,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "ball-state",
+      "name": "Ball State",
+      "fullName": "Ball State University",
+      "nickname": "Cardinals",
+      "abbr": "BALL",
+      "city": "Muncie",
+      "state": "IN",
+      "lat": 40.21,
+      "lon": -85.41,
+      "conference": "mac",
+      "colors": [
+        "#BA0C2F",
+        "#FFFFFF"
+      ],
+      "stadium": "Scheumann Stadium",
+      "capacity": 22500,
+      "rivals": [
+        "northern-illinois",
+        "indiana-state"
+      ],
+      "prestige": 22,
+      "academic": 50,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "bowling-green",
+      "name": "Bowling Green",
+      "fullName": "Bowling Green State University",
+      "nickname": "Falcons",
+      "abbr": "BGSU",
+      "city": "Bowling Green",
+      "state": "OH",
+      "lat": 41.38,
+      "lon": -83.63,
+      "conference": "mac",
+      "colors": [
+        "#FE5000",
+        "#4F2C1D"
+      ],
+      "stadium": "Doyt L. Perry Stadium",
+      "capacity": 24000,
+      "rivals": [
+        "toledo",
+        "kent-state"
+      ],
+      "prestige": 28,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "buffalo",
+      "name": "Buffalo",
+      "fullName": "University at Buffalo",
+      "nickname": "Bulls",
+      "abbr": "BUFF",
+      "city": "Amherst",
+      "state": "NY",
+      "lat": 43.0,
+      "lon": -78.78,
+      "conference": "mac",
+      "colors": [
+        "#005BBB",
+        "#FFFFFF"
+      ],
+      "stadium": "UB Stadium",
+      "capacity": 25013,
+      "rivals": [
+        "kent-state",
+        "akron"
+      ],
+      "prestige": 16,
+      "academic": 62,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "central-michigan",
+      "name": "Central Michigan",
+      "fullName": "Central Michigan University",
+      "nickname": "Chippewas",
+      "abbr": "CMU",
+      "city": "Mount Pleasant",
+      "state": "MI",
+      "lat": 43.58,
+      "lon": -84.77,
+      "conference": "mac",
+      "colors": [
+        "#6A0032",
+        "#FFC82E"
+      ],
+      "stadium": "Kelly/Shorts Stadium",
+      "capacity": 30255,
+      "rivals": [
+        "western-michigan",
+        "eastern-michigan"
+      ],
+      "prestige": 30,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "eastern-michigan",
+      "name": "Eastern Michigan",
+      "fullName": "Eastern Michigan University",
+      "nickname": "Eagles",
+      "abbr": "EMU",
+      "city": "Ypsilanti",
+      "state": "MI",
+      "lat": 42.25,
+      "lon": -83.62,
+      "conference": "mac",
+      "colors": [
+        "#006633",
+        "#FFFFFF"
+      ],
+      "stadium": "Rynearson Stadium",
+      "capacity": 30200,
+      "rivals": [
+        "central-michigan",
+        "western-michigan"
+      ],
+      "prestige": 10,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "kent-state",
+      "name": "Kent State",
+      "fullName": "Kent State University",
+      "nickname": "Golden Flashes",
+      "abbr": "KENT",
+      "city": "Kent",
+      "state": "OH",
+      "lat": 41.15,
+      "lon": -81.34,
+      "conference": "mac",
+      "colors": [
+        "#002664",
+        "#EAAB00"
+      ],
+      "stadium": "Dix Stadium",
+      "capacity": 25319,
+      "rivals": [
+        "akron"
+      ],
+      "prestige": 10,
+      "academic": 50,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "miami-oh",
+      "name": "Miami (OH)",
+      "fullName": "Miami University",
+      "nickname": "RedHawks",
+      "abbr": "MOH",
+      "city": "Oxford",
+      "state": "OH",
+      "lat": 39.51,
+      "lon": -84.73,
+      "conference": "mac",
+      "colors": [
+        "#C3142D",
+        "#000000"
+      ],
+      "stadium": "Yager Stadium",
+      "capacity": 24286,
+      "rivals": [
+        "cincinnati",
+        "ohio"
+      ],
+      "prestige": 44,
+      "academic": 74,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "ohio",
+      "name": "Ohio",
+      "fullName": "Ohio University",
+      "nickname": "Bobcats",
+      "abbr": "OHIO",
+      "city": "Athens",
+      "state": "OH",
+      "lat": 39.32,
+      "lon": -82.1,
+      "conference": "mac",
+      "colors": [
+        "#00694E",
+        "#FFFFFF"
+      ],
+      "stadium": "Peden Stadium",
+      "capacity": 24000,
+      "rivals": [
+        "miami-oh",
+        "marshall"
+      ],
+      "prestige": 30,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "toledo",
+      "name": "Toledo",
+      "fullName": "University of Toledo",
+      "nickname": "Rockets",
+      "abbr": "TOL",
+      "city": "Toledo",
+      "state": "OH",
+      "lat": 41.66,
+      "lon": -83.61,
+      "conference": "mac",
+      "colors": [
+        "#15397F",
+        "#FFDA00"
+      ],
+      "stadium": "Glass Bowl",
+      "capacity": 26038,
+      "rivals": [
+        "bowling-green"
+      ],
+      "prestige": 36,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "umass",
+      "name": "UMass",
+      "fullName": "University of Massachusetts Amherst",
+      "nickname": "Minutemen",
+      "abbr": "MASS",
+      "city": "Amherst",
+      "state": "MA",
+      "lat": 42.38,
+      "lon": -72.53,
+      "conference": "mac",
+      "colors": [
+        "#881C1C",
+        "#FFFFFF"
+      ],
+      "stadium": "Warren McGuirk Alumni Stadium",
+      "capacity": 17000,
+      "rivals": [
+        "uconn",
+        "boston-college"
+      ],
+      "prestige": 10,
+      "academic": 74,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "western-michigan",
+      "name": "Western Michigan",
+      "fullName": "Western Michigan University",
+      "nickname": "Broncos",
+      "abbr": "WMU",
+      "city": "Kalamazoo",
+      "state": "MI",
+      "lat": 42.28,
+      "lon": -85.61,
+      "conference": "mac",
+      "colors": [
+        "#6C4023",
+        "#B5A167"
+      ],
+      "stadium": "Waldo Stadium",
+      "capacity": 30200,
+      "rivals": [
+        "central-michigan"
+      ],
+      "prestige": 28,
+      "academic": 50,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "sacramento-state",
+      "name": "Sacramento State",
+      "fullName": "California State University, Sacramento",
+      "nickname": "Hornets",
+      "abbr": "SAC",
+      "city": "Sacramento",
+      "state": "CA",
+      "lat": 38.56,
+      "lon": -121.42,
+      "conference": "mac",
+      "colors": [
+        "#043927",
+        "#C4B581"
+      ],
+      "stadium": "Hornet Stadium",
+      "capacity": 21195,
+      "rivals": [
+        "uc-davis"
+      ],
+      "prestige": 10,
+      "academic": 42,
+      "confidence": "high",
+      "notes": "First FBS season 2026; MAC football member (from FCS Big Sky)."
+    },
+    {
+      "id": "air-force",
+      "name": "Air Force",
+      "fullName": "United States Air Force Academy",
+      "nickname": "Falcons",
+      "abbr": "AF",
+      "city": "Colorado Springs",
+      "state": "CO",
+      "lat": 38.99,
+      "lon": -104.84,
+      "conference": "mw",
+      "colors": [
+        "#003087",
+        "#8A8D8F"
+      ],
+      "stadium": "Falcon Stadium",
+      "capacity": 46692,
+      "rivals": [
+        "army",
+        "navy",
+        "colorado-state"
+      ],
+      "prestige": 52,
+      "academic": 88,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "hawaii",
+      "name": "Hawai'i",
+      "fullName": "University of Hawai'i at Manoa",
+      "nickname": "Rainbow Warriors",
+      "abbr": "HAW",
+      "city": "Honolulu",
+      "state": "HI",
+      "lat": 21.3,
+      "lon": -157.82,
+      "conference": "mw",
+      "colors": [
+        "#024731",
+        "#FFFFFF"
+      ],
+      "stadium": "Clarence T. C. Ching Athletics Complex",
+      "capacity": 15194,
+      "rivals": [
+        "fresno-state",
+        "byu"
+      ],
+      "prestige": 30,
+      "academic": 60,
+      "confidence": "high",
+      "notes": "Mountain West football member (football-only since 2012; reported as full MW member from 2026, which does not affect football)."
+    },
+    {
+      "id": "nevada",
+      "name": "Nevada",
+      "fullName": "University of Nevada, Reno",
+      "nickname": "Wolf Pack",
+      "abbr": "NEV",
+      "city": "Reno",
+      "state": "NV",
+      "lat": 39.55,
+      "lon": -119.82,
+      "conference": "mw",
+      "colors": [
+        "#003366",
+        "#807F84"
+      ],
+      "stadium": "Mackay Stadium",
+      "capacity": 27000,
+      "rivals": [
+        "unlv",
+        "boise-state"
+      ],
+      "prestige": 30,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "new-mexico",
+      "name": "New Mexico",
+      "fullName": "University of New Mexico",
+      "nickname": "Lobos",
+      "abbr": "UNM",
+      "city": "Albuquerque",
+      "state": "NM",
+      "lat": 35.08,
+      "lon": -106.62,
+      "conference": "mw",
+      "colors": [
+        "#BA0C2F",
+        "#A7A8AA"
+      ],
+      "stadium": "University Stadium",
+      "capacity": 39224,
+      "rivals": [
+        "new-mexico-state",
+        "air-force"
+      ],
+      "prestige": 18,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "north-dakota-state",
+      "name": "North Dakota State",
+      "fullName": "North Dakota State University",
+      "nickname": "Bison",
+      "abbr": "NDSU",
+      "city": "Fargo",
+      "state": "ND",
+      "lat": 46.9,
+      "lon": -96.8,
+      "conference": "mw",
+      "colors": [
+        "#0A5640",
+        "#FFC82E"
+      ],
+      "stadium": "Fargodome",
+      "capacity": 19000,
+      "rivals": [
+        "south-dakota-state",
+        "north-dakota"
+      ],
+      "prestige": 48,
+      "academic": 50,
+      "confidence": "high",
+      "notes": "First FBS season 2026; Mountain West football-only member (from FCS/MVFC)."
+    },
+    {
+      "id": "northern-illinois",
+      "name": "Northern Illinois",
+      "fullName": "Northern Illinois University",
+      "nickname": "Huskies",
+      "abbr": "NIU",
+      "city": "DeKalb",
+      "state": "IL",
+      "lat": 41.93,
+      "lon": -88.77,
+      "conference": "mw",
+      "colors": [
+        "#C8102E",
+        "#000000"
+      ],
+      "stadium": "Huskie Stadium",
+      "capacity": 23595,
+      "rivals": [
+        "ball-state",
+        "toledo"
+      ],
+      "prestige": 34,
+      "academic": 46,
+      "confidence": "high",
+      "notes": "Mountain West football-only member from 2026 (from MAC)."
+    },
+    {
+      "id": "san-jose-state",
+      "name": "San Jose State",
+      "fullName": "San Jose State University",
+      "nickname": "Spartans",
+      "abbr": "SJSU",
+      "city": "San Jose",
+      "state": "CA",
+      "lat": 37.32,
+      "lon": -121.87,
+      "conference": "mw",
+      "colors": [
+        "#0055A2",
+        "#E5A823"
+      ],
+      "stadium": "CEFCU Stadium",
+      "capacity": 21520,
+      "rivals": [
+        "fresno-state"
+      ],
+      "prestige": 22,
+      "academic": 56,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "unlv",
+      "name": "UNLV",
+      "fullName": "University of Nevada, Las Vegas",
+      "nickname": "Rebels",
+      "abbr": "UNLV",
+      "city": "Las Vegas",
+      "state": "NV",
+      "lat": 36.09,
+      "lon": -115.18,
+      "conference": "mw",
+      "colors": [
+        "#CF0A2C",
+        "#666666"
+      ],
+      "stadium": "Allegiant Stadium",
+      "capacity": 65000,
+      "rivals": [
+        "nevada"
+      ],
+      "prestige": 22,
+      "academic": 50,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "utep",
+      "name": "UTEP",
+      "fullName": "University of Texas at El Paso",
+      "nickname": "Miners",
+      "abbr": "UTEP",
+      "city": "El Paso",
+      "state": "TX",
+      "lat": 31.77,
+      "lon": -106.51,
+      "conference": "mw",
+      "colors": [
+        "#041E42",
+        "#FF8200"
+      ],
+      "stadium": "Sun Bowl",
+      "capacity": 51500,
+      "rivals": [
+        "new-mexico-state",
+        "new-mexico"
+      ],
+      "prestige": 20,
+      "academic": 48,
+      "confidence": "high",
+      "notes": "Joined Mountain West in 2026 (from C-USA)."
+    },
+    {
+      "id": "wyoming",
+      "name": "Wyoming",
+      "fullName": "University of Wyoming",
+      "nickname": "Cowboys",
+      "abbr": "WYO",
+      "city": "Laramie",
+      "state": "WY",
+      "lat": 41.31,
+      "lon": -105.57,
+      "conference": "mw",
+      "colors": [
+        "#492F24",
+        "#FFC425"
+      ],
+      "stadium": "War Memorial Stadium",
+      "capacity": 29181,
+      "rivals": [
+        "colorado-state",
+        "air-force"
+      ],
+      "prestige": 34,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "boise-state",
+      "name": "Boise State",
+      "fullName": "Boise State University",
+      "nickname": "Broncos",
+      "abbr": "BSU",
+      "city": "Boise",
+      "state": "ID",
+      "lat": 43.6,
+      "lon": -116.2,
+      "conference": "pac12",
+      "colors": [
+        "#0033A0",
+        "#D64309"
+      ],
+      "stadium": "Albertsons Stadium",
+      "capacity": 36387,
+      "rivals": [
+        "fresno-state",
+        "nevada",
+        "idaho"
+      ],
+      "prestige": 60,
+      "academic": 50,
+      "confidence": "high",
+      "notes": "New Pac-12 member in 2026 (from Mountain West)."
+    },
+    {
+      "id": "colorado-state",
+      "name": "Colorado State",
+      "fullName": "Colorado State University",
+      "nickname": "Rams",
+      "abbr": "CSU",
+      "city": "Fort Collins",
+      "state": "CO",
+      "lat": 40.57,
+      "lon": -105.09,
+      "conference": "pac12",
+      "colors": [
+        "#1E4D2B",
+        "#C8C372"
+      ],
+      "stadium": "Canvas Stadium",
+      "capacity": 36000,
+      "rivals": [
+        "colorado",
+        "wyoming",
+        "air-force"
+      ],
+      "prestige": 34,
+      "academic": 60,
+      "confidence": "high",
+      "notes": "New Pac-12 member in 2026 (from Mountain West)."
+    },
+    {
+      "id": "fresno-state",
+      "name": "Fresno State",
+      "fullName": "California State University, Fresno",
+      "nickname": "Bulldogs",
+      "abbr": "FRES",
+      "city": "Fresno",
+      "state": "CA",
+      "lat": 36.81,
+      "lon": -119.75,
+      "conference": "pac12",
+      "colors": [
+        "#DB0032",
+        "#002E6D"
+      ],
+      "stadium": "Valley Children's Stadium",
+      "capacity": 40727,
+      "rivals": [
+        "boise-state",
+        "san-jose-state",
+        "hawaii"
+      ],
+      "prestige": 42,
+      "academic": 46,
+      "confidence": "high",
+      "notes": "New Pac-12 member in 2026 (from Mountain West)."
+    },
+    {
+      "id": "oregon-state",
+      "name": "Oregon State",
+      "fullName": "Oregon State University",
+      "nickname": "Beavers",
+      "abbr": "ORST",
+      "city": "Corvallis",
+      "state": "OR",
+      "lat": 44.56,
+      "lon": -123.28,
+      "conference": "pac12",
+      "colors": [
+        "#DC4405",
+        "#000000"
+      ],
+      "stadium": "Reser Stadium",
+      "capacity": 35548,
+      "rivals": [
+        "oregon",
+        "washington-state"
+      ],
+      "prestige": 52,
+      "academic": 64,
+      "confidence": "high",
+      "notes": "Pac-12 holdover; rebuilt league begins 2026."
+    },
+    {
+      "id": "san-diego-state",
+      "name": "San Diego State",
+      "fullName": "San Diego State University",
+      "nickname": "Aztecs",
+      "abbr": "SDSU",
+      "city": "San Diego",
+      "state": "CA",
+      "lat": 32.78,
+      "lon": -117.12,
+      "conference": "pac12",
+      "colors": [
+        "#A6192E",
+        "#000000"
+      ],
+      "stadium": "Snapdragon Stadium",
+      "capacity": 35000,
+      "rivals": [
+        "fresno-state",
+        "byu"
+      ],
+      "prestige": 40,
+      "academic": 62,
+      "confidence": "high",
+      "notes": "New Pac-12 member in 2026 (from Mountain West)."
+    },
+    {
+      "id": "texas-state",
+      "name": "Texas State",
+      "fullName": "Texas State University",
+      "nickname": "Bobcats",
+      "abbr": "TXST",
+      "city": "San Marcos",
+      "state": "TX",
+      "lat": 29.89,
+      "lon": -97.93,
+      "conference": "pac12",
+      "colors": [
+        "#501214",
+        "#8D734A"
+      ],
+      "stadium": "UFCU Stadium",
+      "capacity": 30000,
+      "rivals": [
+        "utsa"
+      ],
+      "prestige": 18,
+      "academic": 48,
+      "confidence": "high",
+      "notes": "New Pac-12 member in 2026 (from Sun Belt)."
+    },
+    {
+      "id": "utah-state",
+      "name": "Utah State",
+      "fullName": "Utah State University",
+      "nickname": "Aggies",
+      "abbr": "USU",
+      "city": "Logan",
+      "state": "UT",
+      "lat": 41.75,
+      "lon": -111.81,
+      "conference": "pac12",
+      "colors": [
+        "#0F2439",
+        "#8A8D8F"
+      ],
+      "stadium": "Maverik Stadium",
+      "capacity": 25100,
+      "rivals": [
+        "byu",
+        "utah",
+        "boise-state"
+      ],
+      "prestige": 30,
+      "academic": 54,
+      "confidence": "high",
+      "notes": "New Pac-12 member in 2026 (from Mountain West)."
+    },
+    {
+      "id": "washington-state",
+      "name": "Washington State",
+      "fullName": "Washington State University",
+      "nickname": "Cougars",
+      "abbr": "WSU",
+      "city": "Pullman",
+      "state": "WA",
+      "lat": 46.73,
+      "lon": -117.16,
+      "conference": "pac12",
+      "colors": [
+        "#981E32",
+        "#5E6A71"
+      ],
+      "stadium": "Gesa Field at Martin Stadium",
+      "capacity": 32952,
+      "rivals": [
+        "washington",
+        "oregon-state",
+        "idaho"
+      ],
+      "prestige": 54,
+      "academic": 62,
+      "confidence": "high",
+      "notes": "Pac-12 holdover; rebuilt league begins 2026."
+    },
+    {
+      "id": "appalachian-state",
+      "name": "Appalachian State",
+      "fullName": "Appalachian State University",
+      "nickname": "Mountaineers",
+      "abbr": "APP",
+      "city": "Boone",
+      "state": "NC",
+      "lat": 36.21,
+      "lon": -81.69,
+      "conference": "sbc",
+      "colors": [
+        "#222222",
+        "#FFCC00"
+      ],
+      "stadium": "Kidd Brewer Stadium",
+      "capacity": 30000,
+      "rivals": [
+        "georgia-southern",
+        "marshall"
+      ],
+      "prestige": 40,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "coastal-carolina",
+      "name": "Coastal Carolina",
+      "fullName": "Coastal Carolina University",
+      "nickname": "Chanticleers",
+      "abbr": "CCU",
+      "city": "Conway",
+      "state": "SC",
+      "lat": 33.79,
+      "lon": -79.02,
+      "conference": "sbc",
+      "colors": [
+        "#006F71",
+        "#A27752"
+      ],
+      "stadium": "Brooks Stadium",
+      "capacity": 21000,
+      "rivals": [
+        "appalachian-state",
+        "georgia-southern"
+      ],
+      "prestige": 26,
+      "academic": 44,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "georgia-southern",
+      "name": "Georgia Southern",
+      "fullName": "Georgia Southern University",
+      "nickname": "Eagles",
+      "abbr": "GASO",
+      "city": "Statesboro",
+      "state": "GA",
+      "lat": 32.41,
+      "lon": -81.78,
+      "conference": "sbc",
+      "colors": [
+        "#011E41",
+        "#A3AAAE"
+      ],
+      "stadium": "Paulson Stadium",
+      "capacity": 25000,
+      "rivals": [
+        "appalachian-state",
+        "georgia-state"
+      ],
+      "prestige": 38,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "georgia-state",
+      "name": "Georgia State",
+      "fullName": "Georgia State University",
+      "nickname": "Panthers",
+      "abbr": "GAST",
+      "city": "Atlanta",
+      "state": "GA",
+      "lat": 33.74,
+      "lon": -84.39,
+      "conference": "sbc",
+      "colors": [
+        "#0039A6",
+        "#C60C30"
+      ],
+      "stadium": "Center Parc Stadium",
+      "capacity": 24333,
+      "rivals": [
+        "georgia-southern"
+      ],
+      "prestige": 12,
+      "academic": 52,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "james-madison",
+      "name": "James Madison",
+      "fullName": "James Madison University",
+      "nickname": "Dukes",
+      "abbr": "JMU",
+      "city": "Harrisonburg",
+      "state": "VA",
+      "lat": 38.44,
+      "lon": -78.87,
+      "conference": "sbc",
+      "colors": [
+        "#450084",
+        "#CBB677"
+      ],
+      "stadium": "Bridgeforth Stadium",
+      "capacity": 25000,
+      "rivals": [
+        "liberty",
+        "old-dominion",
+        "delaware"
+      ],
+      "prestige": 46,
+      "academic": 62,
+      "confidence": "high",
+      "notes": "Sun Belt in 2026; joins American Conference July 1, 2027."
+    },
+    {
+      "id": "marshall",
+      "name": "Marshall",
+      "fullName": "Marshall University",
+      "nickname": "Thundering Herd",
+      "abbr": "MRSH",
+      "city": "Huntington",
+      "state": "WV",
+      "lat": 38.42,
+      "lon": -82.42,
+      "conference": "sbc",
+      "colors": [
+        "#00B140",
+        "#FFFFFF"
+      ],
+      "stadium": "Joan C. Edwards Stadium",
+      "capacity": 38227,
+      "rivals": [
+        "ohio",
+        "west-virginia",
+        "east-carolina"
+      ],
+      "prestige": 40,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "old-dominion",
+      "name": "Old Dominion",
+      "fullName": "Old Dominion University",
+      "nickname": "Monarchs",
+      "abbr": "ODU",
+      "city": "Norfolk",
+      "state": "VA",
+      "lat": 36.89,
+      "lon": -76.3,
+      "conference": "sbc",
+      "colors": [
+        "#003865",
+        "#7C878E"
+      ],
+      "stadium": "S.B. Ballard Stadium",
+      "capacity": 21944,
+      "rivals": [
+        "james-madison",
+        "liberty"
+      ],
+      "prestige": 14,
+      "academic": 50,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "arkansas-state",
+      "name": "Arkansas State",
+      "fullName": "Arkansas State University",
+      "nickname": "Red Wolves",
+      "abbr": "ARST",
+      "city": "Jonesboro",
+      "state": "AR",
+      "lat": 35.84,
+      "lon": -90.68,
+      "conference": "sbc",
+      "colors": [
+        "#CC092F",
+        "#000000"
+      ],
+      "stadium": "Centennial Bank Stadium",
+      "capacity": 30406,
+      "rivals": [
+        "louisiana-monroe",
+        "memphis"
+      ],
+      "prestige": 26,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "louisiana",
+      "name": "Louisiana",
+      "fullName": "University of Louisiana at Lafayette",
+      "nickname": "Ragin' Cajuns",
+      "abbr": "ULL",
+      "city": "Lafayette",
+      "state": "LA",
+      "lat": 30.21,
+      "lon": -92.02,
+      "conference": "sbc",
+      "colors": [
+        "#CE181E",
+        "#0A0A0A"
+      ],
+      "stadium": "Cajun Field",
+      "capacity": 41426,
+      "rivals": [
+        "louisiana-monroe",
+        "louisiana-tech"
+      ],
+      "prestige": 28,
+      "academic": 48,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "louisiana-monroe",
+      "name": "Louisiana-Monroe",
+      "fullName": "University of Louisiana at Monroe",
+      "nickname": "Warhawks",
+      "abbr": "ULM",
+      "city": "Monroe",
+      "state": "LA",
+      "lat": 32.53,
+      "lon": -92.07,
+      "conference": "sbc",
+      "colors": [
+        "#840029",
+        "#BA9B37"
+      ],
+      "stadium": "Malone Stadium",
+      "capacity": 27617,
+      "rivals": [
+        "louisiana-tech",
+        "louisiana"
+      ],
+      "prestige": 10,
+      "academic": 44,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "louisiana-tech",
+      "name": "Louisiana Tech",
+      "fullName": "Louisiana Tech University",
+      "nickname": "Bulldogs",
+      "abbr": "LT",
+      "city": "Ruston",
+      "state": "LA",
+      "lat": 32.53,
+      "lon": -92.65,
+      "conference": "sbc",
+      "colors": [
+        "#002F8B",
+        "#E31B23"
+      ],
+      "stadium": "Joe Aillet Stadium",
+      "capacity": 28562,
+      "rivals": [
+        "southern-miss",
+        "louisiana-monroe"
+      ],
+      "prestige": 30,
+      "academic": 50,
+      "confidence": "high",
+      "notes": "Joined Sun Belt in 2026 (from C-USA) after settlement with C-USA."
+    },
+    {
+      "id": "south-alabama",
+      "name": "South Alabama",
+      "fullName": "University of South Alabama",
+      "nickname": "Jaguars",
+      "abbr": "USA",
+      "city": "Mobile",
+      "state": "AL",
+      "lat": 30.69,
+      "lon": -88.18,
+      "conference": "sbc",
+      "colors": [
+        "#00205B",
+        "#BF0D3E"
+      ],
+      "stadium": "Hancock Whitney Stadium",
+      "capacity": 25450,
+      "rivals": [
+        "troy"
+      ],
+      "prestige": 14,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "southern-miss",
+      "name": "Southern Miss",
+      "fullName": "University of Southern Mississippi",
+      "nickname": "Golden Eagles",
+      "abbr": "USM",
+      "city": "Hattiesburg",
+      "state": "MS",
+      "lat": 31.33,
+      "lon": -89.33,
+      "conference": "sbc",
+      "colors": [
+        "#000000",
+        "#FFAB00"
+      ],
+      "stadium": "M. M. Roberts Stadium",
+      "capacity": 36000,
+      "rivals": [
+        "louisiana-tech",
+        "tulane",
+        "memphis"
+      ],
+      "prestige": 38,
+      "academic": 46,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "troy",
+      "name": "Troy",
+      "fullName": "Troy University",
+      "nickname": "Trojans",
+      "abbr": "TROY",
+      "city": "Troy",
+      "state": "AL",
+      "lat": 31.8,
+      "lon": -85.96,
+      "conference": "sbc",
+      "colors": [
+        "#8A2432",
+        "#B3B5B8"
+      ],
+      "stadium": "Veterans Memorial Stadium",
+      "capacity": 30402,
+      "rivals": [
+        "south-alabama",
+        "uab"
+      ],
+      "prestige": 28,
+      "academic": 44,
+      "confidence": "high",
+      "notes": ""
+    },
+    {
+      "id": "notre-dame",
+      "name": "Notre Dame",
+      "fullName": "University of Notre Dame",
+      "nickname": "Fighting Irish",
+      "abbr": "ND",
+      "city": "Notre Dame",
+      "state": "IN",
+      "lat": 41.7,
+      "lon": -86.23,
+      "conference": "ind",
+      "colors": [
+        "#0C2340",
+        "#C99700"
+      ],
+      "stadium": "Notre Dame Stadium",
+      "capacity": 77622,
+      "rivals": [
+        "usc",
+        "navy",
+        "michigan"
+      ],
+      "prestige": 97,
+      "academic": 94,
+      "confidence": "high",
+      "notes": "FBS independent (ACC in most other sports)."
+    },
+    {
+      "id": "uconn",
+      "name": "UConn",
+      "fullName": "University of Connecticut",
+      "nickname": "Huskies",
+      "abbr": "CONN",
+      "city": "East Hartford",
+      "state": "CT",
+      "lat": 41.76,
+      "lon": -72.62,
+      "conference": "ind",
+      "colors": [
+        "#000E2F",
+        "#E4002B"
+      ],
+      "stadium": "Pratt & Whitney Stadium at Rentschler Field",
+      "capacity": 38066,
+      "rivals": [
+        "umass",
+        "boston-college"
+      ],
+      "prestige": 18,
+      "academic": 78,
+      "confidence": "high",
+      "notes": "FBS independent (Big East in other sports)."
+    }
+  ]
+}
