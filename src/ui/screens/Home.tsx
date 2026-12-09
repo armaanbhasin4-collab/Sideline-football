@@ -7,9 +7,11 @@ import { dateLabel } from '../../data/ruleset2026';
 import { SchoolLink, Bar, Logo } from '../components/common';
 import { Stadium } from '../components/art';
 import { available } from '../../sim/finance';
+import { unseenCeremonies } from '../../sim/honors';
+import { seedNote } from '../components/honors';
 
 export function Home() {
-  const { w, go, bump } = useW();
+  const { w, go, bump, watch } = useW();
   const c = userCoach(w), sid = userSchool(w);
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'unread' | 'action'>('all');
@@ -49,6 +51,21 @@ export function Home() {
         {sid && myUnit && <div className="card"><div className="kpi">{money(available(w, sid, myUnit))}<small>Uncommitted {myUnit} allocation</small></div></div>}
         {sid && !myUnit && <div className="card"><div className="kpi">{money(available(w, sid, 'offense') + available(w, sid, 'defense'))}<small>Uncommitted athlete-comp allocation</small></div></div>}
       </div>
+      {(() => {
+        const h = w.honors && w.honors.season === w.season ? w.honors : undefined;
+        const rv = h?.reveals[h.reveals.length - 1];
+        const un = unseenCeremonies(w);
+        const last = h?.ceremonies[h.ceremonies.length - 1];
+        if (!rv && !last) return null;
+        return <div className="card picture" style={{ marginTop: 16 }}>
+          <div className="row"><h3 style={{ margin: 0 }}>{rv ? `Playoff picture · CFP rankings ${rv.final ? '(final)' : `#${rv.n}`}` : 'Season honors'}</h3>
+            {sid && rv && <span className="pill warn">{rv.top25.includes(sid) ? `You: #${rv.top25.indexOf(sid) + 1}${rv.seeds.includes(sid) ? ` · ${seedNote(rv, sid)}` : ''}` : rv.seeds.includes(sid) ? seedNote(rv, sid) : 'You: unranked'}</span>}
+            <span className="grow" />
+            {(un[0] ?? last) && <button className="go small" onClick={() => watch((un[0] ?? last)!)}>{un.length ? '▶ Watch' : '▶ Replay'}: {(un[0] ?? last)!.title}</button>}
+            <button className="small" onClick={() => go('playoff')}>CFP & Awards</button></div>
+          {rv && <div className="seedstrip">{rv.seeds.map((id, i) => <button key={id} className={id === sid ? 'mine' : ''} style={{ ['--tc' as any]: w.schools[id].colors[0] }} onClick={() => go('playoff')} title={w.schools[id].name}><span>{i + 1}</span><Logo id={id} sm /><b>{w.schools[id].abbr}</b></button>)}</div>}
+        </div>;
+      })()}
       <div className="grid2" style={{ marginTop: 16 }}>
         <div className="card decision">
           <h3>Decisions & alerts</h3>

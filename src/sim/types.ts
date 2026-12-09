@@ -217,7 +217,14 @@ export interface WorldState {
   live: LiveGameState | null;
   counters: Record<string, number>; processed: Record<string, boolean>; // idempotency keys
   postseason: PostseasonState;
+  honors?: SeasonHonors; // absent in saves from before rankings reveals
 }
+
+export interface CfpReveal { n: number; day: number; final: boolean; top25: string[]; prev?: string[]; seeds: string[]; autoIn: string[]; lastIn: string[]; firstOut: string[]; recs?: Record<string, string> }
+export interface HeismanVote { id: string; schoolId: string; line: string; first: number; second: number; third: number; pts: number }
+export interface HonorPick { award: string; sub: 'FBS' | 'FCS'; desc: string; kind: 'player' | 'coach'; id: string; schoolId: string; line: string; finalists: { id: string; schoolId: string; line: string }[] }
+export interface Ceremony { id: string; kind: 'cfp' | 'heisman-finalists' | 'awards' | 'heisman'; title: string; day: number; seen: boolean; ref?: number }
+export interface SeasonHonors { season: number; reveals: CfpReveal[]; awards: HonorPick[]; heisman?: { votes: HeismanVote[]; finalists: string[]; winner?: string }; ceremonies: Ceremony[] }
 
 export interface PostseasonState {
   cfp?: { seeds: string[]; games: string[]; champion?: string };

@@ -28,6 +28,7 @@ export function SavesScreen() {
         <div className="card"><h3>Display</h3>
           <div className="slider"><span>Animation speed</span><input type="range" min={0.5} max={3} step={0.25} value={prefs.animSpeed} onChange={(e) => setPrefs({ ...prefs, animSpeed: +e.target.value })} /><span>{prefs.animSpeed}×</span></div>
           <label className="row" style={{ marginTop: 6 }}><input type="checkbox" checked={prefs.reducedMotion} onChange={(e) => setPrefs({ ...prefs, reducedMotion: e.target.checked })} /> Reduced motion (show end positions without animation)</label>
+          <label className="row" style={{ marginTop: 6 }}><input type="checkbox" checked={prefs.autoReveals !== false} onChange={(e) => setPrefs({ ...prefs, autoReveals: e.target.checked })} /> Play CFP rankings reveals and award shows when they happen</label>
           <div className="row" style={{ marginTop: 6 }}>Play-calling detail: <div className="tabs" style={{ margin: 0 }}>{(['basic', 'advanced'] as const).map((d) => <button key={d} className={prefs.detail === d ? 'on' : ''} onClick={() => setPrefs({ ...prefs, detail: d })}>{d}</button>)}</div></div>
           <h3 style={{ marginTop: 14 }}>This career</h3>
           <div style={{ fontSize: 13 }}>Seed <code>{w.seed}</code> · save format v{w.version}<br />Ruleset <code>{w.rulesetId}</code> (pinned to this save)<br />Data <code>{w.dataVersion}</code> · {DATA.manifest.totals.FBS} FBS / {DATA.manifest.totals.FCS} FCS programs</div>

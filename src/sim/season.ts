@@ -19,6 +19,7 @@ import { portalStage } from './portal';
 import { expireCommitments, offseasonFinances } from './finance';
 import type { Pos } from './types';
 import { resolvePromises } from './actions';
+import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset { return rulesetForSeason(RULESETS[w.rulesetId], w.season); }
 export const dow = (day: number) => (4 + day) % 7; // 0 = Sunday (day 0 = Thu Jan 1, 2026)
@@ -65,14 +66,25 @@ function buildCalendar(w: WorldState) {
     ev(lastFbs + 1, 'regular-end', 'Regular season ends: evaluations & coaching changes'),
     ev(r.recruiting.earlySigningDay, 'early-signing', 'Early signing period'),
     ev(weekDay(r, r.calendar.confChampWeek) + 1, 'cfp-selection', 'CFP selection & bowl invitations'),
-    ev(dayOf(2026, 12, 12) + sh, 'awards', 'Awards announced'),
+    ev(dayOf(2026, 12, 7) + sh, 'heisman-finalists', 'Heisman Trophy finalists announced'),
+    ev(dayOf(2026, 12, 10) + sh, 'awards', 'College Football Awards show'),
+    ev(dayOf(2026, 12, 12) + sh, 'heisman', 'Heisman Trophy ceremony'),
     ev(r.portal.windows[0][0], 'portal-open', 'Transfer portal window opens'),
     ev(r.portal.windows[0][1], 'portal-close', 'Transfer portal window closes'),
     ev(r.cfp.finalDay + 1, 'season-end', 'Season complete: archive & offseason'),
     ev(r.recruiting.nationalSigningDay, 'nsd', 'National signing day'),
+    // CFP committee rankings: Tuesdays from the week after week 9 until the week of selection
+    ...rankingRevealDays(w).map((day, i) => ({ id: `cfp-rank${i + 1}:${w.season}`, day, kind: 'cfp-rank', label: `CFP rankings reveal #${i + 1}`, done: false })),
     ev(dayOf(2027, 3, 20) + sh, 'spring', 'Spring practice'),
     ev(dayOf(2027, 5, 20) + sh, 'rollover', `Roster turnover → ${w.season + 1} season`),
   ];
+}
+
+/** 2026: Nov 3, 10, 17, 24 and Dec 1; the final ranking comes with selection on Dec 6. */
+export function rankingRevealDays(w: WorldState) {
+  const r = rulesetFor(w), sel = weekDay(r, r.calendar.confChampWeek) + 1, out: number[] = [];
+  for (let d = dayOf(2026, 11, 3) + yearShift(w); d < sel; d += 7) out.push(d);
+  return out;
 }
 
 // ---------------------------------------------------------------- daily processing
@@ -373,7 +385,10 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
     }
     case 'early-signing': withRng(w, (rng) => signingDay(w, rng, false)); break;
     case 'cfp-selection': cfpSelection(w, r); bowlSelection(w, r); break;
-    case 'awards': awards(w); break;
+    case 'cfp-rank': cfpReveal(w, false); break;
+    case 'heisman-finalists': heismanFinalists(w); break;
+    case 'awards': if (ev.label === 'Awards announced') awards(w); else awardsShow(w); break; // older saves keep the old event
+    case 'heisman': heismanCeremony(w); break;
     case 'portal-open': withRng(w, (rng) => portalStage(w, rng, 'open')); break;
     case 'portal-close': withRng(w, (rng) => portalStage(w, rng, 'close')); break;
     case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => seasonEndCareer(w, rng)); break;
@@ -383,7 +398,7 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
   }
 }
 
-function champion(w: WorldState, confId: string): string | undefined {
+export function champion(w: WorldState, confId: string): string | undefined {
   const g = Object.values(w.games).find((x) => x.season === w.season && x.kind === 'conf-champ' && x.name?.startsWith(w.conferences[confId].short) && x.status === 'final');
   if (g?.result) return g.result.home > g.result.away ? g.homeId : g.awayId;
   return confStandings(w, confId)[0]?.id;
@@ -510,6 +525,7 @@ function cfpSelection(w: WorldState, r: Ruleset) {
   for (const id of w.rankings.fbs) { if (field.length >= r.cfp.teams) break; if (!field.includes(id)) field.push(id); }
   const seeds = r.cfp.straightSeeding ? [...field].sort((a, b) => rank(a) - rank(b)) : field;
   w.postseason.cfp = { seeds, games: [] };
+  cfpReveal(w, true);
   for (let i = 0; i < 4; i++) {
     const h = seeds[4 + i], a = seeds[11 - i];
     w.postseason.cfp.games.push(addGame(w, { day: r.cfpSites?.r1Days[i] ?? r.cfp.firstRoundDay, homeId: h, awayId: a, neutral: false, kind: 'cfp', confGame: false, name: 'CFP First Round', round: 'R1' }).id);

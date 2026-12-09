@@ -44,6 +44,14 @@ Every push to the default branch redeploys, and pull requests get preview URLs.
 
 Stadium-and-turf styling: an illustrated stadium hero painted in your school's colors, shield badges for every program, a broadcast-style scorebug, a striped turf field with end-zone art, hash marks and pylons, and a sidebar with icons. Fonts (Graduate, Saira Condensed, Barlow) load from Google Fonts; without a connection the game falls back to system fonts.
 
+## Playoff race and awards
+
+- **CFP committee rankings:** a top 25 is revealed every Tuesday on the real 2026 schedule: Nov 3, 10, 17, 24 and Dec 1, then the final ranking on selection Sunday (Dec 6). Each reveal plays as a broadcast: 25 to 13 roll in, then the top 12 one at a time, then the projected 12-team bracket ("if the season ended today"). The bracket follows the 2026 format: the five highest-ranked conference champions plus seven at-large teams, seeded straight by ranking, with byes for the top four.
+- **CFP & Awards screen:** every ranking with week-to-week movement and each team's projected seed, the bracket (projected, then the real one with scores and a champion), a Heisman watch list, and the national awards.
+- **Heisman Trophy:** finalists are announced Monday, Dec 7; the ceremony is Saturday, Dec 12. Voting is simulated with 891 ballots (870 media, 20 former winners, one fan vote) scored 3-2-1, and you open the envelope.
+- **Awards show (Dec 10):** Maxwell, Walter Camp, Davey O'Brien, Doak Walker, Biletnikoff, John Mackey, Outland, Bronko Nagurski, Butkus, Jim Thorpe, Lou Groza, Ray Guy, Paul "Bear" Bryant (coach), Broyles (assistant), coordinators of the year, and the FCS Walter Payton, Buck Buchanan and Eddie Robinson awards. Winners go into player and coach histories and the season archive.
+- Reveals and shows open automatically after you advance; turn that off in Saves & Settings, or replay them from Home.
+
 ## Quick guide
 
 1. **Start a career**
@@ -110,7 +118,7 @@ Stadium-and-turf styling: an illustrated stadium hero painted in your school's c
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **47 tests pass**.
+- `npm test`: **48 tests pass**.
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -119,7 +127,7 @@ Stadium-and-turf styling: an illustrated stadium hero painted in your school's c
     - A stale event count is refused, so replay and skip never re-resolve.
     - A mid-game JSON snapshot resumes to an identical result.
     - Preparation measurably changes margins (about 15 points between extremes).
-    - Balance: an 8-point talent edge wins about 97% of games, a 3-point edge about 78%, and evenly matched teams average a 13-point margin, with about 1% of games decided by 45 or more.
+    - Balance: an 8-point talent edge wins about 97% of games, a 3-point edge about 79%, and evenly matched teams average a 12-point margin, with about 1% of games decided by 45 or more. Across a season, teams average about 26 points, 35 passes and 30 runs a game; starters sit once a game is decided, and backup running backs share carries.
   - **World (`tests/world.acceptance.test.ts`):**
     - **Coordinator independence:** a DC's offensive depth, scheme, practice and recruiting actions are refused. In a live game the DC was never asked for an offensive call, and every offensive input was rejected.
     - **Financial obligations:** commitments, including next-year recruit deals, reduce the coach's allocation and cannot exceed it. Ivy schools cannot pay.
@@ -159,7 +167,8 @@ Stadium-and-turf styling: an illustrated stadium hero painted in your school's c
 
 ## Known limitations
 
-- **Balance** is tuned on aggregate statistics: about 30 points and 75 plays per team per game, 5.6 yards per play, 59% completions. It has not been tuned against real team-level 2026 data.
+- **Balance** is tuned on aggregate statistics: about 26 points per team per game, 5.4 yards per play, 59% completions. It has not been tuned against real team-level 2026 data. The best quarterbacks still put up record-level seasons (5,000+ yards), and passing touchdowns outnumber rushing ones more than in real games.
+- **Committee rankings** use the same formula as the weekly poll (results, margin and strength via team ratings); there is no separate committee 'eye test' or head-to-head rule.
 - **Saves** are large (about 40 MB). Autosave after each advance can take a moment on slow machines. Older national box scores are pruned; your own games are kept as scores.
 - **Playbook:** about 30 offensive concepts and 9 defensive presets.
 - **Special teams:**

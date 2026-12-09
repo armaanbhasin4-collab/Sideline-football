@@ -26,13 +26,17 @@ import { PortalScreen } from './screens/Portal';
 import { CareerScreen } from './screens/Career';
 import { FinanceScreen } from './screens/Finances';
 import { WorldScreen } from './screens/World';
+import { PlayoffScreen } from './screens/Playoff';
+import { CeremonyOverlay } from './components/honors';
+import { unseenCeremonies } from '../sim/honors';
+import type { Ceremony } from '../sim/types';
 import { SavesScreen } from './screens/Saves';
 
 const NAV: { s: Screen; label: string; key: string }[] = [ // icon names match the screen ids
   { s: 'home', label: 'Home & Inbox', key: '1' }, { s: 'calendar', label: 'Calendar', key: '2' }, { s: 'game', label: 'Game Day', key: '3' },
   { s: 'roster', label: 'Roster & Depth', key: '4' }, { s: 'practice', label: 'Practice', key: '5' }, { s: 'scheme', label: 'Scheme & Playbook', key: '6' },
   { s: 'recruiting', label: 'Recruiting', key: '7' }, { s: 'portal', label: 'Portal & Retention', key: '8' }, { s: 'career', label: 'Staff & Career', key: '9' },
-  { s: 'finances', label: 'Finances', key: '0' }, { s: 'world', label: 'National World', key: 'w' }, { s: 'saves', label: 'Saves & Settings', key: 's' },
+  { s: 'finances', label: 'Finances', key: '0' }, { s: 'world', label: 'National World', key: 'w' }, { s: 'playoff', label: 'CFP & Awards', key: 'p' }, { s: 'saves', label: 'Saves & Settings', key: 's' },
 ];
 
 export function App() {
@@ -44,6 +48,7 @@ export function App() {
   const [toastMsg, setToast] = useState<{ m: string; ok: boolean } | null>(null);
   const [modal, setModal] = useState<{ kind: 'player' | 'school' | 'coach'; id: string } | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [ceremony, setCeremony] = useState<Ceremony | null>(null);
   const [confirm, setConfirm] = useState<{ items: string[]; run: () => void } | null>(null);
   const [prefs, setPrefsState] = useState<Prefs>(() => ({ animSpeed: 1, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, detail: 'basic', ...JSON.parse(ls.get('sideline-prefs') ?? '{}') }));
   const setPrefs = (p: Prefs) => { setPrefsState(p); ls.set('sideline-prefs', JSON.stringify(p)); };
@@ -74,7 +79,7 @@ export function App() {
   if (!w) return <NewCareer onStart={(nw, id) => { setW(nw); setSaveId(id); setScreen('home'); setTimeout(() => saveWorld(nw, `${id}:auto`, `${userCoach(nw).first} ${userCoach(nw).last}`, 'auto', nw.schools[userSchool(nw)!]?.name ?? '', userCoach(nw).job?.role ?? '').catch(() => {}), 50); }} onLoad={(lw, id) => { setW(lw); setSaveId(id); }} />;
 
   const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); window.scrollTo(0, 0); };
-  const ctx = { w, tick, bump, go, screen, arg, toast, load, openPlayer: (id: string) => setModal({ kind: 'player', id }), openSchool: (id: string) => setModal({ kind: 'school', id }), openCoach: (id: string) => setModal({ kind: 'coach', id }), save, prefs, setPrefs };
+  const ctx = { w, tick, bump, go, screen, arg, toast, load, openPlayer: (id: string) => setModal({ kind: 'player', id }), openSchool: (id: string) => setModal({ kind: 'school', id }), openCoach: (id: string) => setModal({ kind: 'coach', id }), save, prefs, setPrefs, watch: (c: Ceremony) => setCeremony(c) };
   const c = userCoach(w), sid = userSchool(w);
   const rec = sid ? teamRecord(w, sid) : null;
   const decisions = pendingDecisions(w);
@@ -108,6 +113,9 @@ export function App() {
     await save('auto');
     bump();
     if (stopNote) toast(stopNote);
+    // rankings reveals and award shows play as a broadcast unless turned off in Saves & Settings
+    const un = unseenCeremonies(w);
+    if (un.length && prefs.autoReveals !== false) { for (const x of un.slice(0, -1)) if (x.kind === 'cfp') x.seen = true; setCeremony(unseenCeremonies(w)[0]); }
     if (userGameToday(w)) go('game');
   };
   const tryAdvance = (mode: 'day' | 'decision' | 'game') => {
@@ -116,7 +124,7 @@ export function App() {
     else runAdvance(mode);
   };
 
-  const Screen = { home: Home, calendar: CalendarScreen, game: GameDay, roster: Roster, practice: PracticeScreen, scheme: SchemeScreen, recruiting: Recruiting, portal: PortalScreen, career: CareerScreen, finances: FinanceScreen, world: WorldScreen, saves: SavesScreen }[screen];
+  const Screen = { home: Home, calendar: CalendarScreen, game: GameDay, roster: Roster, practice: PracticeScreen, scheme: SchemeScreen, recruiting: Recruiting, portal: PortalScreen, career: CareerScreen, finances: FinanceScreen, world: WorldScreen, playoff: PlayoffScreen, saves: SavesScreen }[screen];
   return (
     <WorldCtx.Provider value={ctx}>
       <div className="app" style={sid ? { ['--school' as any]: w.schools[sid].colors[0], ['--school2' as any]: w.schools[sid].colors[1], ['--schoolInk' as any]: isLight(w.schools[sid].colors[0]) ? '#121a16' : '#ffffff' } : undefined} onKeyDown={(e) => {
@@ -147,6 +155,7 @@ export function App() {
       {modal && <Modal title={modal.kind === 'player' ? 'Player' : modal.kind === 'school' ? 'Program' : 'Coach'} onClose={() => setModal(null)}>
         {modal.kind === 'player' ? <PlayerProfile id={modal.id} /> : modal.kind === 'school' ? <SchoolProfile id={modal.id} /> : <CoachProfile id={modal.id} />}
       </Modal>}
+      {ceremony && <CeremonyOverlay c={ceremony} onClose={() => { ceremony.seen = true; const nx = unseenCeremonies(w)[0]; setCeremony(nx && prefs.autoReveals !== false ? nx : null); bump(); }} />}
       {confirm && <Modal title="Before you advance" onClose={() => setConfirm(null)}>
         <p>These items are unresolved and could cost you an opportunity:</p><ul>{confirm.items.map((t, i) => <li key={i}>{t}</li>)}</ul>
         <div className="row"><button className="primary" onClick={() => { const r = confirm.run; setConfirm(null); r(); }}>Advance anyway</button><button onClick={() => setConfirm(null)}>Go back</button></div>

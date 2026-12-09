@@ -39,7 +39,23 @@ export type Need =
 
 export const other = (g: LiveGameState, t: string) => (t === g.homeId ? g.awayId : g.homeId);
 const side = (g: LiveGameState, t: string): 'home' | 'away' => (t === g.homeId ? 'home' : 'away');
-export const ctxOf = (g: LiveGameState, t: string): GameTeamCtx => (t === g.homeId ? g.ctx.home : g.ctx.away);
+const BENCH = new WeakMap<GameTeamCtx, GameTeamCtx>();
+/** Garbage time: once the game is decided (24+ in the fourth, 35+ in the third), both sidelines empty the bench. */
+export const garbageTime = (g: LiveGameState) => { if (g.ot.period > 0) return false; const m = Math.abs(g.score.home - g.score.away); return (g.quarter === 4 && m >= 24) || (g.quarter === 3 && m >= 35); };
+function benchOf(c: GameTeamCtx): GameTeamCtx {
+  let b = BENCH.get(c);
+  if (!b) {
+    const depth = { ...c.depth };
+    for (const pos of Object.keys(STARTERS) as (keyof typeof STARTERS)[]) {
+      if (pos === 'K' || pos === 'P') continue;
+      const ids = c.depth[pos] ?? [], n = Math.min(STARTERS[pos], Math.max(0, ids.length - STARTERS[pos]));
+      depth[pos] = [...ids.slice(n), ...ids.slice(0, n)];
+    }
+    b = { ...c, depth }; BENCH.set(c, b);
+  }
+  return b;
+}
+export const ctxOf = (g: LiveGameState, t: string): GameTeamCtx => { const c = t === g.homeId ? g.ctx.home : g.ctx.away; return garbageTime(g) ? benchOf(c) : c; };
 
 export function currentNeed(g: LiveGameState, rules: Ruleset): Need {
   if (g.phase === 'final') return { kind: 'final' };
@@ -491,7 +507,7 @@ function doPunt(g: LiveGameState, rng: Rng, styleReq?: PuntType): PlayEvent {
     return ev;
   }
   const styleYds = style === 'directional' ? -4 : style === 'rugby' ? -3 : 0;
-  const gross = Math.round(rng.normal(36 + (p.kpw - 50) * 0.22 - g.weather.wind / 6 + styleYds, 5.5));
+  const gross = Math.round(rng.normal(41 + (p.kpw - 50) * 0.22 - g.weather.wind / 6 + styleYds, 5.5));
   const landing = g.ballOn + gross; // offense coords
   addStat(g, punter, 'punts');
   let net = gross;
@@ -659,7 +675,7 @@ function endOtPossession(g: LiveGameState, rules: Ruleset) {
   g.ot.possCount++;
   g.clockRunning = false;
   if (g.ot.possCount === 1) { startOtPossession(g, other(g, g.ot.firstPoss!), rules); return; }
-  if (g.score.home !== g.score.away) { g.phase = 'final'; return; }
+  if (g.score.home !== g.score.away) { g.phase = 'final'; g.down = 1; g.distance = 10; return; } // no stale 5th down on the last play
   g.ot.period++; g.quarter = 4 + g.ot.period; g.ot.possCount = 0;
   g.ot.firstPoss = other(g, g.ot.firstPoss!);
   startOtPossession(g, g.ot.firstPoss, rules);
@@ -725,7 +741,8 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     let mean = 3.7 + diff + mods;
     let sample = () => Math.round(rng.normal(mean, 3.4));
     let y = sample();
-    let ballCarrier = oc.depth.RB[0] ?? qb;
+    // backs rotate: the RB2 gets about a third of the carries
+    let ballCarrier = (oc.depth.RB[1] && rng.chance(0.33) ? oc.depth.RB[1] : oc.depth.RB[0]) ?? qb;
     if (cat === 'option') {
       const goodRead = rng.chance(clamp(0.5 + (A.qb.iq - B.lb.iq) / 150 + famO * 0.2, 0.2, 0.9));
       const y2 = sample();

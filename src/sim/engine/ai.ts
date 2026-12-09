@@ -56,6 +56,8 @@ export function aiOffCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   const mul = (cats: OffCategory[], f: number) => { for (const k of cats) w[k] *= f; };
   const runs: OffCategory[] = ['inside_run', 'outside_run', 'option'];
   const passes: OffCategory[] = ['quick_pass', 'mid_pass', 'deep_pass', 'screen', 'play_action'];
+  // scheme weights describe the menu; real FBS play-calling runs about 52% of the time
+  mul(runs, 1.6);
   if (g.down >= 3 && g.distance >= 7) { mul(runs, 0.25); mul(['mid_pass', 'deep_pass'], 1.8); mul(['play_action'], 0.6); }
   else if (g.distance <= 2) { mul(['inside_run', 'option'], 1.9); mul(['deep_pass'], 0.5); mul(['play_action'], 1.3); }
   if (g.down === 2 && g.distance <= 3) mul(['play_action', 'deep_pass'], 1.5);
@@ -66,6 +68,7 @@ export function aiOffCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   if (tempo === 'hurry' && m <= 0 && (lateGame(g) || g.quarter === 2)) { mul(runs, 0.3); mul(['quick_pass', 'mid_pass'], 1.6); }
   if (tempo === 'milk') { mul(runs, 2.2); mul(['deep_pass'], 0.3); }
   if (lateGame(g) && m < -14) { mul(['deep_pass'], 1.8); mul(runs, 0.5); }
+  if (g.quarter >= 3 && m >= 10) mul(runs, 1.2 + Math.min(0.8, (m - 10) / 20)); // protect a lead: run and shorten the game
   // talent comparison (visible personnel)
   const A = aggregate(c), B = aggregate(opp);
   const runEdge = (A.ol.rbk * 0.6 + A.rb.car * 0.4) - (B.dl.rsd * 0.55 + B.lb.rsd * 0.45);
@@ -75,7 +78,9 @@ export function aiOffCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   const memo = g.memory[team] ?? {};
   for (const k of Object.keys(w) as OffCategory[]) {
     const r = memo[k];
-    if (r && r.n >= 2) w[k] *= 1 + Math.max(-0.45, Math.min(0.55, (r.y / r.n - 5) / 9));
+    // judged against what that kind of play usually gains, so passing's higher yards per play does not snowball
+    const par = runs.includes(k) ? 4.4 : 6.6;
+    if (r && r.n >= 2) w[k] *= 1 + Math.max(-0.45, Math.min(0.55, (r.y / r.n - par) / 9));
   }
   // opponent defensive tendency this game: PA vs run-heavy calls
   const dt = g.tendencies[otherT(g, team)] ?? {};
@@ -85,7 +90,9 @@ export function aiOffCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   const noise = Math.max(0.05, (100 - c.tacticsO) / 220);
   const cats = Object.keys(w).filter((k) => w[k as OffCategory] > 0) as OffCategory[];
   const total2 = cats.reduce((a, k) => a + w[k], 0);
-  const weights = cats.map((k) => (w[k] / total2) * (1 - noise) + noise / cats.length);
+  // the drift is split evenly between runs and passes (there are more pass categories than run ones)
+  const nRun = cats.filter((k) => runs.includes(k)).length, nPass = cats.length - nRun;
+  const weights = cats.map((k) => (w[k] / total2) * (1 - noise) + noise * (nRun && nPass ? 0.5 / (runs.includes(k) ? nRun : nPass) : 1 / cats.length));
   const cat = rng.weighted(cats, weights);
   const concept = conceptFor(c.offScheme, cat, (a) => rng.pick(a));
   return { concept, formation: formationFor(c.offScheme, concept, (a) => rng.pick(a)), tempo };
