@@ -12,7 +12,8 @@ import { userCoach, userSchool } from '../sim/world';
 import { saveWorld, listSaves, loadWorld } from '../store/db';
 import { pendingDecisions } from '../sim/decisions';
 import { dateLabel } from '../data/ruleset2026';
-import { Logo, Modal, PlayerProfile, SchoolProfile, CoachProfile } from './components/common';
+import { Logo, Modal, PlayerProfile, SchoolProfile, CoachProfile, isLight } from './components/common';
+import { Icon } from './components/art';
 import { NewCareer } from './screens/NewCareer';
 import { GameDay } from './screens/GameDay';
 import { Home } from './screens/Home';
@@ -27,7 +28,7 @@ import { FinanceScreen } from './screens/Finances';
 import { WorldScreen } from './screens/World';
 import { SavesScreen } from './screens/Saves';
 
-const NAV: { s: Screen; label: string; key: string }[] = [
+const NAV: { s: Screen; label: string; key: string }[] = [ // icon names match the screen ids
   { s: 'home', label: 'Home & Inbox', key: '1' }, { s: 'calendar', label: 'Calendar', key: '2' }, { s: 'game', label: 'Game Day', key: '3' },
   { s: 'roster', label: 'Roster & Depth', key: '4' }, { s: 'practice', label: 'Practice', key: '5' }, { s: 'scheme', label: 'Scheme & Playbook', key: '6' },
   { s: 'recruiting', label: 'Recruiting', key: '7' }, { s: 'portal', label: 'Portal & Retention', key: '8' }, { s: 'career', label: 'Staff & Career', key: '9' },
@@ -118,26 +119,26 @@ export function App() {
   const Screen = { home: Home, calendar: CalendarScreen, game: GameDay, roster: Roster, practice: PracticeScreen, scheme: SchemeScreen, recruiting: Recruiting, portal: PortalScreen, career: CareerScreen, finances: FinanceScreen, world: WorldScreen, saves: SavesScreen }[screen];
   return (
     <WorldCtx.Provider value={ctx}>
-      <div className="app" onKeyDown={(e) => {
+      <div className="app" style={sid ? { ['--school' as any]: w.schools[sid].colors[0], ['--school2' as any]: w.schools[sid].colors[1], ['--schoolInk' as any]: isLight(w.schools[sid].colors[0]) ? '#121a16' : '#ffffff' } : undefined} onKeyDown={(e) => {
         if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'SELECT') return;
         if (e.altKey) { const n = NAV.find((x) => x.key === e.key); if (n) { go(n.s); e.preventDefault(); } }
       }}>
         {busy !== null && <div className="progress" aria-label="Simulating"><i style={{ width: `${busy * 100}%` }} /></div>}
         <aside className="side">
-          <div className="brand">SIDELINE<small>College Football Career</small></div>
-          <nav className="nav" aria-label="Main">{NAV.map((n) => <button key={n.s} className={screen === n.s ? 'on' : ''} onClick={() => go(n.s)} title={`Alt+${n.key}`}>{n.label}<span className="k">{n.key}</span></button>)}</nav>
-          <p className="muted" style={{ fontSize: 11, padding: 8 }}>Ruleset {w.rulesetId}<br />Data {w.dataVersion}<br />Seasons after 2026 are alternate history.</p>
+          <div className="brand"><b>SIDELINE</b><small>College Football Career</small></div>
+          <nav className="nav" aria-label="Main">{NAV.map((n) => <button key={n.s} className={screen === n.s ? 'on' : ''} onClick={() => go(n.s)} title={`Alt+${n.key}`}><Icon name={n.s} />{n.label}<span className="k">{n.key}</span></button>)}</nav>
+          <p className="meta">Ruleset {w.rulesetId}<br />Data {w.dataVersion}<br />Seasons after 2026 are alternate history.</p>
         </aside>
         <main className="main">
           <div className="topbar">
-            {sid ? <div className="idbadge"><Logo id={sid} /><div><b>{w.schools[sid].name}</b> <span className="muted">{c.job?.role}</span><div className="muted" style={{ fontSize: 12 }}>{rec!.w}-{rec!.l} · #{rankOf(w, sid)} {w.schools[sid].subdivision} · {w.conferences[w.schools[sid].conference].short}</div></div></div>
-              : <div><b>{c.first} {c.last}</b> <span className="pill warn">Unemployed</span></div>}
-            <div><b>{dateLabel(w.day)}</b><div className="muted" style={{ fontSize: 12 }}>{w.season} season · {w.phase}</div></div>
+            {sid ? <div className="idbadge team"><Logo id={sid} /><div><b>{w.schools[sid].name}</b><div className="sub">{c.job?.role} · {rec!.w}-{rec!.l} · #{rankOf(w, sid)} {w.schools[sid].subdivision} · {w.conferences[w.schools[sid].conference].short}</div></div></div>
+              : <div className="team"><b>{c.first} {c.last}</b> <span className="pill warn">Unemployed</span></div>}
+            <div className="clock">{dateLabel(w.day)}<small>{w.season} season · {w.phase}</small></div>
             <div className="grow" />
             {next && <button className="ghost" onClick={() => go(next.screen as Screen)} title="Next important decision">→ {next.text.slice(0, 60)}{next.text.length > 60 ? '…' : ''}</button>}
             <button onClick={() => tryAdvance('day')} disabled={busy !== null}>+1 day</button>
             <button onClick={() => tryAdvance('decision')} disabled={busy !== null} title="Advance until something needs your attention">Next decision ▸</button>
-            <button className="primary" onClick={() => tryAdvance('game')} disabled={busy !== null}>To game day ▸▸</button>
+            <button className="go" onClick={() => tryAdvance('game')} disabled={busy !== null}>To game day ▸▸</button>
             {busy !== null && <button onClick={() => { stopRef.current = true; }}>Stop</button>}
           </div>
           <Boundary key={screen + (arg ?? '')}><Screen /></Boundary>

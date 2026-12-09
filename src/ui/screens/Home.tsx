@@ -4,7 +4,8 @@ import { userCoach, userSchool } from '../../sim/world';
 import { pendingDecisions } from '../../sim/decisions';
 import { teamRecord, rankOf, userGameToday, confStandings } from '../../sim/season';
 import { dateLabel } from '../../data/ruleset2026';
-import { SchoolLink, Bar } from '../components/common';
+import { SchoolLink, Bar, Logo } from '../components/common';
+import { Stadium } from '../components/art';
 import { available } from '../../sim/finance';
 
 export function Home() {
@@ -21,11 +22,30 @@ export function Home() {
   const myUnit = c.job?.role === 'OC' ? 'offense' : c.job?.role === 'DC' ? 'defense' : null;
   return (
     <div>
-      <h2>Good {['morning', 'afternoon', 'evening'][w.day % 3]}, Coach {c.last}</h2>
+      {(() => {
+        const school = sid ? w.schools[sid] : null;
+        const opp = nextG && sid ? (nextG.homeId === sid ? nextG.awayId : nextG.homeId) : null;
+        const today = !!userGameToday(w);
+        return <div className="hero">
+          <Stadium c1={school?.colors[0] ?? '#1d8a3d'} c2={school?.colors[1] ?? '#ffffff'} name={(school?.name ?? 'Sideline').toUpperCase()} seed={(sid ?? 'x').length * 13 + w.season} />
+          <div className="over">
+            <div className="plate">
+              <h2>Good {['morning', 'afternoon', 'evening'][w.day % 3]}, Coach {c.last}</h2>
+              <div className="muted" style={{ fontWeight: 600 }}>{school ? `${c.job?.role === 'HC' ? 'Head coach' : c.job?.role === 'OC' ? 'Offensive coordinator' : 'Defensive coordinator'}, ${school.name} ${school.nickname}` : 'Between jobs: watch Staff & Career for openings'}</div>
+              <div className="row" style={{ marginTop: 8 }}>{ds.length > 0 ? <><span className="pill warn">{ds.length} to handle</span><span style={{ fontSize: 14 }}>{ds[0].text}</span></> : <span className="pill good">All clear</span>}</div>
+            </div>
+            {nextG && opp && sid ? <div className="matchup">
+              <Logo id={nextG.awayId} size="lg" />
+              <div style={{ display: 'grid', gap: 6, justifyItems: 'center' }}><span className="vs">{nextG.neutral ? 'VS' : 'AT'}</span><span className="when">{nextG.name ?? `Week ${nextG.week}`}<br />{dateLabel(nextG.day)}</span>
+                {today ? <button className="go" onClick={() => go('game')}>Play the game</button> : <span className="when">{nextG.day - w.day} day{nextG.day - w.day === 1 ? '' : 's'} away</span>}</div>
+              <Logo id={nextG.homeId} size="lg" />
+            </div> : <div className="matchup"><span className="when">No game scheduled</span></div>}
+          </div>
+        </div>;
+      })()}
       <div className="grid3">
         <div className="card"><div className="kpi">{rec ? `${rec.w}-${rec.l}` : '—'}<small>Record · #{sid ? rankOf(w, sid) : '—'} {sid && w.schools[sid].subdivision}</small></div></div>
-        <div className="card"><div className="kpi">{Math.round(c.security)}<small>Job security (0–100)</small></div><Bar v={c.security} color={c.security < 35 ? '#dc2626' : c.security < 60 ? '#d97706' : '#16a34a'} /></div>
-        <div className="card"><div className="kpi">{nextG ? (nextG.homeId === sid ? 'vs ' : '@ ') + w.schools[nextG.homeId === sid ? nextG.awayId : nextG.homeId].abbr : '—'}<small>{nextG ? `${dateLabel(nextG.day)} · ${nextG.name ?? `Week ${nextG.week}`}` : 'No game scheduled'}</small></div>{userGameToday(w) && <button className="primary" onClick={() => go('game')}>Go to game</button>}</div>
+        <div className="card"><div className="kpi">{Math.round(c.security)}<small>Job security (0–100)</small></div><Bar v={c.security} color={c.security < 35 ? '#c0261c' : c.security < 60 ? '#d97706' : '#1d8a3d'} /></div>
         {sid && myUnit && <div className="card"><div className="kpi">{money(available(w, sid, myUnit))}<small>Uncommitted {myUnit} allocation</small></div></div>}
         {sid && !myUnit && <div className="card"><div className="kpi">{money(available(w, sid, 'offense') + available(w, sid, 'defense'))}<small>Uncommitted athlete-comp allocation</small></div></div>}
       </div>

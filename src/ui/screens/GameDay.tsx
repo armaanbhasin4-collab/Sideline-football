@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useW, ls } from '../state';
 import { Field } from '../components/Field';
-import { Logo, SchoolLink, PlayerLink, Table } from '../components/common';
+import { Logo, SchoolLink, PlayerLink, Table, isLight } from '../components/common';
 import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan } from '../../sim/actions';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
@@ -142,16 +142,16 @@ function LiveGame() {
   const drive = g.events.filter((e) => e.offense === g.possession).slice(-12);
   return (
     <div>
-      <div className="card" style={{ marginTop: 12 }}>
+      <div style={{ marginTop: 12 }}>
         <div className="scorebug">
-          <div className="team"><Logo id={g.awayId} /><div><b>{away.name}</b><div className="muted">TO {'●'.repeat(g.timeouts.away)}{'○'.repeat(Math.max(0, 3 - g.timeouts.away))}{g.possession === g.awayId ? ' 🏈' : ''}</div></div><span className="grow" /><span className="score">{g.score.away}</span></div>
-          <div style={{ textAlign: 'center' }}><div style={{ fontWeight: 800 }}>{final ? 'FINAL' : `${qLabel(g.quarter)} ${g.quarter <= 4 ? clockStr(g.clock) : ''}`}</div>
+          <div className="team" style={{ background: away.colors[0], color: isLight(away.colors[0]) ? '#121a16' : '#fff' }}><Logo id={g.awayId} /><div><b>{away.name}</b><div className="muted">TO {'●'.repeat(g.timeouts.away)}{'○'.repeat(Math.max(0, 3 - g.timeouts.away))}{g.possession === g.awayId ? <span className="poss">BALL</span> : ''}</div></div><span className="grow" /><span className="score">{g.score.away}</span></div>
+          <div className="mid"><div style={{ font: '800 24px/1 var(--cond)' }}>{final ? 'FINAL' : `${qLabel(g.quarter)} ${g.quarter <= 4 ? clockStr(g.clock) : ''}`}</div>
             <div className="muted" style={{ fontSize: 13 }}>{g.phase === 'scrimmage' ? (g.ot.twoPtShootout ? '2-pt attempt' : `${ord(g.down)} & ${g.ballOn + g.distance >= 100 ? 'Goal' : g.distance} at ${g.ballOn >= 50 ? (g.possession === g.homeId ? away.abbr : home.abbr) + ' ' + (100 - g.ballOn) : (g.possession === g.homeId ? home.abbr : away.abbr) + ' ' + g.ballOn}`) : g.phase === 'pat' ? 'Try after touchdown' : g.phase === 'kickoff' ? 'Kickoff' : ''}</div>
             <div className="muted" style={{ fontSize: 12 }}>{g.weather.temp}°F · wind {g.weather.wind} mph{g.weather.rain ? ' · rain' : ''}</div></div>
-          <div className="team" style={{ flexDirection: 'row-reverse' }}><Logo id={g.homeId} /><div style={{ textAlign: 'right' }}><b>{home.name}</b><div className="muted">{g.possession === g.homeId ? '🏈 ' : ''}TO {'●'.repeat(g.timeouts.home)}{'○'.repeat(Math.max(0, 3 - g.timeouts.home))}</div></div><span className="grow" /><span className="score">{g.score.home}</span></div>
+          <div className="team" style={{ flexDirection: 'row-reverse', background: home.colors[0], color: isLight(home.colors[0]) ? '#121a16' : '#fff' }}><Logo id={g.homeId} /><div style={{ textAlign: 'right' }}><b>{home.name}</b><div className="muted">{g.possession === g.homeId ? <span className="poss">BALL</span> : ''}TO {'●'.repeat(g.timeouts.home)}{'○'.repeat(Math.max(0, 3 - g.timeouts.home))}</div></div><span className="grow" /><span className="score">{g.score.home}</span></div>
         </div>
       </div>
-      <div className="grid2" style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(300px, 1fr)', marginTop: 12 }}>
+      <div className="gamegrid" style={{ marginTop: 12 }}>
         <div>
           <Field ev={animating || !(need.kind === 'offense' || need.kind === 'defense') ? ev : null} losX={los} firstDownX={fd} dir={dir}
             offColor={w.schools[ev && animating ? ev.offense : g.possession].colors[0]} offColor2={w.schools[ev && animating ? ev.offense : g.possession].colors[1]}

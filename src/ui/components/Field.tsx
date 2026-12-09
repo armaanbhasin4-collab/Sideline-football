@@ -174,32 +174,58 @@ export function Field(props: Props) {
   return (
     <div className="field-wrap">
       <svg className="field" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ev ? `Play: ${ev.result}` : 'Field'}>
-        <rect x={0} y={0} width={W} height={H} fill="#3f8f4a" />
-        {Array.from({ length: 10 }, (_, i) => <rect key={i} x={fx(i * 10)} y={0} width={100} height={H} fill={i % 2 ? '#3a8745' : '#43964f'} />)}
-        <rect x={0} y={0} width={100} height={H} fill={props.leftColor} opacity={0.85} />
-        <rect x={W - 100} y={0} width={100} height={H} fill={props.rightColor} opacity={0.85} />
-        <text x={50} y={H / 2} fill="#fff" fontSize={34} fontWeight={800} textAnchor="middle" transform={`rotate(-90 50 ${H / 2})`}>{props.leftAbbr}</text>
-        <text x={W - 50} y={H / 2} fill="#fff" fontSize={34} fontWeight={800} textAnchor="middle" transform={`rotate(90 ${W - 50} ${H / 2})`}>{props.rightAbbr}</text>
-        {yardLines.map((y) => <line key={y} x1={fx(y)} x2={fx(y)} y1={0} y2={H} stroke="#fff" strokeOpacity={y % 10 ? 0.35 : 0.7} strokeWidth={y % 50 === 0 ? 3 : 1.5} />)}
-        {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((y) => <text key={y} x={fx(y)} y={H - 30} fill="#fff" fontSize={22} textAnchor="middle" opacity={0.85}>{y <= 50 ? y : 100 - y}</text>)}
-        <line x1={fx(losX)} x2={fx(losX)} y1={0} y2={H} stroke="#60a5fa" strokeWidth={4} />
-        {firstDownX !== null && firstDownX !== undefined && firstDownX > 0 && firstDownX < 100 && <line x1={fx(firstDownX)} x2={fx(firstDownX)} y1={0} y2={H} stroke="#facc15" strokeWidth={4} />}
+        <defs>
+          <pattern id="ezL" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="24" height="24" fill={props.leftColor} /><rect width="5" height="24" fill="#fff" opacity={0.18} /></pattern>
+          <pattern id="ezR" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="24" height="24" fill={props.rightColor} /><rect width="5" height="24" fill="#fff" opacity={0.18} /></pattern>
+        </defs>
+        <rect x={0} y={0} width={W} height={H} fill="#2f9a4c" />
+        {Array.from({ length: 20 }, (_, i) => <rect key={i} x={fx(i * 5)} y={0} width={50} height={H} fill={i % 2 ? '#2b9046' : '#35a655'} />)}
+        <rect x={0} y={0} width={100} height={H} fill="url(#ezL)" />
+        <rect x={W - 100} y={0} width={100} height={H} fill="url(#ezR)" />
+        <text x={50} y={H / 2} fill="#fff" textAnchor="middle" dominantBaseline="central" transform={`rotate(-90 50 ${H / 2})`} style={{ font: '400 46px Graduate, Georgia, serif', letterSpacing: '6px' }} stroke="rgba(0,0,0,.25)" strokeWidth={2} paintOrder="stroke">{props.leftAbbr}</text>
+        <text x={W - 50} y={H / 2} fill="#fff" textAnchor="middle" dominantBaseline="central" transform={`rotate(90 ${W - 50} ${H / 2})`} style={{ font: '400 46px Graduate, Georgia, serif', letterSpacing: '6px' }} stroke="rgba(0,0,0,.25)" strokeWidth={2} paintOrder="stroke">{props.rightAbbr}</text>
+        {/* midfield logo circle */}
+        <circle cx={fx(50)} cy={H / 2} r={62} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={4} />
+        {yardLines.map((y) => <line key={y} x1={fx(y)} x2={fx(y)} y1={0} y2={H} stroke="#fff" strokeOpacity={y === 0 || y === 100 ? 1 : 0.85} strokeWidth={y === 0 || y === 100 ? 5 : y % 50 === 0 ? 3 : 2} />)}
+        {/* hash marks every yard: sidelines and college hashes */}
+        {Array.from({ length: 99 }, (_, i) => i + 1).filter((y) => y % 5).map((y) => <g key={'h' + y} stroke="#fff" strokeWidth={2} opacity={0.75}>
+          <line x1={fx(y)} x2={fx(y)} y1={4} y2={16} /><line x1={fx(y)} x2={fx(y)} y1={H - 16} y2={H - 4} />
+          <line x1={fx(y)} x2={fx(y)} y1={fy(20) - 6} y2={fy(20) + 6} /><line x1={fx(y)} x2={fx(y)} y1={fy(33.3) - 6} y2={fy(33.3) + 6} /></g>)}
+        {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((y) => <g key={y} fill="#fff" opacity={0.92} style={{ font: '700 34px "Saira Condensed", "Arial Narrow", sans-serif' }}>
+          <text x={fx(y)} y={H - 52} textAnchor="middle">{y <= 50 ? y : 100 - y}</text>
+          <text x={fx(y)} y={58} textAnchor="middle">{y <= 50 ? y : 100 - y}</text>
+          {y !== 50 && <path d={y < 50 ? `M${fx(y) - 30} ${H - 64} l-9 5 9 5z` : `M${fx(y) + 30} ${H - 64} l9 5 -9 5z`} />}</g>)}
+        {/* sideline border and pylons */}
+        <rect x={1.5} y={1.5} width={W - 3} height={H - 3} fill="none" stroke="#fff" strokeWidth={3} />
+        {[[100, 0], [100, H], [W - 100, 0], [W - 100, H], [0, 0], [0, H], [W, 0], [W, H]].map(([x, y], i) => <rect key={'py' + i} x={x - 6} y={y === 0 ? 0 : y - 12} width={12} height={12} fill="#ff6a14" />)}
+        <line x1={fx(losX)} x2={fx(losX)} y1={0} y2={H} stroke="#4da3ff" strokeWidth={5} />
+        {firstDownX !== null && firstDownX !== undefined && firstDownX > 0 && firstDownX < 100 && <line x1={fx(firstDownX)} x2={fx(firstDownX)} y1={0} y2={H} stroke="#ffd23f" strokeWidth={5} />}
         {pre && pre.off && <PreviewRoutes al={pre.al.o} dir={dir} concept={pre.off.concept} color={props.offColor} />}
         {pre && pre.def && <PreviewCoverage al={pre.al.d} dir={dir} los={losX} def={pre.def} />}
-        {pre && pre.al.o.map((p, i) => <circle key={'po' + i} cx={fx(p.x)} cy={fy(p.y)} r={9} fill={props.offColor} stroke={props.offColor2} strokeWidth={2.5} opacity={pre.off ? 1 : 0.55} />)}
-        {pre && pre.al.d.map((p, i) => <circle key={'pd' + i} cx={fx(p.x)} cy={fy(p.y)} r={9} fill={props.defColor} stroke={props.defColor2} strokeWidth={2.5} opacity={pre.def ? 1 : 0.55} />)}
-        {built && !pre && built.dots.map((d) => { const [x, y] = along(d.path, t); return <g key={d.id}><circle cx={fx(x)} cy={fy(y)} r={9} fill={d.team === 'o' ? props.offColor : props.defColor} stroke={d.team === 'o' ? props.offColor2 : props.defColor2} strokeWidth={2.5} /></g>; })}
-        {built && !pre && (() => { const [x, y] = along(built.ball, t); return <ellipse cx={fx(x)} cy={fy(y)} rx={7} ry={4.5} fill="#7c3f12" stroke="#fff" strokeWidth={1.5} />; })()}
+        {pre && pre.al.o.map((p, i) => <Token key={'po' + i} x={fx(p.x)} y={fy(p.y)} c1={props.offColor} c2={props.offColor2} o={pre.off ? 1 : 0.6} />)}
+        {pre && pre.al.d.map((p, i) => <Token key={'pd' + i} x={fx(p.x)} y={fy(p.y)} c1={props.defColor} c2={props.defColor2} o={pre.def ? 1 : 0.6} />)}
+        {built && !pre && built.dots.map((d) => { const [x, y] = along(d.path, t); return <Token key={d.id} x={fx(x)} y={fy(y)} c1={d.team === 'o' ? props.offColor : props.defColor} c2={d.team === 'o' ? props.offColor2 : props.defColor2} />; })}
+        {built && !pre && (() => { const [x, y] = along(built.ball, t); return <g transform={`translate(${fx(x)} ${fy(y)})`}><ellipse cx={1.5} cy={3} rx={9} ry={5} fill="rgba(0,0,0,.25)" /><ellipse rx={9} ry={5.6} fill="#8a4513" stroke="#4a2208" strokeWidth={1.2} /><path d="M-3.5 0h7M-2 -1.6v3.2M0 -1.6v3.2M2 -1.6v3.2" stroke="#fff" strokeWidth={1.1} /></g>; })()}
         {ev && t >= 1 && <line x1={fx(ev.anim.endX)} x2={fx(ev.anim.endX)} y1={10} y2={H - 10} stroke="#fff" strokeDasharray="6 6" strokeWidth={2} opacity={0.8} />}
       </svg>
       <div className="row" style={{ marginTop: 6 }}>
-        <div className="legend"><span><b style={{ color: '#60a5fa' }}>━</b> line of scrimmage</span><span><b style={{ color: '#ca8a04' }}>━</b> first-down line</span><span>◯ dashed = final spot</span></div>
+        <div className="legend"><span><b style={{ color: '#4da3ff' }}>━</b> line of scrimmage</span><span><b style={{ color: '#ffd23f' }}>━</b> first-down line</span><span><b>┅</b> where the play ended</span></div>
         <span className="grow" />
         <button className="small" onClick={() => setPaused((p) => !p)} disabled={!built || t >= 1}>{paused ? 'Resume' : 'Pause'}</button>
         <button className="small" onClick={skip} disabled={!built || t >= 1}>Skip animation</button>
       </div>
     </div>
   );
+}
+
+/** A player seen from above: drop shadow, jersey disc in the team colour, helmet-stripe in the second colour. */
+function Token({ x, y, c1, c2, o = 1 }: { x: number; y: number; c1: string; c2: string; o?: number }) {
+  return <g transform={`translate(${x} ${y})`} opacity={o}>
+    <circle cx={1.5} cy={2.5} r={11} fill="rgba(0,0,0,.28)" />
+    <circle r={11} fill={c2} />
+    <circle r={8.5} fill={c1} />
+    <rect x={-1.6} y={-8.5} width={3.2} height={17} fill={c2} opacity={0.9} />
+  </g>;
 }
 
 function PreviewRoutes({ al, dir, concept, color }: { al: { role: string; x: number; y: number }[]; dir: 1 | -1; concept: string; color: string }) {

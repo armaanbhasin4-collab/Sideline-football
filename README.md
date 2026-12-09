@@ -40,6 +40,10 @@ SIDELINE is a static site with no server and no environment variables. Saves sta
 
 Every push to the default branch redeploys, and pull requests get preview URLs.
 
+## Look and feel
+
+Stadium-and-turf styling: an illustrated stadium hero painted in your school's colors, shield badges for every program, a broadcast-style scorebug, a striped turf field with end-zone art, hash marks and pylons, and a sidebar with icons. Fonts (Graduate, Saira Condensed, Barlow) load from Google Fonts; without a connection the game falls back to system fonts.
+
 ## Quick guide
 
 1. **Start a career**

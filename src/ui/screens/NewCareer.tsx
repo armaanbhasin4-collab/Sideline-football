@@ -4,7 +4,8 @@ import { startSeason } from '../../sim/season';
 import type { WorldState } from '../../sim/types';
 import { OFF_SCHEMES, DEF_SCHEMES } from '../../sim/engine/playbook';
 import { listSaves, loadWorld, importWorld, type SaveMeta } from '../../store/db';
-import { isLight } from '../components/common';
+import { Shield } from '../components/common';
+import { Stadium } from '../components/art';
 
 export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: string) => void; onLoad: (w: WorldState, id: string) => void }) {
   const [first, setFirst] = useState('Alex'), [last, setLast] = useState('Morgan'), [age, setAge] = useState(36), [home, setHome] = useState('NY');
@@ -32,8 +33,13 @@ export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: st
   const sel = DATA.schools.find((s) => s.id === school)!;
   return (
     <div className="newcareer">
-      <h1 style={{ letterSpacing: '0.06em', marginBottom: 0 }}>SIDELINE</h1>
-      <p className="muted" style={{ marginTop: 4 }}>College Football Career · {DATA.manifest.totals.FBS} FBS + {DATA.manifest.totals.FCS} FCS programs · {DATA.manifest.season} season ruleset · players and staff are generated</p>
+      <div className="hero titlehero">
+        <Stadium c1={sel.colors[0]} c2={sel.colors[1]} name={sel.name.toUpperCase()} seed={sel.name.length * 7} />
+        <div className="over">
+          <div><h1 className="wordmark">SIDELINE</h1><div className="wordmark-sub">College Football Career</div></div>
+        </div>
+      </div>
+      <p className="muted" style={{ marginTop: 0, fontWeight: 600 }}>Every Division I program: {DATA.manifest.totals.FBS} FBS and {DATA.manifest.totals.FCS} FCS, on the {DATA.manifest.season} rules. Players and staff are generated.</p>
       {saves.length > 0 && <div className="card" style={{ marginBottom: 16 }}><h3>Continue a career</h3>
         {saves.slice(0, 6).map((s) => <div key={s.id} className="row" style={{ padding: '4px 0' }}><b>{s.name}</b><span className="muted">{s.school} · {s.role} · {s.season} · {new Date(s.updated).toLocaleString()} · {s.kind}</span><span className="grow" /><button className="small" onClick={() => loadWorld(s.id).then((w) => onLoad(w, s.id.split(':')[0])).catch((e) => setErr(String(e)))}>Load</button></div>)}
 
@@ -60,17 +66,18 @@ export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: st
             <select value={sub} onChange={(e) => setSub(e.target.value as any)}><option value="all">All</option><option value="FBS">FBS</option><option value="FCS">FCS</option></select></div>
           <div className="schoolpick" style={{ marginTop: 8 }} role="listbox" aria-label="Schools">
             {list.map((s) => <div key={s.id} role="option" aria-selected={s.id === school} tabIndex={0} className={s.id === school ? 'on' : ''} onClick={() => setSchool(s.id)} onKeyDown={(e) => e.key === 'Enter' && setSchool(s.id)}>
-              <span className="logo sm" style={{ background: s.colors[0], borderColor: s.colors[1], color: isLight(s.colors[0]) ? '#111' : '#fff' }}>{s.abbr.slice(0, 4)}</span>
+              <Shield c1={s.colors[0]} c2={s.colors[1]} abbr={s.abbr} cls="sm" />
               <span>{s.name}</span><span className="muted" style={{ fontSize: 12 }}>{s.subdivision} · {DATA.conferences.find((c) => c.id === s.conference)?.short} · {s.state}</span></div>)}
           </div>
-          <div className="row" style={{ marginTop: 10 }}>Role: {(['DC', 'OC', 'HC'] as const).map((r) => <button key={r} className={role === r ? 'primary' : ''} onClick={() => setRole(r)}>{r === 'DC' ? 'Defensive coordinator' : r === 'OC' ? 'Offensive coordinator' : 'Head coach'}</button>)}</div>
-          <p className="muted" style={{ fontSize: 12 }}>{sel.fullName} — {sel.city}, {sel.state}. {sel.aid === 'need-based' ? 'Ivy League: no athletic scholarships; admissions and need-based aid are decided by the school.' : sel.aid === 'non-scholarship' ? 'Non-scholarship program.' : ''}</p>
+          <div className="picked"><Shield c1={sel.colors[0]} c2={sel.colors[1]} abbr={sel.abbr} cls="lg" /><div><b>{sel.name} {sel.nickname}</b><div className="muted" style={{ fontSize: 14 }}>{sel.subdivision} · {DATA.conferences.find((c) => c.id === sel.conference)?.name} · {sel.city}, {sel.state}</div>
+            {sel.aid !== 'scholarship' && <div className="muted" style={{ fontSize: 13 }}>{sel.aid === 'need-based' ? 'Ivy League: no athletic scholarships; admissions and need-based aid are decided by the school.' : 'Non-scholarship program.'}</div>}</div></div>
+          <div className="rolepick" style={{ marginTop: 10 }}>{(['DC', 'OC', 'HC'] as const).map((r) => <button key={r} className={role === r ? 'on' : ''} onClick={() => setRole(r)}>{r === 'DC' ? 'Defensive coordinator' : r === 'OC' ? 'Offensive coordinator' : 'Head coach'}</button>)}</div>
         </div> : <div className="card">
           <h3>Plausible starting opportunities</h3>
-          {earned.map((o, i) => { const s = DATA.schools.find((x) => x.id === o.schoolId)!; return <div key={i} className={`row card`} style={{ marginBottom: 8, borderColor: earnedPick === i ? '#2563eb' : undefined, cursor: 'pointer' }} onClick={() => setEarnedPick(i)}><b>{o.role} — {s.name}</b><span className="muted">{s.subdivision}, {DATA.conferences.find((c) => c.id === s.conference)?.short}</span><div className="muted" style={{ fontSize: 12, width: '100%' }}>{o.why}</div></div>; })}
+          {earned.map((o, i) => { const s = DATA.schools.find((x) => x.id === o.schoolId)!; return <div key={i} className={`row card`} style={{ marginBottom: 8, borderColor: earnedPick === i ? 'var(--pylon)' : undefined, background: earnedPick === i ? '#fff4d6' : undefined, cursor: 'pointer' }} onClick={() => setEarnedPick(i)}><b>{o.role} — {s.name}</b><span className="muted">{s.subdivision}, {DATA.conferences.find((c) => c.id === s.conference)?.short}</span><div className="muted" style={{ fontSize: 12, width: '100%' }}>{o.why}</div></div>; })}
         </div>}
       </div>
-      <div className="row" style={{ marginTop: 16 }}><button className="primary" onClick={start} disabled={building}>{building ? 'Building the national world…' : 'Start career'}</button><span className="muted" style={{ fontSize: 12 }}>Seed {seed} · Saves are stored in this browser (IndexedDB); export from Saves & Settings to back up.</span></div>
+      <div className="row" style={{ marginTop: 16 }}><button className="go" style={{ fontSize: 20, padding: '10px 26px' }} onClick={start} disabled={building}>{building ? 'Building the national world…' : 'Start career'}</button><span className="muted" style={{ fontSize: 12 }}>Seed {seed} · Saves are stored in this browser (IndexedDB); export from Saves & Settings to back up.</span></div>
     </div>
   );
 }

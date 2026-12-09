@@ -6,12 +6,20 @@ import { allRecords, rankOf, teamRecord } from '../../sim/season';
 import { dateLabel } from '../../data/ruleset2026';
 import { nilEstimate } from '../../sim/finance';
 
-export function Logo({ id, sm }: { id: string; sm?: boolean }) {
+export function Logo({ id, sm, size }: { id: string; sm?: boolean; size?: 'lg' | 'xl' }) {
   const { w } = useW();
   const s = w.schools[id];
   if (!s) return null;
-  const light = isLight(s.colors[0]);
-  return <span className={`logo${sm ? ' sm' : ''}`} style={{ background: s.colors[0], borderColor: s.colors[1], color: light ? '#111' : '#fff' }} aria-hidden>{s.abbr.slice(0, 4)}</span>;
+  return <Shield c1={s.colors[0]} c2={s.colors[1]} abbr={s.abbr} cls={sm ? 'sm' : size ?? ''} />;
+}
+/** Team shield: secondary-colour rim, primary field, varsity lettering. */
+export function Shield({ c1, c2, abbr, cls = '' }: { c1: string; c2: string; abbr: string; cls?: string }) {
+  const rim = c2.toLowerCase() === c1.toLowerCase() ? (isLight(c1) ? '#121a16' : '#ffffff') : c2;
+  const inset = cls === 'sm' ? 1.5 : cls === 'xl' ? 5 : cls === 'lg' ? 4 : 2.5;
+  return <span className={`logo ${cls}`} style={{ background: rim, color: isLight(c1) ? '#121a16' : '#fff' }} aria-hidden>
+    <i style={{ position: 'absolute', inset, background: c1, clipPath: 'polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%)' }} />
+    <span style={{ position: 'relative' }}>{abbr.slice(0, 4)}</span>
+  </span>;
 }
 export function isLight(hex: string) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return r * 0.299 + g * 0.587 + b * 0.114 > 170; }
 
