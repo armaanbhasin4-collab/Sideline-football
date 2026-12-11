@@ -56,6 +56,7 @@ export function startSeason(w: WorldState) {
 
 export function userAuth(w: WorldState) {
   const c = userCoach(w);
+  if (w.user.autoRecruit) return { offense: false, defense: false }; // delegated: the staff build the board for every position
   return { offense: !!c.job?.authority.offenseRecruit, defense: !!c.job?.authority.defenseRecruit };
 }
 

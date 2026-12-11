@@ -120,11 +120,11 @@ function inRange(w: WorldState, schoolId: string, p: Prospect): boolean {
   return level + 18 >= need;
 }
 
-export function rebuildBoards(w: WorldState, rng: Rng, userSchool: string | null, userAuthority: { offense: boolean; defense: boolean }) {
+export function rebuildBoards(w: WorldState, rng: Rng, userSchool: string | null, userAuthority: { offense: boolean; defense: boolean }, only?: string) {
   const open = Object.values(w.prospects).filter((p) => p.status === 'open' || p.status === 'committed');
   const byPos = new Map<Pos, Prospect[]>();
   for (const p of open) { if (!byPos.has(p.pos)) byPos.set(p.pos, []); byPos.get(p.pos)!.push(p); }
-  for (const pr of Object.values(w.programs)) {
+  for (const pr of only ? [w.programs[only]] : Object.values(w.programs)) {
     const needs = positionNeeds(w, pr.id);
     pr.needs = needs;
     const keep = pr.board.filter((id) => { const p = w.prospects[id]; return p && (p.status === 'open' || (p.status === 'committed' && p.committedTo !== pr.id && rng.chance(0.3)) || p.committedTo === pr.id); });
@@ -177,7 +177,7 @@ export function recruitingWeek(w: WorldState, rng: Rng, userSchool: string | nul
       // offers
       if (!p.offers.includes(pr.id) && p.interest[pr.id] > 22 && commits < limit) {
         const offered = pr.board.filter((id) => w.prospects[id]?.offers.includes(pr.id) && w.prospects[id].status !== 'signed').length;
-        if (offered < limit * 2.2 && (pr.id !== userSchool || !userControls(w, p.pos))) makeOffer(w, p, pr.id);
+        if (offered < limit * 2.2 && (pr.id !== userSchool || !userControls(w, p.pos) || w.user.autoRecruit)) makeOffer(w, p, pr.id);
       }
     }
     void s;

@@ -49,6 +49,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 - **Watch the sim:** on game day, pick Coach the game, 📺 Watch the sim or Sim to final. Watching plays every snap on the animated field with your staff making the calls, at 1×, 2× or 4×. Press Take control at any point to grab the headset.
 - **Watch other games:** Game Day, Home and National World → scores list the day's games with a Watch button. The spectator view shows the field, the scorebug, scoring plays and team stats; leaving early simulates the rest, so the result always counts. Add a later game to your watch list and advancing stops on that day.
 - **NIL screen:** every player has a market value (talent, position, production, recruiting stars, awards, the school's market). That is set against what they earn: your revenue-share deal plus outside brand deals from the collective. Underpaid players lose morale and become portal risks. You can offer revenue-share deals from your allocation (1–4 seasons). As head coach you can host a collective fundraiser once a month to grow brand money.
+- **Delegated recruiting:** flip "Let your assistants handle recruiting" on the Recruiting screen. Your staff then build the board, spend the weekly calls and make scholarship offers at your positions, using the same rules as every AI program, and better staff recruiters land better classes. You can still visit, promise or offer anyone yourself, and turn it off at any time.
 - **Player development:** players grow through practice, playing time, staff teaching and facilities during the season, and most over the summer. The roster shows each player's change since August, a scouted potential grade and a development trait (Elite, Star, Impact, Normal). Roster → Development lists this season's risers with trend lines, and an offseason progression report arrives in your inbox each summer.
 
 ## Coaching ladder, realignment and legacy careers
@@ -134,7 +135,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **55 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking).
+- `npm test`: **56 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) and `tests/autorecruit.test.ts` (the staff land commits with no input from you).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.

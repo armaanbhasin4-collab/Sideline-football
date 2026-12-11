@@ -8,7 +8,7 @@ import { OFF_SCHEMES, DEF_SCHEMES, CONCEPTS, FORMATIONS } from './engine/playboo
 import { currentNeed, step, other, simulateToEnd, type MgmtInput } from './engine/game';
 import { aiFourth } from './engine/ai';
 import { applyGameResult, createLive, resolveGameDay, rulesetFor, userGameToday, withRng } from './season';
-import { makeOffer, scoutEst, userControls, commitsTo, classLimit } from './recruiting';
+import { makeOffer, scoutEst, userControls, commitsTo, classLimit, rebuildBoards } from './recruiting';
 import { canCommit, commit, requestSupport } from './finance';
 import { retentionTalk } from './portal';
 import { respondToOffer, expressInterest } from './career';
@@ -418,3 +418,13 @@ export function prepareSnap(w: WorldState): { look: string[]; recommendation: st
   return { look, recommendation: `${rec.preset} — ${rec.why}` };
 }
 export { ctxOf };
+
+/** Hand recruiting at your positions to your assistants (or take it back). They use the same weekly
+ *  points, scouting and offer rules as every AI program; your own board and actions still work. */
+export function setAutoRecruit(w: WorldState, on: boolean): Result {
+  const sid = userSchool(w);
+  if (!sid) return no('You are not employed.');
+  w.user.autoRecruit = on;
+  if (on) withRng(w, (rng) => rebuildBoards(w, rng, sid, { offense: false, defense: false }, sid));
+  return ok(on ? 'Your assistants now run recruiting: they build the board, make calls and offer scholarships each week.' : 'You are running recruiting again. The staff keep the targets they already have.');
+}

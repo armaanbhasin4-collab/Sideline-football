@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
-import { boardAdd, boardRemove, scout, contact, offer, scheduleVisit, promise, compOffer } from '../../sim/actions';
+import { setAutoRecruit, boardAdd, boardRemove, scout, contact, offer, scheduleVisit, promise, compOffer } from '../../sim/actions';
 import { scoutEst, classLimit, positionNeeds, classSummary, classRankings, userControls } from '../../sim/recruiting';
 import { rulesetFor } from '../../sim/season';
 import { available } from '../../sim/finance';
@@ -42,12 +42,18 @@ export function Recruiting() {
     <td className="num">{e.est}<span className="muted" style={{ fontSize: 11 }}> ±{Math.round((100 - e.acc) / 8)}</span></td><td>{(() => { const g = potGrade(p, e.acc); return <span className={`grade ${gradeClass(g)}`} title="Scouted potential; sharper as you scout">{g}</span>; })()}</td>
     <td className="num">{Math.round(p.interest[sid] ?? 0)}</td><td>{topSchools(p).map(([s]) => w.schools[s]?.abbr).join(', ')}</td><td>{status(p)}</td></tr>; };
   const filtered = tab === 'search' ? pool.filter((p) => (pos === 'all' || p.pos === pos) && (!st || p.state === st) && p.stars >= minStars && (`${p.first} ${p.last} ${p.hometown}`).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.stars - a.stars || scoutEst(w, b, sid).est - scoutEst(w, a, sid).est).slice(0, 150) : [];
-  const board = w.user.board.map((id) => w.prospects[id]).filter(Boolean);
+  const auto = !!w.user.autoRecruit;
+  const board = [...new Set([...w.user.board, ...(auto ? w.programs[sid].board : [])])].map((id) => w.prospects[id]).filter((x) => x && (!auto || userControls(w, x.pos)));
   const mine = pool.filter((p) => p.committedTo === sid || p.signedWith === sid);
   const p = sel ? w.prospects[sel] : null;
   return (
     <div>
       <h2>Recruiting — class of {classYear}</h2>
+      <div className={`card autorec ${auto ? 'on' : ''}`}>
+        <label className="switch"><input type="checkbox" checked={auto} onChange={(e) => act(setAutoRecruit(w, e.target.checked))} aria-label="Assistants handle recruiting" /><i /></label>
+        <div><b>{auto ? 'Your assistants are running recruiting' : 'Let your assistants handle recruiting'}</b>
+          <span className="muted">{auto ? 'Each week they target needs, scout, call and offer at your positions, the same way every AI staff does. Their targets show on the staff board; you can still visit, promise or offer anyone yourself.' : 'Turn this on and your staff build the board, use the weekly calls and make scholarship offers for you. Better recruiters on staff get better results.'}</span></div>
+      </div>
       <div className="grid3">
         <div className="card"><div className="kpi">{sum.count}/{lim}<small>Commits / class space</small></div></div>
         <div className="card"><div className="kpi">{w.user.recruitHours - w.user.weeklyHoursUsed}<small>Hours left this week (of {w.user.recruitHours})</small></div></div>
@@ -56,7 +62,7 @@ export function Recruiting() {
       </div>
       <p className="muted" style={{ fontSize: 13 }}>You recruit {c.job?.authority.offenseRecruit && c.job?.authority.defenseRecruit ? 'all positions' : c.job?.authority.offenseRecruit ? 'offensive positions' : 'defensive positions'}. Other schools recruit the same players every week.</p>
       <span className="eyebrow">Current needs</span><div className="needs">{POSS.filter((x) => (needs[x] ?? 0) > 0 && userControls(w, x)).map((x) => <span key={x} className="need">{x}<b>{needs[x]}</b></span>)}{!POSS.some((x) => (needs[x] ?? 0) > 0 && userControls(w, x)) && <span className="muted">No needs at your positions.</span>}</div>
-      <div className="tabs">{(['board', 'search', 'class', 'national'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'board' ? `My board (${board.length})` : t === 'search' ? 'Find prospects' : t === 'class' ? `My class (${mine.length})` : 'National class rankings'}</button>)}</div>
+      <div className="tabs">{(['board', 'search', 'class', 'national'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'board' ? `${auto ? 'Staff board' : 'My board'} (${board.length})` : t === 'search' ? 'Find prospects' : t === 'class' ? `My class (${mine.length})` : 'National class rankings'}</button>)}</div>
       {tab === 'search' && <div className="row" style={{ marginBottom: 8 }}><input placeholder="Name or town" value={q} onChange={(e) => setQ(e.target.value)} /><select value={pos} onChange={(e) => setPos(e.target.value as any)}><option value="all">All positions</option>{POSS.map((x) => <option key={x}>{x}</option>)}</select>
         <input placeholder="State (e.g. TX)" value={st} maxLength={2} onChange={(e) => setSt(e.target.value.toUpperCase())} style={{ width: 110 }} /><select value={minStars} onChange={(e) => setMin(+e.target.value)}>{[0, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n ? `${n}★+` : 'Any stars'}</option>)}</select><span className="muted" style={{ fontSize: 12 }}>{filtered.length} shown</span></div>}
       <div className="grid2" style={{ gridTemplateColumns: p ? '1.4fr 1fr' : '1fr' }}>
