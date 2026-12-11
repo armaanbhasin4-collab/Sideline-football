@@ -15,6 +15,7 @@ interface Props {
   offColor: string; offColor2: string; defColor: string; defColor2: string;
   preview?: { off?: OffCall; def?: DefCall } | null; speed: number; reduced: boolean; playKey: number; onDone?: () => void;
   rightAbbr: string; leftAbbr: string; rightColor: string; leftColor: string;
+  names?: { passer?: string; rusher?: string; target?: string; returner?: string; kicker?: string }; // shown on the ball carrier
 }
 
 function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
@@ -206,6 +207,16 @@ export function Field(props: Props) {
         {pre && pre.al.d.map((p, i) => <Token key={'pd' + i} x={fx(p.x)} y={fy(p.y)} c1={props.defColor} c2={props.defColor2} o={pre.def ? 1 : 0.6} />)}
         {built && !pre && built.dots.map((d) => { const [x, y] = along(d.path, t); return <Token key={d.id} x={fx(x)} y={fy(y)} c1={d.team === 'o' ? props.offColor : props.defColor} c2={d.team === 'o' ? props.offColor2 : props.defColor2} />; })}
         {built && !pre && (() => { const [x, y] = along(built.ball, t); return <g transform={`translate(${fx(x)} ${fy(y)})`}><ellipse cx={1.5} cy={3} rx={9} ry={5} fill="rgba(0,0,0,.25)" /><ellipse rx={9} ry={5.6} fill="#8a4513" stroke="#4a2208" strokeWidth={1.2} /><path d="M-3.5 0h7M-2 -1.6v3.2M0 -1.6v3.2M2 -1.6v3.2" stroke="#fff" strokeWidth={1.1} /></g>; })()}
+        {built && !pre && props.names && (() => {
+          const n = props.names, a = ev!.anim.type;
+          const who = a === 'pass' || a === 'int' ? (t < 0.42 ? n.passer : n.target) : a === 'kickoff' || a === 'punt' ? (t < 0.45 ? n.kicker : n.returner) : a === 'kick' ? n.kicker : (n.rusher ?? n.passer);
+          if (!who) return null;
+          const [x, y] = along(built.ball, t);
+          const wpx = who.length * 12 + 22, top = y < 8;
+          return <g transform={`translate(${fx(x)} ${fy(y) + (top ? 34 : -34)})`} style={{ pointerEvents: 'none' }}>
+            <rect x={-wpx / 2} y={-16} width={wpx} height={30} rx={15} fill="#fff" stroke={props.offColor} strokeWidth={3} />
+            <text textAnchor="middle" dominantBaseline="central" y={-1} fill="#121a16" style={{ font: '800 21px "Saira Condensed", "Arial Narrow", sans-serif' }}>{who}</text></g>;
+        })()}
         {ev && t >= 1 && <line x1={fx(ev.anim.endX)} x2={fx(ev.anim.endX)} y1={10} y2={H - 10} stroke="#fff" strokeDasharray="6 6" strokeWidth={2} opacity={0.8} />}
       </svg>
       <div className="row" style={{ marginTop: 6 }}>

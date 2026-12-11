@@ -22,6 +22,8 @@ import { resolvePromises } from './actions';
 import { realignOffseason } from './realign';
 import { quickGame } from './quick';
 import { nilWeekly } from './nil';
+import { storiesWeekly, storiesAfterGame, storiesInjury } from './stories';
+import { seedBoard } from './actions';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset { return rulesetForSeason(RULESETS[w.rulesetId], w.season); }
@@ -223,6 +225,7 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
     }
   });
   const res = updateElo(w, g, live.score.home, live.score.away);
+  if (isUser && !w.fastSim) { storiesAfterGame(w, g.id, live.stats); storiesInjury(w); }
   if (isUser) {
     const won = (g.homeId === sid && res === 1) || (g.awayId === sid && res === 0);
     const opp = g.homeId === sid ? g.awayId : g.homeId;
@@ -254,7 +257,7 @@ function weeklySunday(w: WorldState) {
     p.fatigue = Math.max(0, p.fatigue - 25);
   }
   updateRankings(w);
-  if (!w.fastSim) nilWeekly(w);
+  if (!w.fastSim) { nilWeekly(w); withRng(w, (rng) => storiesWeekly(w, rng)); coordinatorTargets(w); }
   const wk = Math.floor((w.day - rulesetFor(w).calendar.week1Day) / 7) + 1;
   if (wk === 5) resolvePromises(w);
   // depth charts: AI units keep depth current (user's units are user-owned unless delegated)
@@ -877,3 +880,12 @@ function pruneOld(w: WorldState) {
 }
 
 export { CONCEPTS };
+
+/** A coordinator's board is never empty: the head coach hands over a target list at your positions. */
+function coordinatorTargets(w: WorldState) {
+  const c = userCoach(w);
+  if (!c.job || c.job.role === 'HC' || w.user.autoRecruit || w.user.board.length > 0) return;
+  if (w.day > rulesetFor(w).recruiting.nationalSigningDay) return;
+  const r = seedBoard(w);
+  if (r.ok) sendInbox(w, 'Head coach', 'Your recruiting targets', `${r.msg} They're on your board. Call them, plan their official visits and get into their homes; I'll handle the rest of the class.`, 'recruiting');
+}

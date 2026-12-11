@@ -4,6 +4,8 @@ import { Field } from '../components/Field';
 import { Logo, SchoolLink, PlayerLink, Table, isLight } from '../components/common';
 import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl } from '../../sim/actions';
 import { TodaysGames } from '../components/Watch';
+import { GameStatsTabs, Described, pname } from '../components/GameStats';
+import { StoryChips } from '../components/Stories';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
 import { dirFor, absX } from '../../sim/engine/game';
@@ -93,7 +95,7 @@ export function STPlanCard() {
 }
 
 function LiveGame() {
-  const { w, bump, toast, prefs, save } = useW();
+  const { w, bump, toast, prefs, save, openPlayer } = useW();
   const g = w.live!;
   const r = rulesetFor(w);
   const [lastEv, setLastEv] = useState<PlayEvent | null>(null);
@@ -121,17 +123,22 @@ function LiveGame() {
     if (!res.ok) { toast(res.msg, false); return; }
     play(res.event);
   };
+  const [oppMode, setOppModeS] = useState<'watch' | 'skip'>(() => (ls.get('sideline-oppmode') as 'watch' | 'skip') ?? 'watch');
+  const setOppMode = (m: 'watch' | 'skip') => { setOppModeS(m); ls.set('sideline-oppmode', m); };
+  const [recap, setRecap] = useState<PlayEvent[] | null>(null);
   const auto = (until: Parameters<typeof simLive>[1]) => {
     const before = g.events.length;
     simLive(w, until);
     play(g.events[g.events.length - 1] ?? null);
-    if (until !== 'snap' && g.events.length - before > 1) setAnimating(false);
+    if (until !== 'snap' && g.events.length - before > 1) { setAnimating(false); setRecap(g.events.slice(before)); }
   };
   // automatically run the opposite unit when it is not ours (coordinator spectating option)
   useEffect(() => {
     if (animating || g.phase === 'final') return;
-    if (need.kind === 'auto' && (autoOpp || g.watchMode)) { const id = setTimeout(() => auto(g.watchMode ? 'snap' : 'my-unit'), prefs.reducedMotion ? 10 : g.watchMode ? 500 / prefs.animSpeed : 350); return () => clearTimeout(id); }
-  }, [need.kind, animating, autoOpp, g.events.length, g.watchMode]);
+    // the other unit's snaps play out on the field one by one (or all at once, with a recap, in skip mode)
+    if (need.kind === 'auto' && (autoOpp || g.watchMode)) { const snapByStep = g.watchMode || oppMode === 'watch'; const id = setTimeout(() => auto(snapByStep ? 'snap' : 'my-unit'), prefs.reducedMotion ? 10 : snapByStep ? 450 / prefs.animSpeed : 350); return () => clearTimeout(id); }
+  }, [need.kind, animating, autoOpp, g.events.length, g.watchMode, oppMode]);
+  useEffect(() => { if (need.kind === 'offense' || need.kind === 'defense') return; setRecap(null); }, [g.possession]);
 
   const scheme = OFF_SCHEMES[userCtx.offScheme];
   const defScheme = DEF_SCHEMES[userCtx.defScheme];
@@ -161,15 +168,19 @@ function LiveGame() {
             defColor={w.schools[ev && animating ? ev.defense : (g.possession === g.homeId ? g.awayId : g.homeId)].colors[0]} defColor2={w.schools[ev && animating ? ev.defense : (g.possession === g.homeId ? g.awayId : g.homeId)].colors[1]}
             preview={!animating && (need.kind === 'offense' || need.kind === 'defense') ? { off: offSel ?? undefined, def: defSel ?? undefined } : null}
             speed={prefs.animSpeed} reduced={prefs.reducedMotion} playKey={playKey} onDone={() => setAnimating(false)}
+            names={ev ? { passer: pname(w, ev.passer), rusher: pname(w, ev.rusher), target: pname(w, ev.target), returner: pname(w, ev.returner), kicker: pname(w, ev.kicker) } : undefined}
             {...(() => { const evQ = ev && animating ? ev.quarter : g.quarter; const homeLeft = (evQ > 4 ? 1 : evQ % 2 === 1 ? 1 : -1) === 1; const L = homeLeft ? home : away, R = homeLeft ? away : home; return { leftAbbr: L.abbr, rightAbbr: R.abbr, leftColor: L.colors[0], rightColor: R.colors[0] }; })()} />
           {ev && <div className="card" style={{ marginTop: 10 }}>
-            <div className="row"><b>{ev.result}</b><span className="grow" /><button className="small" onClick={() => { setPlayKey((k) => k + 1); setAnimating(true); }} title="Replays the recorded animation; does not re-resolve the play">Replay</button></div>
+            <div className="row"><span className="playline"><Described text={ev.result} /></span><span className="grow" /><button className="small" onClick={() => { setPlayKey((k) => k + 1); setAnimating(true); }} title="Replays the recorded animation; does not re-resolve the play">Replay</button></div>
             {ev.offCall && <div className="muted" style={{ fontSize: 12 }}>Offense: {CONCEPTS[ev.offCall.concept]?.name} from {FORMATIONS[ev.offCall.formation]?.name}{ev.offCaller === 'user' ? ' (your call)' : ''} · Defense: {ev.defCall ? `${FRONTS[ev.defCall.front]?.name ?? 'Base'} ${COVERAGES[ev.defCall.coverage]?.name}, ${ev.defCall.pressure === 'none' ? 'no pressure' : ev.defCall.pressure + ' pressure'}, ${ev.defCall.emphasis} emphasis${ev.defCall.contain ? ', contain' : ''}` : '—'}{ev.defCaller === 'user' ? ' (your call)' : ''}</div>}
             {ev.factors.length > 0 && <div className="factors">Why: {ev.factors.join(' · ')}</div>}
           </div>}
         </div>
         <div>
-          {final ? <div className="card"><h3>Final</h3><p>{g.score.home === g.score.away ? 'Tie' : `${w.schools[g.score.home > g.score.away ? g.homeId : g.awayId].name} wins`} {Math.max(g.score.home, g.score.away)}-{Math.min(g.score.home, g.score.away)}{g.quarter > 4 ? ` (${g.quarter - 4}OT)` : ''}.</p>
+          {recap && recap.length > 1 && !final && <div className="card recap"><div className="row"><h3 style={{ margin: 0 }}>While you were off the field</h3><span className="grow" /><button className="small" onClick={() => setRecap(null)}>Got it</button></div>
+            <ol className="drive-plays">{recap.filter((e) => e.kind !== 'timeout').map((e) => <li key={e.n}><span className="muted">{w.schools[e.offense]?.abbr} {e.down ? `${ord(e.down)} & ${e.distance}` : ''}</span><span><Described text={e.result} /></span></li>)}</ol></div>}
+          {final ? <div className="card finalcard"><span className="eyebrow">Final{g.quarter > 4 ? ` · ${g.quarter - 4}OT` : ''}</span><h3 style={{ fontSize: 28 }}>{g.score.home === g.score.away ? 'Tie' : `${w.schools[g.score.home > g.score.away ? g.homeId : g.awayId].name} wins`} {Math.max(g.score.home, g.score.away)}-{Math.min(g.score.home, g.score.away)}</h3>
+            <p className="muted" style={{ fontSize: 13 }}>The full game report (player stats, drives, efficiency) is below.</p>
             <button className="primary" onClick={() => { const r = finishUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Record result & continue</button></div>
             : g.watchMode ? <div className="card watchcard"><span className="live-dot">WATCHING</span><h3 style={{ marginTop: 8 }}>Your staff has the call</h3>
               <p className="muted" style={{ fontSize: 13 }}>Every snap plays out on the field. Take the headset back whenever you want.</p>
@@ -179,6 +190,7 @@ function LiveGame() {
           <div className="card" style={{ marginTop: 10 }}>
             <h3>Simulation</h3>
             <label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={autoOpp} onChange={(e) => setAutoOpp(e.target.checked)} /> Auto-run plays I don't control (return control when my unit is up)</label>
+            <div className="row" style={{ marginTop: 6, fontSize: 13 }}><span>When the other unit is on the field:</span><div className="seg"><button className={oppMode === 'watch' ? 'on' : ''} onClick={() => setOppMode('watch')}>Watch each play</button><button className={oppMode === 'skip' ? 'on' : ''} onClick={() => setOppMode('skip')}>Skip ahead + recap</button></div><SpeedPicker /></div>
             <div className="row" style={{ marginTop: 6 }}>
               <button className="small" disabled={final} onClick={() => auto('snap')}>Next play (AI)</button>
               <button className="small" disabled={final} onClick={() => auto('possession')}>Sim possession</button>
@@ -188,6 +200,8 @@ function LiveGame() {
             </div>
             <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
           </div>
+          <LiveLeaders />
+          <StoryChips playerIds={Object.keys(g.stats)} schoolIds={[g.homeId, g.awayId]} />
           {g.halftimeDone === false && g.quarter === 3 && g.clock === 900 && <Halftime />}
           {(() => { const opp = g.userTeam === g.homeId ? g.awayId : g.homeId; const op = g.stPlan?.[opp]; if (!op) return null;
             const kr = { return: 'returns kicks', safe: 'plays kick returns safe' }[op.kr], pr = { return: 'returns punts', fair: 'fair-catches punts', block: 'rushes punts for blocks' }[op.pr];
@@ -196,11 +210,11 @@ function LiveGame() {
           {g.userControls!.special && <div style={{ marginTop: 10 }}><STPlanCard /></div>}
         </div>
       </div>
-      <div className="grid2" style={{ marginTop: 12 }}>
-        <div className="card"><h3>Current drive ({w.schools[g.possession].abbr})</h3><div className="pbp">{drive.map((e) => <div key={e.n}><span className="muted">{qLabel(e.quarter)} {e.quarter <= 4 ? clockStr(e.clockBefore) : ''} · {e.down ? `${ord(e.down)}&${e.distance}` : ''}</span> {e.result}</div>)}</div></div>
-        <div className="card"><h3>Play-by-play</h3><div className="pbp">{[...g.events].reverse().slice(0, 60).map((e) => <div key={e.n}><span className="muted">{qLabel(e.quarter)} {e.quarter <= 4 ? clockStr(e.clockBefore) : ''} {w.schools[e.offense]?.abbr}</span> {e.result}{e.factors.length ? <div className="factors">{e.factors.join(' · ')}</div> : null}</div>)}</div></div>
+      {final && <h2 className="report-h">Game report</h2>}
+      <div className="gamegrid" style={{ marginTop: 12 }}>
+        <GameStatsTabs key={final ? 'final' : 'live'} events={g.events} stats={g.stats} homeId={g.homeId} awayId={g.awayId} team={g.team} live={!final} initial={final ? 'eff' : 'drives'} />
+        <div className="card"><h3>Play-by-play</h3><div className="pbp">{[...g.events].reverse().slice(0, 80).map((e) => <div key={e.n}><span className="muted">{qLabel(e.quarter)} {e.quarter <= 4 ? clockStr(e.clockBefore) : ''} {w.schools[e.offense]?.abbr}</span> <Described text={e.result} />{e.factors.length ? <div className="factors">{e.factors.join(' · ')}</div> : null}</div>)}</div></div>
       </div>
-      <TeamStatsLive />
     </div>
   );
 
@@ -284,7 +298,20 @@ function LiveGame() {
       <tr><td>3rd down</td><td className="num">{g.team.away.thirdConv}/{g.team.away.thirdAtt}</td><td className="num">{g.team.home.thirdConv}/{g.team.home.thirdAtt}</td></tr>
     </tbody></table></div>;
   }
-  void offCtx; void defCtx; void rankOf; void r; void PlayerLink; void Table;
+  /** Your team's top performers so far, updating every snap. */
+  function LiveLeaders() {
+    const mine = Object.entries(g.stats).filter(([id]) => w.players[id]?.schoolId === user);
+    const top = (k: 'passYds' | 'rushYds' | 'recYds' | 'tkl') => mine.filter(([, s]) => (s[k] ?? 0) > 0).sort((a, b) => (b[1][k] ?? 0) - (a[1][k] ?? 0))[0];
+    const line = (k: 'passYds' | 'rushYds' | 'recYds' | 'tkl', label: string, f: (s: any) => string) => { const t = top(k); if (!t) return null; const p = w.players[t[0]];
+      return <div className="ll-row" key={k}><span className="eyebrow">{label}</span><button className="link pname" onClick={() => openPlayer(p.id)}>{p.first} {p.last}</button><span>{f(t[1])}</span></div>; };
+    if (!mine.length) return null;
+    return <div className="card liveleaders"><h3>Your leaders tonight</h3>
+      {line('passYds', 'Passing', (s) => `${s.passCmp ?? 0}/${s.passAtt ?? 0}, ${s.passYds} yds, ${s.passTd ?? 0} TD${s.passInt ? `, ${s.passInt} INT` : ''}`)}
+      {line('rushYds', 'Rushing', (s) => `${s.rushAtt ?? 0} car, ${s.rushYds} yds${s.rushTd ? `, ${s.rushTd} TD` : ''}`)}
+      {line('recYds', 'Receiving', (s) => `${s.rec ?? 0} rec, ${s.recYds} yds${s.recTd ? `, ${s.recTd} TD` : ''}`)}
+      {line('tkl', 'Defense', (s) => `${s.tkl} tkl${s.sacks ? `, ${s.sacks} sack` : ''}${s.ints ? `, ${s.ints} INT` : ''}`)}</div>;
+  }
+  void offCtx; void defCtx; void rankOf; void r; void PlayerLink; void Table; void drive; void TeamStatsLive;
 }
 
 export function BoxView({ boxId }: { boxId: string }) {

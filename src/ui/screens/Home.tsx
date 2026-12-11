@@ -12,6 +12,7 @@ import { seedNote } from '../components/honors';
 import { unitTalent, grade, leaders, LEADER_CATS, recentRanked } from '../dash';
 import type { GameRef } from '../../sim/types';
 import { TodaysGames } from '../components/Watch';
+import { LockerRoom } from '../components/Stories';
 
 function Tile({ label, v, sub, meter, tone }: { label: string; v: string | number; sub?: string; meter?: number; tone?: 'good' | 'warn' | 'bad' }) {
   return <div className={`tile ${tone ?? ''}`}><span className="eyebrow">{label}</span><b>{v}</b>{sub && <small>{sub}</small>}
@@ -110,6 +111,7 @@ export function Home() {
         {nextG ? <GameCard g={nextG} me={sid} label={userGameToday(w) ? 'Today' : 'Next game'} /> : <div className="gcard empty"><span className="eyebrow">Next game</span><p className="muted">No game scheduled.</p></div>}
       </div>}
       <Top25Strip />
+      <LockerRoom />
       <Leaders />
       <div style={{ marginTop: 16 }}><TodaysGames compact /></div>
       {(() => {

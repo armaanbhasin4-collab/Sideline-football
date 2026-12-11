@@ -52,6 +52,13 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 - **Delegated recruiting:** flip "Let your assistants handle recruiting" on the Recruiting screen. Your staff then build the board, spend the weekly calls and make scholarship offers at your positions, using the same rules as every AI program, and better staff recruiters land better classes. You can still visit, promise or offer anyone yourself, and turn it off at any time.
 - **Player development:** players grow through practice, playing time, staff teaching and facilities during the season, and most over the summer. The roster shows each player's change since August, a scouted potential grade and a development trait (Elite, Star, Impact, Normal). Roster → Development lists this season's risers with trend lines, and an offseason progression report arrives in your inbox each summer.
 
+## Game reports, recruiting pitch and locker-room stories
+- **Live game:** the ball carrier's name rides above the ball, play descriptions bold every player, and "Your leaders tonight" tracks your passer, rusher, receiver and top defender snap by snap. When the other unit is on the field you can watch each play (default) or skip ahead and read a recap of what happened.
+- **Game report:** a drive-by-drive log you can open to see every play, player box scores for both teams (passing, rushing, receiving, defense, kicking) and team efficiency (yards per play, success rate, points per drive, explosive plays, third down, red zone, field position, time of possession).
+- **Recruiting pitch:** every school is graded A+ to F in 15 categories (playing time, proximity, contender, tradition, campus life, stadium, pro potential, exposure, academics, conference, coach prestige, coach stability, facilities, NIL, scheme fit). Each recruit cares about some more than others, and you learn which as you talk. Weekly phone calls pitch two topics against his top schools' grades, official visits are built from an itinerary of stops that each cost hours, and an in-home visit (once per recruit) lets you pick who comes and what you discuss with his family. Every conversation is logged.
+- **Coordinators** are no longer nagged about an empty board: the head coach hands you a target list at your positions.
+- **Locker room:** human storylines on your roster (homecoming games, revenge games against a former school, senior night, comebacks from long injuries, a new baby, a loss in the family, a walk-on earning a scholarship, a first-generation graduate). Some need your call; later beats are written from the player's real stat line. Stories show on Home, on the player's profile and as chips during the game, and the national news carries stories from around the country.
+
 ## Coaching ladder, realignment and legacy careers
 
 - **Coaching ladder:** jobs sit on rungs: FCS coordinator, FCS head coach, Group of Five coordinator, G5 head coach or Power coordinator, elite coordinator, Power head coach, elite head coach. A coach can only be hired about two rungs above the best job they've held (three with a strong reputation), so an FCS head coach can't jump straight to Georgia. The job board explains why a job is out of reach.
@@ -135,7 +142,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **56 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) and `tests/autorecruit.test.ts` (the staff land commits with no input from you).
+- `npm test`: **61 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) and `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.

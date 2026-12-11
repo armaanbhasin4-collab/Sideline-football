@@ -5,6 +5,7 @@ import { ovr, fullName, classLabel } from '../../sim/players';
 import { allRecords, rankOf, teamRecord } from '../../sim/season';
 import { dateLabel } from '../../data/ruleset2026';
 import { nilEstimate } from '../../sim/finance';
+import { PlayerStories } from './Stories';
 
 export function Logo({ id, sm, size }: { id: string; sm?: boolean; size?: 'lg' | 'xl' }) {
   const { w } = useW();
@@ -120,6 +121,7 @@ export function PlayerProfile({ id }: { id: string }) {
         </div>
         {p.career.length > 0 && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Career: {p.career.map((c) => `${c.season} ${w.schools[c.schoolId]?.abbr}: ${c.stats.gp} GP`).join(' · ')}</div>}
         {p.history.length > 0 && <ul style={{ fontSize: 12 }}>{p.history.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+        <PlayerStories playerId={p.id} />
         {p.promises.length > 0 && <div style={{ fontSize: 12 }}>Promises: {p.promises.map((pid) => w.promises[pid] ? `${w.promises[pid].text} (${w.promises[pid].status})` : '').join('; ')}</div>}
       </div>
     </div>

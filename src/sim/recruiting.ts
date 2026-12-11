@@ -11,7 +11,7 @@ import { addNews } from './news';
 import { rulesetFor } from './season';
 
 const POS_LIST = Object.keys(ROSTER_TEMPLATE) as Pos[];
-const STATE_LL: Record<string, [number, number]> = {};
+export const STATE_LL: Record<string, [number, number]> = {};
 for (const s of DATA.schools) if (!STATE_LL[s.state]) STATE_LL[s.state] = [s.lat, s.lon];
 
 export function milesBetween(a: [number, number], b: [number, number]) {

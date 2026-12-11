@@ -9,6 +9,7 @@ import { currentNeed, step, other, simulateToEnd, type MgmtInput } from './engin
 import { aiFourth } from './engine/ai';
 import { applyGameResult, createLive, resolveGameDay, rulesetFor, userGameToday, withRng } from './season';
 import { makeOffer, scoutEst, userControls, commitsTo, classLimit, rebuildBoards } from './recruiting';
+import { pitchCall, canCall, runVisit, runHomeVisit, visited, nextHomeGame, ACTIVITIES, VISIT_BASE_HOURS, VISIT_MAX_ACTS, type Cat, type PitchLine } from './pitch';
 import { canCommit, commit, requestSupport } from './finance';
 import { retentionTalk } from './portal';
 import { respondToOffer, expressInterest } from './career';
@@ -103,13 +104,29 @@ export function scout(w: WorldState, pid: string): Result {
   sc.acc = clamp(sc.acc + 12 + userCoach(w).attrs.scouting / 6, 0, 97);
   return ok(`Film study: evaluation confidence now ${Math.round(sc.acc)}%. Estimated OVR ${scoutEst(w, p, sid).est}.`);
 }
-export function contact(w: WorldState, pid: string): Result {
+/** Phone call (1h, once a week per prospect): pitch up to two topics from your school's report card. */
+export function contact(w: WorldState, pid: string, topics: Cat[] = []): Result {
   const g = recruitGuard(w, pid); if (g) return no(g);
+  if (!canCall(w, pid)) return no('You already called him this week. Compliance allows one call a week.');
   const e = spendHours(w, 1); if (e) return no(e);
-  const sid = userSchool(w)!, p = w.prospects[pid];
-  const gain = 3 + userCoach(w).attrs.recruiting / 25;
-  p.interest[sid] = clamp((p.interest[sid] ?? 0) + gain, 0, 100);
-  return ok(`Call went well (+${gain.toFixed(1)} interest).`);
+  const p = w.prospects[pid];
+  const r = pitchCall(w, p, topics.length ? topics : (['pt'] as Cat[]));
+  logPitch(w, pid, 'Phone call', r);
+  return ok(`Call: ${r.total >= 0 ? '+' : ''}${r.total} interest. ${r.lines.map((l) => l.text).join(' ')} ${r.tip}`.trim());
+}
+function logPitch(w: WorldState, pid: string, kind: string, r: { lines: PitchLine[]; tip: string; total: number }) {
+  ((w.user.pitchLog ??= {})[pid] ??= []).push({ day: w.day, kind, total: r.total, lines: [...r.lines.map((l) => `${l.gain >= 0 ? '+' : ''}${l.gain} · ${l.text}`), ...(r.tip ? [r.tip] : [])] });
+}
+/** In-home visit (4h, once per prospect). */
+export function homeVisit(w: WorldState, pid: string, guest: string, focus: Cat[]): Result {
+  const g = recruitGuard(w, pid); if (g) return no(g);
+  if (visited(w, pid)?.home) return no('You have already been in his home.');
+  if (guest === 'hc' && userCoach(w).job?.role === 'HC') return no('You are the head coach.');
+  if (!focus.length) return no('Pick what you will talk about at the kitchen table.');
+  const e = spendHours(w, 4); if (e) return no(e);
+  const r = runHomeVisit(w, w.prospects[pid], guest, focus);
+  logPitch(w, pid, 'Home visit', r);
+  return ok(`Home visit: ${r.total >= 0 ? '+' : ''}${r.total} interest. ${r.tip}`);
 }
 export function offer(w: WorldState, pid: string): Result {
   const g = recruitGuard(w, pid); if (g) return no(g);
@@ -121,18 +138,23 @@ export function offer(w: WorldState, pid: string): Result {
   const s = w.schools[sid];
   return ok(s.aid === 'need-based' ? 'Admissions support extended (Ivy: no athletic scholarship; admission and need-based aid are decided by the school).' : s.aid === 'non-scholarship' ? 'Roster-spot offer extended (non-scholarship program).' : 'Scholarship offer extended.');
 }
-export function scheduleVisit(w: WorldState, pid: string): Result {
+/** Official visit: build the weekend from the itinerary (2h plus each stop's hours). */
+export function scheduleVisit(w: WorldState, pid: string, acts: string[] = ['stadium', 'facilities', 'depth']): Result {
   const g = recruitGuard(w, pid); if (g) return no(g);
   const sid = userSchool(w)!, p = w.prospects[pid];
-  if (p.visits.some((v) => v.schoolId === sid)) return no('Visit already scheduled/taken.');
+  if (p.visits.some((v) => v.schoolId === sid)) return no('He has already taken his official visit to you.');
   if (p.visits.length >= rulesetFor(w).recruiting.officialVisitsPerProspect) return no('Prospect has used all official visits.');
-  const e = spendHours(w, 3); if (e) return no(e);
-  const day = w.day + 7;
-  p.visits.push({ schoolId: sid, day, done: false });
-  const pr = w.programs[sid];
-  const gain = 6 + pr.facilities / 15 + pr.fanSupport / 25;
-  p.interest[sid] = clamp((p.interest[sid] ?? 0) + gain, 0, 100);
-  return ok(`Official visit scheduled (+${gain.toFixed(0)} interest).`);
+  const chosen = ACTIVITIES.filter((a) => acts.includes(a.key));
+  if (!chosen.length) return no('Plan at least one stop.');
+  if (chosen.length > VISIT_MAX_ACTS) return no(`Pick up to ${VISIT_MAX_ACTS} stops; it's one weekend.`);
+  const hg = nextHomeGame(w);
+  if (chosen.some((a) => a.needsHomeGame) && !hg) return no('No home game this week for a game-day visit.');
+  const e = spendHours(w, VISIT_BASE_HOURS + chosen.reduce((a, x) => a + x.hours, 0)); if (e) return no(e);
+  p.visits.push({ schoolId: sid, day: hg && chosen.some((a) => a.needsHomeGame) ? hg.day : w.day + 5, done: true });
+  const r = runVisit(w, p, acts);
+  (visited(w, pid) as any).visit = acts;
+  logPitch(w, pid, 'Official visit', r);
+  return ok(`Official visit: ${r.total >= 0 ? '+' : ''}${r.total} interest.`);
 }
 export function promise(w: WorldState, pid: string, kind: 'starter' | 'playing-time'): Result {
   const g = recruitGuard(w, pid); if (g) return no(g);
@@ -427,4 +449,17 @@ export function setAutoRecruit(w: WorldState, on: boolean): Result {
   w.user.autoRecruit = on;
   if (on) withRng(w, (rng) => rebuildBoards(w, rng, sid, { offense: false, defense: false }, sid));
   return ok(on ? 'Your assistants now run recruiting: they build the board, make calls and offer scholarships each week.' : 'You are running recruiting again. The staff keep the targets they already have.');
+}
+
+/** Coordinators start from the head coach's target list: fill the user's board with the staff's
+ *  best targets at the positions the user recruits. */
+export function seedBoard(w: WorldState, n = 15): Result {
+  const sid = userSchool(w); if (!sid) return no('You are not employed.');
+  if (w.day > rulesetFor(w).recruiting.nationalSigningDay) return no('The recruiting cycle is over.');
+  withRng(w, (rng) => rebuildBoards(w, rng, sid, { offense: false, defense: false }, sid));
+  const cands = w.programs[sid].board.map((id) => w.prospects[id]).filter((p) => p && p.status === 'open' && userControls(w, p.pos) && !w.user.board.includes(p.id))
+    .sort((a, b) => b.stars - a.stars || scoutEst(w, b, sid).est - scoutEst(w, a, sid).est);
+  const add = cands.slice(0, Math.max(0, Math.min(n, 40 - w.user.board.length)));
+  for (const p of add) w.user.board.push(p.id);
+  return add.length ? ok(`Added ${add.length} targets from the head coach's list.`) : no('No open targets at your positions right now.');
 }

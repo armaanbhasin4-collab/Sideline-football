@@ -204,6 +204,8 @@ export interface UserCareer {
   staffDeadMoney?: { season: number; amount: number }; // buyouts of fired assistants this season
   devReport?: { season: number; rows: { id: string; from: number; to: number }[] }; // last offseason's progression for the user's roster
   autoRecruit?: boolean; // the staff recruit the user's positions (board, visits, offers) like an AI program
+  pitch?: Record<string, { known: string[]; pitched: Record<string, number>; lastCall: number; home?: boolean; visit?: string[] }>; // what the user's staff learned and pitched, per prospect
+  pitchLog?: Record<string, { day: number; kind: string; total: number; lines: string[] }[]>; // recruiting conversations, per prospect
   watch?: string[]; // game ids the user wants to watch: advancing stops on their day
 }
 

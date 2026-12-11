@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
-import { setAutoRecruit, boardAdd, boardRemove, scout, contact, offer, scheduleVisit, promise, compOffer } from '../../sim/actions';
+import { setAutoRecruit, boardAdd, boardRemove, scout, offer, promise, compOffer, seedBoard } from '../../sim/actions';
+import { ProspectPitch, ReportCard } from '../components/Pitch';
 import { scoutEst, classLimit, positionNeeds, classSummary, classRankings, userControls } from '../../sim/recruiting';
 import { rulesetFor } from '../../sim/season';
 import { available } from '../../sim/finance';
@@ -23,7 +24,7 @@ function potGrade(p: Prospect, acc: number) {
 export function Recruiting() {
   const { w, bump, toast } = useW();
   const sid = userSchool(w);
-  const [tab, setTab] = useState<'board' | 'search' | 'class' | 'national'>('board');
+  const [tab, setTab] = useState<'board' | 'search' | 'class' | 'national' | 'pitch'>('board');
   const [pos, setPos] = useState<Pos | 'all'>('all'), [st, setSt] = useState(''), [minStars, setMin] = useState(0), [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   const [comp, setComp] = useState(25000);
@@ -62,15 +63,15 @@ export function Recruiting() {
       </div>
       <p className="muted" style={{ fontSize: 13 }}>You recruit {c.job?.authority.offenseRecruit && c.job?.authority.defenseRecruit ? 'all positions' : c.job?.authority.offenseRecruit ? 'offensive positions' : 'defensive positions'}. Other schools recruit the same players every week.</p>
       <span className="eyebrow">Current needs</span><div className="needs">{POSS.filter((x) => (needs[x] ?? 0) > 0 && userControls(w, x)).map((x) => <span key={x} className="need">{x}<b>{needs[x]}</b></span>)}{!POSS.some((x) => (needs[x] ?? 0) > 0 && userControls(w, x)) && <span className="muted">No needs at your positions.</span>}</div>
-      <div className="tabs">{(['board', 'search', 'class', 'national'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'board' ? `${auto ? 'Staff board' : 'My board'} (${board.length})` : t === 'search' ? 'Find prospects' : t === 'class' ? `My class (${mine.length})` : 'National class rankings'}</button>)}</div>
+      <div className="tabs">{(['board', 'search', 'pitch', 'class', 'national'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'board' ? `${auto ? 'Staff board' : 'My board'} (${board.length})` : t === 'search' ? 'Find prospects' : t === 'pitch' ? 'Our pitch' : t === 'class' ? `My class (${mine.length})` : 'National class rankings'}</button>)}</div>
       {tab === 'search' && <div className="row" style={{ marginBottom: 8 }}><input placeholder="Name or town" value={q} onChange={(e) => setQ(e.target.value)} /><select value={pos} onChange={(e) => setPos(e.target.value as any)}><option value="all">All positions</option>{POSS.map((x) => <option key={x}>{x}</option>)}</select>
         <input placeholder="State (e.g. TX)" value={st} maxLength={2} onChange={(e) => setSt(e.target.value.toUpperCase())} style={{ width: 110 }} /><select value={minStars} onChange={(e) => setMin(+e.target.value)}>{[0, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n ? `${n}★+` : 'Any stars'}</option>)}</select><span className="muted" style={{ fontSize: 12 }}>{filtered.length} shown</span></div>}
-      <div className="grid2" style={{ gridTemplateColumns: p ? '1.4fr 1fr' : '1fr' }}>
-        {tab !== 'national' ? <div className="card" style={{ maxHeight: 620, overflow: 'auto' }}><table><thead><tr><th>Name</th><th>Pos</th><th>Stars</th><th>Home</th><th className="num">Est OVR</th><th>Pot</th><th className="num">Interest</th><th>Leaders</th><th>Status</th></tr></thead>
+      <div className="grid2" style={{ gridTemplateColumns: p && tab !== 'national' && tab !== 'pitch' ? '1.2fr 1fr' : '1fr' }}>
+        {tab === 'pitch' ? <ReportCard /> : tab !== 'national' ? <div className="card" style={{ maxHeight: 620, overflow: 'auto' }}><table><thead><tr><th>Name</th><th>Pos</th><th>Stars</th><th>Home</th><th className="num">Est OVR</th><th>Pot</th><th className="num">Interest</th><th>Leaders</th><th>Status</th></tr></thead>
           <tbody>{(tab === 'board' ? board : tab === 'class' ? mine : filtered).map(row)}</tbody></table>
-          {tab === 'board' && board.length === 0 && <p className="muted">Your board is empty. Use “Find prospects” to add targets.</p>}</div>
+          {tab === 'board' && board.length === 0 && <div className="muted" style={{ padding: 8 }}>Your board is empty. <button className="small primary" onClick={() => act(seedBoard(w))}>{c.job?.role === 'HC' ? 'Load the staff’s top targets' : 'Get the head coach’s target list'}</button> or use “Find prospects”.</div>}</div>
           : <div className="card"><table><thead><tr><th>#</th><th>School</th><th className="num">Commits</th><th className="num">Points</th></tr></thead><tbody>{classRankings(w).slice(0, 50).map((r, i) => <tr key={r.id} className={r.id === sid ? 'me' : ''}><td>{i + 1}</td><td><SchoolLink id={r.id} /></td><td className="num">{r.count}</td><td className="num">{r.points}</td></tr>)}</tbody></table></div>}
-        {p && tab !== 'national' && <div className="card">
+        {p && tab !== 'national' && tab !== 'pitch' && <div className="card">
           <div className="row"><h3 style={{ margin: 0 }}>{p.first} {p.last}</h3><span className="grow" /><button className="small" onClick={() => setSel(null)}>Close</button></div>
           <p className="muted" style={{ fontSize: 13, margin: '4px 0' }}>{p.pos} · {p.kind} · {p.hs}, {p.hometown}, {p.state} · <span style={{ color: '#d97706' }}>{stars(p.stars)}</span> · academics {p.academics}</p>
           <p style={{ fontSize: 13 }}>Your estimate: <b>{scoutEst(w, p, sid).est}</b> OVR (confidence {Math.round(scoutEst(w, p, sid).acc)}%). Decision expected around {dateLabel(p.decisionDay)}.</p>
@@ -83,10 +84,9 @@ export function Recruiting() {
             <div className="row" style={{ marginTop: 6 }}>
               {w.user.board.includes(p.id) ? <button className="small" onClick={() => act(boardRemove(w, p.id))}>Remove from board</button> : <button className="small" onClick={() => act(boardAdd(w, p.id))}>Add to board</button>}
               <button className="small" onClick={() => act(scout(w, p.id))}>Scout film (2h)</button>
-              <button className="small" onClick={() => act(contact(w, p.id))}>Call (1h)</button>
-              <button className="small" onClick={() => act(scheduleVisit(w, p.id))}>Official visit (3h)</button>
               <button className="small primary" disabled={p.offers.includes(sid)} onClick={() => act(offer(w, p.id))}>{w.schools[sid].aid === 'scholarship' ? 'Offer scholarship' : 'Extend offer'}</button>
             </div>
+            <ProspectPitch key={p.id} p={p} act={act} />
             <div className="row" style={{ marginTop: 6 }}>
               <button className="small" onClick={() => act(promise(w, p.id, 'playing-time'))}>Promise playing time</button>
               <button className="small" onClick={() => act(promise(w, p.id, 'starter'))}>Promise starting job</button>
