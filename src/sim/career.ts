@@ -172,8 +172,41 @@ export function attractiveness(w: WorldState, schoolId: string, role: Role) {
   return pr.prestige + tier + (role === 'HC' ? 25 : role === 'OC' || role === 'DC' ? 8 : 0);
 }
 
+// ------------------------------------------------------------- the coaching ladder
+/** Rung of a job: FCS coordinator 1, FCS HC 2, G5 coordinator 2.5, G5 HC and Power coordinator 4,
+ *  blue-blood coordinator 5, Power HC 6, blue-blood HC 7. */
+export function jobLevel(w: WorldState, schoolId: string, role: Role): number {
+  const s = w.schools[schoolId]; if (!s) return 0;
+  const t = tierOf(s), elite = t === 'power' && (w.programs[schoolId]?.prestige ?? s.prestige) >= 78;
+  if (role === 'HC') return t === 'fcs' ? 2 : t === 'g5' ? 4 : elite ? 7 : 6;
+  if (role === 'OC' || role === 'DC') return t === 'fcs' ? 1 : t === 'g5' ? 2.5 : elite ? 5 : 4;
+  return t === 'fcs' ? 0 : t === 'g5' ? 1 : 2;
+}
+/** Highest rung a coach has held; coaches without a record are placed by reputation. */
+export function careerLevel(w: WorldState, c: Coach): number {
+  let best = c.job ? jobLevel(w, c.job.schoolId, c.job.role) : 0;
+  for (const h of c.history) best = Math.max(best, jobLevel(w, h.schoolId, h.role));
+  if (!c.job && !c.history.length) best = c.reputation >= 75 ? 5 : c.reputation >= 60 ? 4 : c.reputation >= 45 ? 2.5 : 1;
+  return best;
+}
+const LADDER_WHY: Record<number, string> = {
+  7: 'Blue-blood programs hire proven Power-conference head coaches or top coordinators from elite programs.',
+  6: 'Power-conference programs hire Group of Five head coaches or Power-conference coordinators.',
+  5: 'Coordinator jobs at elite programs go to proven FBS coordinators.',
+  4: 'These jobs go to FBS coordinators or winning FCS head coaches.',
+  2.5: 'FBS coordinator jobs go to FCS head coaches or coordinators with a track record.',
+};
+/** Why a coach is too many rungs below a job, or null if the jump is plausible. Reputation 80+ allows one extra rung. */
+export function ladderBlock(w: WorldState, c: Coach, schoolId: string, role: Role): string | null {
+  const target = jobLevel(w, schoolId, role), have = careerLevel(w, c);
+  const reach = 2 + (c.reputation >= 80 ? 1 : 0);
+  if (target - have <= reach) return null;
+  return LADDER_WHY[target] ?? 'Build your résumé one rung at a time.';
+}
+
 function qualifies(w: WorldState, c: Coach, schoolId: string, role: Role): boolean {
   const s = w.schools[schoolId], t = tierOf(s);
+  if (ladderBlock(w, c, schoolId, role)) return false;
   const need = role === 'HC' ? (t === 'power' ? 68 : t === 'g5' ? 52 : 38) : (t === 'power' ? 52 : t === 'g5' ? 40 : 22);
   if (c.reputation < need) return false;
   if (role === 'OC' && c.offScheme === 'option' && w.programs[schoolId].offScheme !== 'option' && !c.isUser) return false;

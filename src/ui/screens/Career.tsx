@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
 import { respondJob, interest, askSupport, unitAuthority } from '../../sim/actions';
-import { describeAuthority, evaluateCoach, qualifies, unitMetrics } from '../../sim/career';
+import { describeAuthority, evaluateCoach, qualifies, unitMetrics, ladderBlock } from '../../sim/career';
 import { dateLabel } from '../../data/ruleset2026';
 import { SchoolLink, CoachLink, Bar } from '../components/common';
 import type { Role } from '../../sim/types';
+import { passTheWhistle, legacyStart, fastForward } from '../../sim/legacy';
+import { FutureStart } from './NewCareer';
+import type { WorldState } from '../../sim/types';
 import { staffPool, staffBudget, staffSpend, fireStaff, hireStaff, acceptChance, MAX_ASSISTANTS, type StaffRole } from '../../sim/staff';
 
 export function CareerScreen() {
-  const { w, bump, toast } = useW();
-  const [tab, setTab] = useState<'offers' | 'job' | 'staff' | 'board' | 'history'>('offers');
+  const { w, bump, toast, go, save } = useW();
+  const [tab, setTab] = useState<'offers' | 'job' | 'staff' | 'board' | 'history' | 'legacy'>('offers');
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const c = userCoach(w), sid = userSchool(w);
   const act = (r: { ok: boolean; msg: string }) => { toast(r.msg, r.ok); bump(); };
@@ -28,7 +31,8 @@ export function CareerScreen() {
         <div className="card"><div className="kpi">{c.job ? money(c.job.salary) : '—'}<small>{c.job ? `${c.job.role} · ${c.job.years} yrs left · buyout ${money(c.job.buyout)}` : 'Unemployed'}</small></div></div>
         <div className="card"><div className="kpi">{c.age}<small>Age · Tactics {c.attrs.tactics} · Recruiting {c.attrs.recruiting} · Teaching {c.attrs.teaching}</small></div></div>
       </div>
-      <div className="tabs">{(['offers', 'job', 'staff', 'board', 'history'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'offers' ? `Offers (${open.length})` : t === 'job' ? 'My job & evaluation' : t === 'staff' ? 'Staff' : t === 'board' ? `Openings (${vacancies.length})` : 'History'}</button>)}</div>
+      <div className="tabs">{(['offers', 'job', 'staff', 'board', 'history', 'legacy'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'offers' ? `Offers (${open.length})` : t === 'job' ? 'My job & evaluation' : t === 'staff' ? 'Staff' : t === 'board' ? `Openings (${vacancies.length})` : t === 'history' ? 'History' : 'Retire & legacy'}</button>)}</div>
+      {tab === 'legacy' && <LegacyTab onDone={() => { bump(); save('auto'); go('home'); }} />}
       {tab === 'offers' && <>
         {w.user.pendingMove && <div className="okbox" style={{ marginBottom: 10 }}>Accepted move takes effect {dateLabel(w.user.pendingMove.effectiveDay)}.</div>}
         {open.length === 0 && <div className="card"><p className="muted">No open offers. Offers arrive when programs with openings rate you highly — usually after strong evaluations, and mostly late in the season and during the carousel. Express interest in openings to get on shortlists.</p></div>}
@@ -56,7 +60,7 @@ export function CareerScreen() {
       {tab === 'board' && <div className="card"><p className="muted" style={{ fontSize: 13 }}>Current openings across Division I. Expressing interest puts you on the shortlist if you meet the program's bar — it does not guarantee an interview or offer.</p>
         <table><thead><tr><th>School</th><th>Role</th><th>Open since</th><th>Candidates</th><th /></tr></thead><tbody>
           {vacancies.slice(0, 120).map((v, i) => { const qual = qualifies(w, c, v.sid, v.role as Role); return <tr key={i}><td><SchoolLink id={v.sid} /></td><td>{v.role}{v.interim ? ' (interim)' : ''}</td><td>{dateLabel(v.since)}</td><td>{v.candidates.includes(c.id) ? <span className="pill blue">You're on the list</span> : v.candidates.length}</td>
-            <td>{v.sid !== sid && <button className="small" disabled={v.candidates.includes(c.id)} title={qual ? '' : 'Your reputation is below what this program expects'} onClick={() => act(interest(w, v.sid))}>{qual ? 'Express interest' : 'Express interest (long shot)'}</button>}</td></tr>; })}
+            <td>{v.sid !== sid && (() => { const block = ladderBlock(w, c, v.sid, v.role as Role); return block ? <span className="muted" style={{ fontSize: 12 }} title={block}>Out of reach · {block}</span> : <button className="small" disabled={v.candidates.includes(c.id)} title={qual ? '' : 'Your reputation is below what this program expects'} onClick={() => act(interest(w, v.sid))}>{qual ? 'Express interest' : 'Express interest (long shot)'}</button>; })()}</td></tr>; })}
           {vacancies.length === 0 && <tr><td colSpan={5} className="muted">No openings right now.</td></tr>}</tbody></table></div>}
       {tab === 'history' && <div className="card"><table><thead><tr><th>Season</th><th>School</th><th>Role</th><th>Record</th><th>Unit</th><th>Note</th></tr></thead><tbody>
         {c.history.map((h, i) => <tr key={i}><td>{h.season}</td><td><SchoolLink id={h.schoolId} /></td><td>{h.role}</td><td>{h.w}-{h.l}</td><td>{h.unitRank !== undefined ? `${h.unitRank}th pct` : ''}</td><td>{h.note ?? ''}{h.postseason ? ` · ${h.postseason}` : ''}</td></tr>)}
@@ -117,5 +121,48 @@ function StaffTab({ sid }: { sid: string }) {
         <p className="muted" style={{ fontSize: 12 }}>Coaches already employed move only for a better job or more money. Each coach answers once per season.</p>
       </>}
     </div>}
+  </div>;
+}
+
+/** Retire and hand the career to your son or daughter: now, or after skipping ahead 20-30 years. */
+function LegacyTab({ onDone }: { onDone: () => void }) {
+  const { w, toast } = useW();
+  const c = userCoach(w);
+  const [name, setName] = useState('Jordan'), [years, setYears] = useState(25);
+  const [ff, setFf] = useState<{ season: number; done: number; finished: boolean; parent: string } | null>(null);
+  const [sure, setSure] = useState<'now' | 'later' | null>(null);
+  if (ff?.finished) return <FutureStart w={w as WorldState} legacy first={name} age={30} parentId={ff.parent} onStart={() => { toast(`${name} ${c.last}'s career begins.`); onDone(); }} />;
+  const now = () => {
+    const old = c, { sid, role } = passTheWhistle(w, name, 30);
+    if (sid && (role === 'HC' || role === 'OC' || role === 'DC')) legacyStart(w, sid, role);
+    toast(`${old.first} ${old.last} retires. ${name} ${old.last} ${sid ? `takes over at ${w.schools[sid].name}` : 'starts out looking for a job'}.`);
+    onDone();
+  };
+  const later = () => {
+    const parent = c.id;
+    passTheWhistle(w, name, 30);
+    const it = fastForward(w, years);
+    const tick = () => {
+      const t0 = performance.now(); let res = it.next();
+      while (!res.done && performance.now() - t0 < 120) res = it.next();
+      if (res.done) { setFf({ season: w.season, done: 1, finished: true, parent }); return; }
+      setFf({ season: res.value.season, done: res.value.done, finished: false, parent }); setTimeout(tick, 0);
+    };
+    tick();
+  };
+  return <div className="grid2">
+    <div className="card"><h3>Pass the whistle</h3>
+      <p>After {c.history.length} season{c.history.length === 1 ? '' : 's'}, {c.first} {c.last} can retire and hand the career to a son or daughter. They keep the {c.last} name, inherit part of your feel for the game, and start with some name recognition.</p>
+      <label className="row">First name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button onClick={() => setSure('now')}>Retire now: {name} {c.job ? `takes over as ${w.schools[c.job.schoolId].abbr} ${c.job.role}` : 'enters the job market'}</button>
+      </div>
+      <div className="row" style={{ marginTop: 10 }}><input type="range" min={20} max={30} value={years} onChange={(e) => setYears(+e.target.value)} aria-label="Years to skip" /><b>{years} years</b>
+        <button className="go" onClick={() => setSure('later')}>Retire and skip ahead to {w.season + years}</button></div>
+      {sure && <div className="warnbox" style={{ marginTop: 12 }}>This ends {c.first} {c.last}'s career{sure === 'later' ? ` and simulates ${years} seasons (about a minute)` : ''}. Save first if you might want to come back.
+        <div className="row" style={{ marginTop: 8 }}><button className="primary" onClick={() => { setSure(null); sure === 'now' ? now() : later(); }}>Yes, retire</button><button onClick={() => setSure(null)}>Cancel</button></div></div>}
+    </div>
+    {ff && !ff.finished && <div className="card ffbox"><div className="row"><span className="live-dot">SIMULATING</span><b style={{ font: '400 26px/1 var(--display)' }}>{ff.season} season</b><span className="grow" /><span className="muted">{Math.round(ff.done * 100)}%</span></div>
+      <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${ff.done * 100}%` }} /></div></div>}
   </div>;
 }

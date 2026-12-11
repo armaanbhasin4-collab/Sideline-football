@@ -42,7 +42,16 @@ Every push to the default branch redeploys, and pull requests get preview URLs.
 
 ## Look and feel
 
-Stadium-and-turf styling: an illustrated stadium hero painted in your school's colors, shield badges for every program, a broadcast-style scorebug, a striped turf field with end-zone art, hash marks and pylons, and a sidebar with icons. Fonts (Graduate, Saira Condensed, Barlow) load from Google Fonts; without a connection the game falls back to system fonts.
+App-style dashboard: big screen titles, rounded cards, a team stat grid (prestige, offense and defense talent, job security), team-colored last-game and next-game cards, a swipeable Top 25 results strip and a league leaders carousel. Recruiting shows star ratings and a scouted letter-grade potential that sharpens as you scout. On phones a bottom tab bar replaces the sidebar. Stadium-and-turf styling: an illustrated stadium hero painted in your school's colors, shield badges for every program, a broadcast-style scorebug, a striped turf field with end-zone art, hash marks and pylons, and a sidebar with icons. Fonts (Graduate, Saira Condensed, Barlow) load from Google Fonts; without a connection the game falls back to system fonts.
+
+## Coaching ladder, realignment and legacy careers
+
+- **Coaching ladder:** jobs sit on rungs: FCS coordinator, FCS head coach, Group of Five coordinator, G5 head coach or Power coordinator, elite coordinator, Power head coach, elite head coach. A coach can only be hired about two rungs above the best job they've held (three with a strong reputation), so an FCS head coach can't jump straight to Georgia. The job board explains why a job is out of reach.
+- **Conference realignment:** strong FCS programs (big stadiums, winning records, fan support) can reclassify to FBS and join the nearest Group of Five league, and G5 standouts can be invited to Power conferences. Moves are announced a season ahead and shown in National World → realignment. Service academies stay put. All of this is alternate history.
+- **Randomize:** one click picks a random coach, school, role, schemes and background.
+- **Start in the future:** simulate 20–30 seasons of history first (about a minute in the browser, using a simplified quick-result model), then start as the son or daughter of one of that era's legendary head coaches. You can take over their job, join their staff, or pick any program. You can also start on your own name.
+- **Pass the whistle:** from Staff & Career → Retire & legacy, retire your coach and hand the career to their kid, now or after skipping ahead 20–30 years.
+- **Record book:** National World → records lists dynasties, national champions and your program's season-by-season history.
 
 ## Playoff race and awards
 
@@ -118,7 +127,7 @@ Stadium-and-turf styling: an illustrated stadium hero painted in your school's c
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **48 tests pass**.
+- `npm test`: **51 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -180,7 +189,9 @@ Stadium-and-turf styling: an illustrated stadium hero painted in your school's c
   - Contracts are simple: salary plus a flat dismissal settlement, with no multi-year buyout schedules.
   - Position coaches are not tied to specific position groups. Their teaching and recruiting attributes are averaged across the staff.
 - **Recruiting:** visits are abstracted; there are no in-season contact-period restrictions beyond hours.
-- **Interface:** the UI is desktop-first, with keyboard shortcuts (Alt+1–0, Alt+W, Alt+S). Mobile layout is basic.
+- **Interface:** the UI is desktop-first, with keyboard shortcuts (Alt+1–0, Alt+W, Alt+S). On phones there is a bottom tab bar, but most tables are still dense.
+- **Fast-forwarded history** uses a quick-result model (scores from starter ratings, plausible stat lines, simplified recruiting) rather than the full play-by-play engine, so stats from those seasons are approximate. A 25-season skip makes the save larger (about 40 MB).
+- **Realignment** only moves FCS schools up and G5 schools to Power leagues; no school ever drops down, leaves for independence, or causes a conference to fold.
 
 ## Suggested next steps
 

@@ -5,9 +5,10 @@ import { allRecords, confStandings, rankOf } from '../../sim/season';
 import { dateLabel } from '../../data/ruleset2026';
 import { SchoolLink, Logo } from '../components/common';
 import { BoxView } from './GameDay';
-import type { GameRef } from '../../sim/types';
+import type { GameRef, RealignMove } from '../../sim/types';
+import { realignment } from '../../sim/realign';
 
-type Tab = 'rankings' | 'standings' | 'scores' | 'postseason' | 'news' | 'history' | 'schools';
+type Tab = 'rankings' | 'standings' | 'scores' | 'postseason' | 'news' | 'history' | 'records' | 'realignment' | 'schools';
 
 export function WorldScreen() {
   const { w, arg, go, openSchool } = useW();
@@ -36,7 +37,7 @@ export function WorldScreen() {
   return (
     <div>
       <h2>National world — {w.season}</h2>
-      <div className="tabs">{(['rankings', 'standings', 'scores', 'postseason', 'news', 'history', 'schools'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="tabs">{(['rankings', 'standings', 'scores', 'postseason', 'news', 'history', 'records', 'realignment', 'schools'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === 'rankings' && <div className="card">
         <div className="tabs"><button className={sub === 'fbs' ? 'on' : ''} onClick={() => setSub('fbs')}>FBS Top 25</button><button className={sub === 'fcs' ? 'on' : ''} onClick={() => setSub('fcs')}>FCS Top 25</button></div>
         <table><thead><tr><th>#</th><th>Team</th><th>Conf</th><th className="num">Record</th><th className="num">PF</th><th className="num">PA</th></tr></thead><tbody>
@@ -74,8 +75,53 @@ export function WorldScreen() {
               <h3 style={{ marginTop: 10 }}>Final FBS Top 25</h3><ol style={{ fontSize: 13 }}>{arch.finalTop25.map((id) => <li key={id}><SchoolLink id={id} /></li>)}</ol></div>
             <div><h3>Awards</h3><ul style={{ fontSize: 13 }}>{arch.awards.map((a, i) => <li key={i}>{a}</li>)}</ul><h3>Coaching changes</h3><ul style={{ fontSize: 13, maxHeight: 300, overflow: 'auto' }}>{arch.coachingChanges.map((a, i) => <li key={i}>{a}</li>)}</ul></div>
           </div>}</>}</div>}
+      {tab === 'records' && <RecordBook />}
+      {tab === 'realignment' && <Realignment />}
       {tab === 'schools' && <div className="card"><input placeholder="Search all 266 programs…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 300 }} />
         <div className="grid3" style={{ marginTop: 10 }}>{Object.values(w.schools).filter((s) => (s.name + s.nickname + s.state).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60).map((s) => <button key={s.id} className="row" style={{ justifyContent: 'flex-start' }} onClick={() => openSchool(s.id)}><Logo id={s.id} sm /> {s.name} <span className="muted" style={{ fontSize: 12 }}>{recs[s.id].w}-{recs[s.id].l}</span></button>)}</div></div>}
     </div>
   );
+}
+
+/** All-time records across every archived season of this career. */
+function RecordBook() {
+  const { w } = useW();
+  const sid = userSchool(w);
+  const seasons = w.archive.seasons;
+  if (!seasons.length) return <div className="card"><p className="muted">The record book fills in after your first completed season.</p></div>;
+  const rows = Object.values(w.schools).map((s) => {
+    const h = w.programs[s.id].history.filter((r) => seasons.some((a) => a.season === r.season));
+    const wins = h.reduce((a, r) => a + r.w, 0), losses = h.reduce((a, r) => a + r.l, 0);
+    const titles = seasons.filter((a) => a.champions.cfp === s.id || a.champions.fcs === s.id).map((a) => a.season);
+    const conf = seasons.filter((a) => Object.values(a.champions.conf).includes(s.id)).length;
+    const top25 = seasons.filter((a) => a.finalTop25.includes(s.id)).length;
+    return { s, wins, losses, titles, conf, top25 };
+  }).filter((r) => r.wins + r.losses > 0);
+  const best = [...rows].sort((a, b) => b.titles.length - a.titles.length || b.conf - a.conf || b.wins - a.wins).slice(0, 25);
+  const mine = rows.find((r) => r.s.id === sid);
+  return <div className="grid2">
+    <div className="card" style={{ gridColumn: '1 / -1' }}><h3>Dynasties since {seasons[0].season}</h3>
+      <table><thead><tr><th>#</th><th>Program</th><th className="num">W-L</th><th className="num">Win %</th><th className="num">Conf titles</th><th className="num">Final top 25</th><th>National titles</th></tr></thead><tbody>
+        {best.map((r, i) => <tr key={r.s.id} className={r.s.id === sid ? 'me' : ''}><td>{i + 1}</td><td><SchoolLink id={r.s.id} /></td><td className="num">{r.wins}-{r.losses}</td><td className="num">{(r.wins / Math.max(1, r.wins + r.losses)).toFixed(3).replace(/^0/, '')}</td><td className="num">{r.conf}</td><td className="num">{r.top25}</td><td>{r.titles.length ? `${r.titles.length} (${r.titles.join(', ')})` : ''}</td></tr>)}
+      </tbody></table></div>
+    {mine && <div className="card"><h3>{mine.s.name}</h3><p>{mine.wins}-{mine.losses} over {seasons.length} season{seasons.length === 1 ? '' : 's'} · {mine.conf} conference title{mine.conf === 1 ? '' : 's'} · {mine.titles.length} national title{mine.titles.length === 1 ? '' : 's'}</p>
+      <table><thead><tr><th>Season</th><th className="num">W-L</th><th className="num">Conf</th><th>Finish</th></tr></thead><tbody>{w.programs[mine.s.id].history.slice(-12).reverse().map((r) => <tr key={r.season}><td>{r.season}</td><td className="num">{r.w}-{r.l}</td><td className="num">{r.cw}-{r.cl}</td><td className="muted">{r.rank ? `#${r.rank}` : ''}{r.postseason ? ` · ${r.postseason}` : ''}</td></tr>)}</tbody></table></div>}
+    <div className="card"><h3>National champions</h3><table><thead><tr><th>Season</th><th>CFP</th><th>FCS</th></tr></thead><tbody>{[...seasons].reverse().map((a) => <tr key={a.season}><td>{a.season}</td><td>{a.champions.cfp ? <SchoolLink id={a.champions.cfp} /> : '—'}</td><td>{a.champions.fcs ? <SchoolLink id={a.champions.fcs} /> : '—'}</td></tr>)}</tbody></table></div>
+  </div>;
+}
+
+/** Conference moves: FCS schools reclassifying to FBS and Group of Five programs moving up. */
+function Realignment() {
+  const { w } = useW();
+  const ra = realignment(w);
+  const conf = (id: string) => w.conferences[id]?.short ?? id;
+  const row = (m: RealignMove, i: number) => <div key={i} className="move"><Logo id={m.schoolId} /><div><b><SchoolLink id={m.schoolId} logo={false} /></b>
+    <small>{conf(m.from)} ({m.fromSub}) → {conf(m.to)} ({m.toSub}) · announced {m.announced}, effective {m.effective}</small></div>
+    <span className={`pill ${m.kind === 'power' ? 'warn' : 'good'}`}>{m.kind === 'power' ? 'Power move' : 'FCS → FBS'}</span></div>;
+  const fbs = Object.values(w.schools).filter((s) => s.subdivision === 'FBS').length;
+  return <div className="grid2">
+    <div className="card"><h3>Announced moves</h3>{ra.pending.length ? <div className="moves">{ra.pending.map(row)}</div> : <p className="muted">No moves pending. Strong FCS programs with big stadiums and winning records get FBS invitations; Group of Five standouts can be invited to Power conferences.</p>}</div>
+    <div className="card"><h3>Completed moves</h3>{ra.history.length ? <div className="moves">{[...ra.history].reverse().map(row)}</div> : <p className="muted">None yet. FBS has {fbs} programs.</p>}
+      <p className="muted" style={{ fontSize: 12 }}>Moves after 2026 are alternate history and don't predict real decisions. FBS now has {fbs} programs.</p></div>
+  </div>;
 }

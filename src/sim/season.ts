@@ -19,6 +19,8 @@ import { portalStage } from './portal';
 import { expireCommitments, offseasonFinances } from './finance';
 import type { Pos } from './types';
 import { resolvePromises } from './actions';
+import { realignOffseason } from './realign';
+import { quickGame } from './quick';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset { return rulesetForSeason(RULESETS[w.rulesetId], w.season); }
@@ -43,8 +45,7 @@ export function startSeason(w: WorldState) {
       pr.elo = pr.history.length ? pr.elo * 0.45 + fresh * 0.55 : fresh;
       pr.tendencies = {}; pr.board = []; pr.classCommits = 0;
     }
-    generateClass(w, w.season + 1, rng);
-    rebuildBoards(w, rng, userSchool(w), userAuth(w));
+    if (!w.fastSim) { generateClass(w, w.season + 1, rng); rebuildBoards(w, rng, userSchool(w), userAuth(w)); } // fast-forward signs quick classes at rollover
   });
   buildCalendar(w);
   updateRankings(w);
@@ -113,7 +114,7 @@ export function advanceDay(w: WorldState): AdvanceResult {
   if (w.phase === 'preseason' && w.day >= rulesetFor(w).calendar.week1Day - 6) w.phase = 'regular';
   // weekly cadence
   if (d === 0) weeklySunday(w);
-  if (d === 3) withRng(w, (rng) => { if (inRecruitingSeason(w)) recruitingWeek(w, rng, sid); });
+  if (d === 3 && !w.fastSim) withRng(w, (rng) => { if (inRecruitingSeason(w)) recruitingWeek(w, rng, sid); });
   if (d === 4) practiceDay(w);
   if (d === 1) { w.user.weeklyHoursUsed = 0; w.user.lastHoursReset = w.day; }
   // searches & offers move every few days
@@ -162,6 +163,7 @@ export function createLive(w: WorldState, gameId: string): LiveGameState {
 export function simGame(w: WorldState, gameId: string) {
   const g = w.games[gameId];
   if (g.status === 'final') return;
+  if (w.fastSim) { const r = quickGame(w, gameId); if (r) updateElo(w, g, r.home, r.away); return; }
   const live = createLive(w, gameId);
   simulateToEnd(live, rulesetFor(w));
   applyGameResult(w, live);
@@ -212,20 +214,24 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
       for (const [k, v] of Object.entries(t)) if (k.startsWith('cat:')) pr.tendencies[k.slice(4)] = (pr.tendencies[k.slice(4)] ?? 0) + v;
     }
   });
-  // elo
-  const H = w.programs[g.homeId], A = w.programs[g.awayId];
-  const hfa = g.neutral ? 0 : 55;
-  const exp = 1 / (1 + Math.pow(10, (A.elo - H.elo - hfa) / 400));
-  const res = live.score.home > live.score.away ? 1 : live.score.home < live.score.away ? 0 : 0.5;
-  const mov = Math.log(Math.abs(live.score.home - live.score.away) + 1) * (2.2 / ((res === 1 ? H.elo - A.elo : A.elo - H.elo) * 0.001 + 2.2));
-  const k = 28 * Math.max(0.6, mov);
-  H.elo += k * (res - exp); A.elo -= k * (res - exp);
+  const res = updateElo(w, g, live.score.home, live.score.away);
   if (isUser) {
     const won = (g.homeId === sid && res === 1) || (g.awayId === sid && res === 0);
     const opp = g.homeId === sid ? g.awayId : g.homeId;
     sendInbox(w, 'Staff', `${won ? 'Win' : 'Loss'} vs ${w.schools[opp].name}: ${g.homeId === sid ? box.home : box.away}-${g.homeId === sid ? box.away : box.home}`, box.summary.slice(0, 8).join('\n') || 'Box score available.', 'game');
   }
   if (g.kind !== 'regular') addNews(w, 'postseason', `${g.name ?? g.kind}: ${w.schools[g.homeId].name} ${box.home}, ${w.schools[g.awayId].name} ${box.away}${box.ot ? ' (OT)' : ''}.`, [g.homeId, g.awayId], []);
+}
+
+function updateElo(w: WorldState, g: GameRef, home: number, away: number) {
+  const H = w.programs[g.homeId], A = w.programs[g.awayId];
+  const hfa = g.neutral ? 0 : 55;
+  const exp = 1 / (1 + Math.pow(10, (A.elo - H.elo - hfa) / 400));
+  const res = home > away ? 1 : home < away ? 0 : 0.5;
+  const mov = Math.log(Math.abs(home - away) + 1) * (2.2 / ((res === 1 ? H.elo - A.elo : A.elo - H.elo) * 0.001 + 2.2));
+  const k = 28 * Math.max(0.6, mov);
+  H.elo += k * (res - exp); A.elo -= k * (res - exp);
+  return res;
 }
 
 function afterGameDay(w: WorldState) {
@@ -244,7 +250,9 @@ function weeklySunday(w: WorldState) {
   if (wk === 5) resolvePromises(w);
   // depth charts: AI units keep depth current (user's units are user-owned unless delegated)
   const sid = userSchool(w), c = userCoach(w);
+  const thin = w.fastSim && Math.floor(w.day / 7) % 2 === 1; // fast-forward: depth charts every other week
   for (const pr of Object.values(w.programs)) {
+    if (thin) continue;
     if (pr.id !== sid) autoDepth(w, pr.id);
     else {
       const keep: ('offense' | 'defense' | 'special')[] = [];
@@ -256,7 +264,7 @@ function weeklySunday(w: WorldState) {
     }
   }
   if (w.phase === 'regular' || w.phase === 'preseason') {
-    withRng(w, (rng) => { if ((w.day % 28) < 7) rebuildBoards(w, rng, sid, userAuth(w)); midseasonCheck(w, rng); });
+    withRng(w, (rng) => { if ((w.day % 28) < 7 && !w.fastSim) rebuildBoards(w, rng, sid, userAuth(w)); midseasonCheck(w, rng); });
     updateUserInterest(w);
   }
   // scouting report for the user's next opponent
@@ -273,7 +281,7 @@ function weeklySunday(w: WorldState) {
 }
 
 function practiceDay(w: WorldState) {
-  if (w.phase === 'offseason') return;
+  if (w.phase === 'offseason' || w.fastSim) return;
   const sid = userSchool(w), c = userCoach(w);
   withRng(w, (rng) => {
     const key = `${w.season}:${w.day}`;
@@ -331,13 +339,15 @@ export function confStandings(w: WorldState, confId: string, season = w.season):
   const recs = allRecords(w, season);
   const ids = Object.values(w.schools).filter((s) => s.conference === confId).map((s) => s.id);
   const pct = (a: number, b: number) => (a + b ? a / (a + b) : 0);
-  const h2h = (a: string, b: string) => {
-    let s = 0;
-    for (const g of Object.values(w.games)) if (g.season === season && g.status === 'final' && g.result && ((g.homeId === a && g.awayId === b) || (g.homeId === b && g.awayId === a))) {
-      const aw = (g.homeId === a ? g.result.home - g.result.away : g.result.away - g.result.home) > 0; s += aw ? 1 : -1;
-    }
-    return s;
-  };
+  // head-to-head results inside the conference, indexed once
+  const inConf = new Set(ids), pair = new Map<string, number>();
+  for (const g of Object.values(w.games)) {
+    if (g.season !== season || g.status !== 'final' || !g.result || !inConf.has(g.homeId) || !inConf.has(g.awayId)) continue;
+    const hw = g.result.home > g.result.away ? 1 : -1;
+    pair.set(`${g.homeId}|${g.awayId}`, (pair.get(`${g.homeId}|${g.awayId}`) ?? 0) + hw);
+    pair.set(`${g.awayId}|${g.homeId}`, (pair.get(`${g.awayId}|${g.homeId}`) ?? 0) - hw);
+  }
+  const h2h = (a: string, b: string) => pair.get(`${a}|${b}`) ?? 0;
   const rows = ids.map((id) => ({ ...recs[id] }));
   rows.sort((x, y) => {
     const d = pct(y.cw, y.cl) - pct(x.cw, x.cl); if (Math.abs(d) > 1e-9) return d;
@@ -385,7 +395,7 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
     }
     case 'early-signing': withRng(w, (rng) => signingDay(w, rng, false)); break;
     case 'cfp-selection': cfpSelection(w, r); bowlSelection(w, r); break;
-    case 'cfp-rank': cfpReveal(w, false); break;
+    case 'cfp-rank': if (!w.fastSim) cfpReveal(w, false); break;
     case 'heisman-finalists': heismanFinalists(w); break;
     case 'awards': if (ev.label === 'Awards announced') awards(w); else awardsShow(w); break; // older saves keep the old event
     case 'heisman': heismanCeremony(w); break;
@@ -626,15 +636,18 @@ export function archiveSeason(w: WorldState) {
     coachingChanges: w.news.filter((n) => n.season === w.season && n.kind === 'carousel').map((n) => n.text).slice(0, 80),
     awards: w.news.filter((n) => n.season === w.season && n.kind === 'awards').map((n) => n.text),
   });
+  const byTeam = new Map<string, GameRef[]>();
+  for (const g of Object.values(w.games)) if (g.season === w.season && g.status === 'final') for (const id of [g.homeId, g.awayId]) { const a = byTeam.get(id); if (a) a.push(g); else byTeam.set(id, [g]); }
   for (const pr of Object.values(w.programs)) {
     const rec = recs[pr.id];
-    const box = Object.values(w.games).filter((g) => g.season === w.season && g.status === 'final' && (g.homeId === pr.id || g.awayId === pr.id)).map((g) => w.boxes[g.result!.boxId]);
+    const mine = byTeam.get(pr.id) ?? [];
+    const box = mine.map((g) => w.boxes[g.result!.boxId]).filter(Boolean);
     const offPlays = box.reduce((a, b) => a + (b.homeId === pr.id ? b.team.home.plays : b.team.away.plays), 0);
     const offYds = box.reduce((a, b) => a + (b.homeId === pr.id ? b.team.home.yds : b.team.away.yds), 0);
     const defPlays = box.reduce((a, b) => a + (b.homeId === pr.id ? b.team.away.plays : b.team.home.plays), 0);
     const defYds = box.reduce((a, b) => a + (b.homeId === pr.id ? b.team.away.yds : b.team.home.yds), 0);
     let post: string | undefined;
-    const pg = Object.values(w.games).filter((g) => g.season === w.season && g.kind !== 'regular' && g.status === 'final' && (g.homeId === pr.id || g.awayId === pr.id)).sort((a, b) => a.day - b.day);
+    const pg = mine.filter((g) => g.kind !== 'regular').sort((a, b) => a.day - b.day);
     if (pg.length) { const last = pg[pg.length - 1]; post = `${last.name}: ${winner(w, last.id) === pr.id ? 'W' : 'L'}`; }
     if (w.postseason.cfp?.champion === pr.id || w.postseason.fcs?.champion === pr.id) post = 'National champion';
     const sr: SeasonRecord = {
@@ -675,6 +688,7 @@ export function rollover(w: WorldState) {
       else if (p.academics < 35 && rng.chance(0.2)) reason = 'Academically ineligible';
       if (reason) departPlayer(w, p, reason);
     }
+    if (w.fastSim) quickClasses(w, rng);
     // 2. transfers already moved at commitment; 3. signed recruits enroll
     for (const pr of Object.values(w.prospects)) {
       if (pr.status === 'signed' && pr.signedWith && w.programs[pr.signedWith]) {
@@ -746,6 +760,7 @@ export function rollover(w: WorldState) {
     }
     expireCommitments(w);
     offseasonFinances(w, rng);
+    realignOffseason(w, rng);
   }));
   // 7. next season
   w.season += 1;
@@ -779,6 +794,29 @@ export function departPlayer(w: WorldState, p: Player, reason: string) {
 }
 
 /** Season stat lines keep only non-zero fields (gp always) so long careers don't bloat saves. */
+/** Fast-forward recruiting: each program signs a class sized to its departures, with talent set by
+ *  prestige, facilities and the head coach's recruiting. */
+function quickClasses(w: WorldState, rng: Rng) {
+  for (const pr of Object.values(w.programs)) {
+    const s = w.schools[pr.id];
+    const roster = pr.roster.filter((id) => w.players[id]?.schoolId === pr.id);
+    const n = clamp(rosterTarget(s) - roster.length, 12, 26);
+    const hc = w.coaches[pr.staff.HC ?? ''];
+    const scale = rosterTarget(s) / Object.values(ROSTER_TEMPLATE).reduce((a, b) => a + b, 0);
+    const counts: Record<string, number> = {};
+    for (const id of roster) counts[w.players[id].pos] = (counts[w.players[id].pos] ?? 0) + 1;
+    for (let i = 0; i < n; i++) {
+      const pos = (Object.keys(ROSTER_TEMPLATE) as Pos[]).map((p) => ({ p, gap: ROSTER_TEMPLATE[p] * scale - (counts[p] ?? 0) + rng.next() })).sort((a, b) => b.gap - a.gap)[0].p;
+      counts[pos] = (counts[pos] ?? 0) + 1;
+      const target = talentBase(s, pr.prestige) - 9 + ((hc?.attrs.recruiting ?? 50) - 55) / 6 + (pr.facilities - 50) / 15 + rng.normal(0, 4.5);
+      const p = makePlayer(rng, pos, Math.round(target), 1, pr.id, s.state);
+      p.eligUsed = 0; p.redshirtUsed = false; p.stars = clamp(Math.round((target - 38) / 7), 1, 5);
+      p.history.push(`Signed with ${s.name} (${w.season + 1} class)`);
+      w.players[p.id] = p; pr.roster.push(p.id);
+    }
+  }
+}
+
 function compactStats(st: SeasonStats): SeasonStats {
   const out: Partial<SeasonStats> = { gp: st.gp };
   for (const [k, v] of Object.entries(st)) if (v) (out as any)[k] = v;
@@ -803,6 +841,18 @@ function pruneOld(w: WorldState) {
     if (gp < 3) { delete w.archive.departedPlayers[id]; continue; }
     d.career = d.career.map((c) => ({ ...c, stats: compactStats(c.stats) }));
   }
+  // coaches long out of the game: keep anyone with a real head-coaching résumé, an award, or family ties
+  const parents = new Set(Object.values(w.coaches).map((c) => c.parentId).filter(Boolean));
+  for (const c of Object.values(w.coaches)) {
+    if (c.isUser || c.job || parents.has(c.id)) continue;
+    const notable = c.awards.length || c.history.filter((h) => h.role === 'HC').length >= 4;
+    const lastSeason = c.history[c.history.length - 1]?.season ?? 0;
+    const stale = lastSeason < w.season - 3 && w.season - 3 > 2026; // out of work three seasons
+    if (!(c.retired || c.age > 70 || (stale && c.age > 45))) continue;
+    if (notable && !(c.age > 85)) continue;
+    delete w.coaches[c.id];
+  }
+  for (const pr of Object.values(w.programs)) for (const v of pr.vacancy) v.candidates = v.candidates.filter((id) => w.coaches[id]);
   const dep = Object.keys(w.archive.departedPlayers);
   for (const id of dep.slice(0, Math.max(0, dep.length - 8000))) delete w.archive.departedPlayers[id]; // oldest first
   for (const k of Object.keys(w.processed)) if (k.startsWith('practice:') || k.startsWith('day:') || k.startsWith('sunday:') || k.startsWith('recruit:')) delete w.processed[k];

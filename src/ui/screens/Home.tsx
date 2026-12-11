@@ -9,6 +9,56 @@ import { Stadium } from '../components/art';
 import { available } from '../../sim/finance';
 import { unseenCeremonies } from '../../sim/honors';
 import { seedNote } from '../components/honors';
+import { unitTalent, grade, leaders, LEADER_CATS, recentRanked } from '../dash';
+import type { GameRef } from '../../sim/types';
+
+function Tile({ label, v, sub, meter, tone }: { label: string; v: string | number; sub?: string; meter?: number; tone?: 'good' | 'warn' | 'bad' }) {
+  return <div className={`tile ${tone ?? ''}`}><span className="eyebrow">{label}</span><b>{v}</b>{sub && <small>{sub}</small>}
+    {meter !== undefined && <i className="meter"><i style={{ width: `${Math.max(3, Math.min(100, meter))}%` }} /></i>}</div>;
+}
+
+/** Team-coloured result or preview card. */
+function GameCard({ g, me, label }: { g: GameRef; me: string; label: string }) {
+  const { w, go } = useW();
+  const opp = g.homeId === me ? g.awayId : g.homeId, o = w.schools[opp], m = w.schools[me];
+  const r = g.result, mine = r ? (g.homeId === me ? r.home : r.away) : 0, theirs = r ? (g.homeId === me ? r.away : r.home) : 0;
+  const rk = rankOf(w, opp), orec = teamRecord(w, opp);
+  return <button className="gcard" onClick={() => go(r ? 'calendar' : 'game')} style={{ ['--c1' as any]: m.colors[0], ['--c2' as any]: o.colors[0] }}>
+    <span className="eyebrow">{label} · {g.name ?? `Week ${g.week}`} · {dateLabel(g.day)}</span>
+    <div className="gc-row"><Logo id={me} /><b>{m.abbr}</b>{r && <span className={`gc-score ${mine > theirs ? 'w' : ''}`}>{mine}</span>}</div>
+    <div className="gc-row"><Logo id={opp} /><b>{rk <= 25 ? <small>#{rk} </small> : null}{o.abbr} <small className="muted">{orec.w}-{orec.l}</small></b>{r && <span className={`gc-score ${theirs > mine ? 'w' : ''}`}>{theirs}</span>}</div>
+    <span className="gc-foot">{r ? <><span className={`pill ${mine > theirs ? 'good' : 'bad'}`}>{mine > theirs ? 'W' : 'L'}{r.ot ? ` · ${r.ot}OT` : ''}</span> {g.homeId === me ? 'Home' : g.neutral ? 'Neutral' : 'Away'}</> : <>{g.homeId === me ? 'Home' : g.neutral ? 'Neutral site' : `at ${o.name}`} · {g.day - w.day <= 0 ? 'kickoff today' : `${g.day - w.day} days`}</>}</span>
+  </button>;
+}
+
+/** Scores from the latest week involving ranked teams, as a swipeable strip. */
+function Top25Strip() {
+  const { w, openSchool } = useW();
+  const sid = userSchool(w);
+  const sub = sid && w.schools[sid].subdivision === 'FCS' ? 'fcs' : 'fbs';
+  const { week, games } = recentRanked(w, sub);
+  if (!games.length) return null;
+  const top = w.rankings[sub];
+  const line = (id: string, pts: number, win: boolean) => { const i = top.indexOf(id); return <div className={`ts-line ${win ? 'w' : ''}`}><Logo id={id} sm /><button className="link" onClick={() => openSchool(id)}>{i >= 0 && i < 25 && <small>{i + 1} </small>}{w.schools[id].abbr}</button><b>{pts}</b></div>; };
+  return <section className="sect"><div className="sect-h"><h3>Top 25 results</h3><span className="muted">Week {week}</span></div>
+    <div className="hscroll">{games.map((g) => <div key={g.id} className="tscore">{line(g.awayId, g.result!.away, g.result!.away > g.result!.home)}{line(g.homeId, g.result!.home, g.result!.home > g.result!.away)}<span className="muted">Final{g.result!.ot ? ` · ${g.result!.ot}OT` : ''}</span></div>)}</div></section>;
+}
+
+/** League leaders carousel: one card per stat. */
+function Leaders() {
+  const { w, openPlayer } = useW();
+  const sid = userSchool(w);
+  const sub = sid ? w.schools[sid].subdivision : 'FBS';
+  const cats = LEADER_CATS.map((c) => ({ c, top: leaders(w, c.stat, sub) })).filter((x) => x.top.length);
+  if (!cats.length) return null;
+  return <section className="sect"><div className="sect-h"><h3>League leaders</h3><span className="muted">{sub} · {w.season}</span></div>
+    <div className="hscroll snap">{cats.map(({ c, top }) => { const p0 = w.players[top[0].id], s0 = w.schools[p0.schoolId!];
+      return <div key={c.key} className="leadcard" style={{ ['--tc' as any]: s0.colors[0] }}>
+        <span className="eyebrow">{c.label}</span>
+        <button className="lc-top" onClick={() => openPlayer(p0.id)}><Logo id={s0.id} size="lg" /><div><b>{p0.first} {p0.last}</b><small>{p0.pos} · {s0.name}</small><strong>{top[0].v.toLocaleString()}</strong><small>{c.fmt?.(p0.stats)}</small></div></button>
+        <ol start={2}>{top.slice(1).map((t) => { const p = w.players[t.id]; return <li key={t.id} className={p.schoolId === sid ? 'me' : ''}><button className="link" onClick={() => openPlayer(p.id)}>{p.first[0]}. {p.last}</button><span className="muted">{w.schools[p.schoolId!].abbr}</span><b>{t.v.toLocaleString()}</b></li>; })}</ol>
+      </div>; })}</div></section>;
+}
 
 export function Home() {
   const { w, go, bump, watch } = useW();
@@ -19,6 +69,7 @@ export function Home() {
   const inbox = [...w.inbox].reverse().filter((m) => filter === 'all' || (filter === 'unread' ? !m.read : m.action && !m.action.resolved)).slice(0, 80);
   const upcoming = sid ? Object.values(w.games).filter((g) => g.season === w.season && (g.homeId === sid || g.awayId === sid)).sort((a, b) => a.day - b.day) : [];
   const nextG = upcoming.find((g) => g.status !== 'final');
+  const lastG = [...upcoming].reverse().find((g) => g.status === 'final');
   const rec = sid ? teamRecord(w, sid) : null;
   const pr = sid ? w.programs[sid] : null;
   const myUnit = c.job?.role === 'OC' ? 'offense' : c.job?.role === 'DC' ? 'defense' : null;
@@ -45,12 +96,20 @@ export function Home() {
           </div>
         </div>;
       })()}
-      <div className="grid3">
-        <div className="card"><div className="kpi">{rec ? `${rec.w}-${rec.l}` : '—'}<small>Record · #{sid ? rankOf(w, sid) : '—'} {sid && w.schools[sid].subdivision}</small></div></div>
-        <div className="card"><div className="kpi">{Math.round(c.security)}<small>Job security (0–100)</small></div><Bar v={c.security} color={c.security < 35 ? '#c0261c' : c.security < 60 ? '#d97706' : '#1d8a3d'} /></div>
-        {sid && myUnit && <div className="card"><div className="kpi">{money(available(w, sid, myUnit))}<small>Uncommitted {myUnit} allocation</small></div></div>}
-        {sid && !myUnit && <div className="card"><div className="kpi">{money(available(w, sid, 'offense') + available(w, sid, 'defense'))}<small>Uncommitted athlete-comp allocation</small></div></div>}
-      </div>
+      {sid && pr && <div className="statgrid">
+        <Tile label="Record" v={rec ? `${rec.w}-${rec.l}` : '—'} sub={`${rankOf(w, sid) <= 25 ? `#${rankOf(w, sid)} in ${w.schools[sid].subdivision}` : 'Unranked'}`} />
+        <Tile label="Prestige" v={Math.round(pr.prestige)} sub={grade(pr.prestige)} meter={pr.prestige} />
+        <Tile label="Offense talent" v={unitTalent(w, sid, 'offense')} sub={grade(unitTalent(w, sid, 'offense'))} meter={unitTalent(w, sid, 'offense')} />
+        <Tile label="Defense talent" v={unitTalent(w, sid, 'defense')} sub={grade(unitTalent(w, sid, 'defense'))} meter={unitTalent(w, sid, 'defense')} />
+        <Tile label="Job security" v={Math.round(c.security)} sub={c.security < 35 ? 'Hot seat' : c.security < 60 ? 'Under watch' : 'Secure'} meter={c.security} tone={c.security < 35 ? 'bad' : c.security < 60 ? 'warn' : 'good'} />
+        <Tile label={myUnit ? `Open ${myUnit} NIL` : 'Open NIL pool'} v={money(myUnit ? available(w, sid, myUnit) : available(w, sid, 'offense') + available(w, sid, 'defense'))} sub="Uncommitted athlete comp" />
+      </div>}
+      {sid && <div className="gamecards">
+        {lastG ? <GameCard g={lastG} me={sid} label="Last game" /> : <div className="gcard empty"><span className="eyebrow">Last game</span><p className="muted">Season opener ahead.</p></div>}
+        {nextG ? <GameCard g={nextG} me={sid} label={userGameToday(w) ? 'Today' : 'Next game'} /> : <div className="gcard empty"><span className="eyebrow">Next game</span><p className="muted">No game scheduled.</p></div>}
+      </div>}
+      <Top25Strip />
+      <Leaders />
       {(() => {
         const h = w.honors && w.honors.season === w.season ? w.honors : undefined;
         const rv = h?.reveals[h.reveals.length - 1];

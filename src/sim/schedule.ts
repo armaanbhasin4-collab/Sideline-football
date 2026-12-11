@@ -145,6 +145,17 @@ export function generateSchedule(w: WorldState, r: Ruleset, rng: Rng): GameRef[]
       add(home, home === id ? opp : id, wk, false);
     }
   }
+  // last resort (odd slot counts after realignment): a short FBS team books an FCS opponent for a 12th game
+  for (const id of ids.filter((x) => w.schools[x].subdivision === 'FBS' && count.get(x)! < target(w.schools[x]) - 1)) {
+    const s = w.schools[id];
+    for (let wk = firstWeek(s); wk <= lastWeek(s) && count.get(id)! < target(s) - 1; wk++) {
+      if (busy.get(id)!.has(wk)) continue;
+      const opp = ids.filter((oid) => { const o = w.schools[oid];
+        return o.subdivision === 'FCS' && o.conference !== 'ivy' && !played.has(key(id, oid)) && !busy.get(oid)!.has(wk) && count.get(oid)! <= target(o) && wk <= lastWeek(o); })
+        .sort((a, b) => dist(s, w.schools[a]) - dist(s, w.schools[b]))[0];
+      if (opp) add(id, opp, wk, false);
+    }
+  }
   return games;
 }
 
@@ -168,7 +179,7 @@ export function validateSchedule(w: WorldState, season: number, r: Ruleset): str
   for (const s of Object.values(w.schools)) {
     const n = games.filter((g) => g.homeId === s.id || g.awayId === s.id).length;
     const t = s.conference === 'ivy' ? r.games.ivyGames : s.subdivision === 'FBS' ? r.games.fbsGames : r.games.fcsGames;
-    if (n > t) probs.push(`${s.id} has ${n} games (> ${t})`);
+    if (n > t + (s.subdivision === 'FCS' ? 1 : 0)) probs.push(`${s.id} has ${n} games (> ${t})`);
     if (n < t - 2) probs.push(`${s.id} has only ${n} games (target ${t})`);
   }
   return probs;

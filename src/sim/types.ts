@@ -91,6 +91,7 @@ export interface Coach {
   security: number; securityNotes: string[]; lastEval?: Evaluation;
   relationships: Record<string, number>; // coachId -> -100..100
   retired?: boolean;
+  parentId?: string; // legacy careers: the coach's parent
 }
 
 export interface Evaluation {
@@ -218,7 +219,10 @@ export interface WorldState {
   counters: Record<string, number>; processed: Record<string, boolean>; // idempotency keys
   postseason: PostseasonState;
   honors?: SeasonHonors; // absent in saves from before rankings reveals
+  realignment?: { pending: RealignMove[]; history: RealignMove[] };
+  fastSim?: boolean; // fast-forwarding history: quick results, no user
 }
+export interface RealignMove { schoolId: string; from: string; to: string; fromSub: Subdivision; toSub: Subdivision; announced: number; effective: number; kind: 'reclassify' | 'power' }
 
 export interface CfpReveal { n: number; day: number; final: boolean; top25: string[]; prev?: string[]; seeds: string[]; autoIn: string[]; lastIn: string[]; firstOut: string[]; recs?: Record<string, string> }
 export interface HeismanVote { id: string; schoolId: string; line: string; first: number; second: number; third: number; pts: number }

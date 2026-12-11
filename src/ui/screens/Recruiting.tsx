@@ -8,9 +8,17 @@ import { available } from '../../sim/finance';
 import { dateLabel } from '../../data/ruleset2026';
 import { unitOfPos, type Pos, type Prospect } from '../../sim/types';
 import { SchoolLink } from '../components/common';
+import { grade, gradeClass } from '../dash';
 
 const POSS: Pos[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P'];
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+const Stars = ({ n }: { n: number }) => <span className="stars" aria-label={`${n} stars`}>{'★'.repeat(n)}<i>{'★'.repeat(Math.max(0, 5 - n))}</i></span>;
+/** Scouted potential: the true ceiling blurred by how well your staff knows the player. */
+function potGrade(p: Prospect, acc: number) {
+  let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  const noise = ((((h >>> 0) % 1000) / 1000) * 2 - 1) * (100 - acc) / 5;
+  return grade(p.pot + noise);
+}
 
 export function Recruiting() {
   const { w, bump, toast } = useW();
@@ -30,8 +38,8 @@ export function Recruiting() {
   const topSchools = (p: Prospect) => Object.entries(p.interest).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const status = (p: Prospect) => p.status === 'signed' ? <span className="pill good">Signed {w.schools[p.signedWith!]?.abbr}</span> : p.status === 'committed' ? <span className={`pill ${p.committedTo === sid ? 'good' : 'warn'}`}>Committed {w.schools[p.committedTo!]?.abbr}</span> : <span className="pill">Open</span>;
   const row = (p: Prospect) => { const e = scoutEst(w, p, sid); return <tr key={p.id} className={sel === p.id ? 'me' : ''} onClick={() => setSel(p.id)} style={{ cursor: 'pointer' }}>
-    <td><b>{p.first} {p.last}</b>{!userControls(w, p.pos) && ' 🔒'}</td><td>{p.pos}</td><td style={{ color: '#d97706' }}>{stars(p.stars)}</td><td>{p.hometown}, {p.state}</td>
-    <td className="num">{e.est}<span className="muted" style={{ fontSize: 11 }}> ±{Math.round((100 - e.acc) / 8)}</span></td>
+    <td><b>{p.first} {p.last}</b>{!userControls(w, p.pos) && ' 🔒'}</td><td>{p.pos}</td><td><Stars n={p.stars} /></td><td>{p.hometown}, {p.state}</td>
+    <td className="num">{e.est}<span className="muted" style={{ fontSize: 11 }}> ±{Math.round((100 - e.acc) / 8)}</span></td><td>{(() => { const g = potGrade(p, e.acc); return <span className={`grade ${gradeClass(g)}`} title="Scouted potential; sharper as you scout">{g}</span>; })()}</td>
     <td className="num">{Math.round(p.interest[sid] ?? 0)}</td><td>{topSchools(p).map(([s]) => w.schools[s]?.abbr).join(', ')}</td><td>{status(p)}</td></tr>; };
   const filtered = tab === 'search' ? pool.filter((p) => (pos === 'all' || p.pos === pos) && (!st || p.state === st) && p.stars >= minStars && (`${p.first} ${p.last} ${p.hometown}`).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.stars - a.stars || scoutEst(w, b, sid).est - scoutEst(w, a, sid).est).slice(0, 150) : [];
   const board = w.user.board.map((id) => w.prospects[id]).filter(Boolean);
@@ -51,7 +59,7 @@ export function Recruiting() {
       {tab === 'search' && <div className="row" style={{ marginBottom: 8 }}><input placeholder="Name or town" value={q} onChange={(e) => setQ(e.target.value)} /><select value={pos} onChange={(e) => setPos(e.target.value as any)}><option value="all">All positions</option>{POSS.map((x) => <option key={x}>{x}</option>)}</select>
         <input placeholder="State (e.g. TX)" value={st} maxLength={2} onChange={(e) => setSt(e.target.value.toUpperCase())} style={{ width: 110 }} /><select value={minStars} onChange={(e) => setMin(+e.target.value)}>{[0, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n ? `${n}★+` : 'Any stars'}</option>)}</select><span className="muted" style={{ fontSize: 12 }}>{filtered.length} shown</span></div>}
       <div className="grid2" style={{ gridTemplateColumns: p ? '1.4fr 1fr' : '1fr' }}>
-        {tab !== 'national' ? <div className="card" style={{ maxHeight: 620, overflow: 'auto' }}><table><thead><tr><th>Name</th><th>Pos</th><th>Stars</th><th>Home</th><th className="num">Est OVR</th><th className="num">Interest</th><th>Leaders</th><th>Status</th></tr></thead>
+        {tab !== 'national' ? <div className="card" style={{ maxHeight: 620, overflow: 'auto' }}><table><thead><tr><th>Name</th><th>Pos</th><th>Stars</th><th>Home</th><th className="num">Est OVR</th><th>Pot</th><th className="num">Interest</th><th>Leaders</th><th>Status</th></tr></thead>
           <tbody>{(tab === 'board' ? board : tab === 'class' ? mine : filtered).map(row)}</tbody></table>
           {tab === 'board' && board.length === 0 && <p className="muted">Your board is empty. Use “Find prospects” to add targets.</p>}</div>
           : <div className="card"><table><thead><tr><th>#</th><th>School</th><th className="num">Commits</th><th className="num">Points</th></tr></thead><tbody>{classRankings(w).slice(0, 50).map((r, i) => <tr key={r.id} className={r.id === sid ? 'me' : ''}><td>{i + 1}</td><td><SchoolLink id={r.id} /></td><td className="num">{r.count}</td><td className="num">{r.points}</td></tr>)}</tbody></table></div>}

@@ -48,6 +48,7 @@ export function App() {
   const [toastMsg, setToast] = useState<{ m: string; ok: boolean } | null>(null);
   const [modal, setModal] = useState<{ kind: 'player' | 'school' | 'coach'; id: string } | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
+  const [menu, setMenu] = useState(false);
   const [ceremony, setCeremony] = useState<Ceremony | null>(null);
   const [confirm, setConfirm] = useState<{ items: string[]; run: () => void } | null>(null);
   const [prefs, setPrefsState] = useState<Prefs>(() => ({ animSpeed: 1, reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, detail: 'basic', ...JSON.parse(ls.get('sideline-prefs') ?? '{}') }));
@@ -78,7 +79,7 @@ export function App() {
 
   if (!w) return <NewCareer onStart={(nw, id) => { setW(nw); setSaveId(id); setScreen('home'); setTimeout(() => saveWorld(nw, `${id}:auto`, `${userCoach(nw).first} ${userCoach(nw).last}`, 'auto', nw.schools[userSchool(nw)!]?.name ?? '', userCoach(nw).job?.role ?? '').catch(() => {}), 50); }} onLoad={(lw, id) => { setW(lw); setSaveId(id); }} />;
 
-  const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); window.scrollTo(0, 0); };
+  const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); setMenu(false); window.scrollTo(0, 0); };
   const ctx = { w, tick, bump, go, screen, arg, toast, load, openPlayer: (id: string) => setModal({ kind: 'player', id }), openSchool: (id: string) => setModal({ kind: 'school', id }), openCoach: (id: string) => setModal({ kind: 'coach', id }), save, prefs, setPrefs, watch: (c: Ceremony) => setCeremony(c) };
   const c = userCoach(w), sid = userSchool(w);
   const rec = sid ? teamRecord(w, sid) : null;
@@ -132,7 +133,7 @@ export function App() {
         if (e.altKey) { const n = NAV.find((x) => x.key === e.key); if (n) { go(n.s); e.preventDefault(); } }
       }}>
         {busy !== null && <div className="progress" aria-label="Simulating"><i style={{ width: `${busy * 100}%` }} /></div>}
-        <aside className="side">
+        <aside className={`side ${menu ? 'open' : ''}`}>
           <div className="brand"><b>SIDELINE</b><small>College Football Career</small></div>
           <nav className="nav" aria-label="Main">{NAV.map((n) => <button key={n.s} className={screen === n.s ? 'on' : ''} onClick={() => go(n.s)} title={`Alt+${n.key}`}><Icon name={n.s} />{n.label}<span className="k">{n.key}</span></button>)}</nav>
           <p className="meta">Ruleset {w.rulesetId}<br />Data {w.dataVersion}<br />Seasons after 2026 are alternate history.</p>
@@ -149,8 +150,10 @@ export function App() {
             <button className="go" onClick={() => tryAdvance('game')} disabled={busy !== null}>To game day ▸▸</button>
             {busy !== null && <button onClick={() => { stopRef.current = true; }}>Stop</button>}
           </div>
-          <Boundary key={screen + (arg ?? '')}><Screen /></Boundary>
+          <Boundary key={screen + (arg ?? '')}><div className="screen"><Screen /></div></Boundary>
         </main>
+        <nav className="tabbar" aria-label="Quick">{([['home', 'Home'], ['game', 'Game'], ['roster', 'Roster'], ['recruiting', 'Recruit']] as [Screen, string][]).map(([s2, l]) => <button key={s2} className={screen === s2 && !menu ? 'on' : ''} onClick={() => go(s2)}><Icon name={s2} />{l}</button>)}
+          <button className={menu ? 'on' : ''} onClick={() => { setMenu(!menu); window.scrollTo(0, 0); }}><Icon name="saves" />More</button></nav>
       </div>
       {modal && <Modal title={modal.kind === 'player' ? 'Player' : modal.kind === 'school' ? 'Program' : 'Coach'} onClose={() => setModal(null)}>
         {modal.kind === 'player' ? <PlayerProfile id={modal.id} /> : modal.kind === 'school' ? <SchoolProfile id={modal.id} /> : <CoachProfile id={modal.id} />}
