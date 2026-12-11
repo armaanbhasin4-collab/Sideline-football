@@ -2,9 +2,11 @@
 // them more than others, and the coach chooses what to sell. Phone calls, official-visit itineraries
 // and in-home visits all run through the same math: a strong grade in something he cares about
 // moves him; a weak grade in something he cares about can cost you.
-import type { Prospect, WorldState } from './types';
+import type { Pos, Prospect, Ratings, WorldState } from './types';
+/** Anyone being recruited: a high-school prospect or a player in the transfer portal. */
+export interface Target { id: string; pos: Pos; state: string; r: Ratings; stars: number; prefs?: Prospect['prefs'] }
 import { clamp } from './rng';
-import { STATE_LL, milesBetween, trueOvr } from './recruiting';
+import { STATE_LL, milesBetween } from './recruiting';
 import { overall } from './players';
 import { STARTERS } from './engine/context';
 import { tierOf, userCoach, userSchool } from './world';
@@ -36,7 +38,7 @@ const LETTERS: [number, string][] = [[93, 'A+'], [87, 'A'], [82, 'A-'], [77, 'B+
 export const letter = (v: number) => LETTERS.find(([t]) => v >= t)![1];
 
 /** One school's grade (0-100) in one category; the per-player ones need the prospect. */
-export function catScore(w: WorldState, sid: string, k: Cat, p?: Prospect): number {
+export function catScore(w: WorldState, sid: string, k: Cat, p?: Target): number {
   const s = w.schools[sid], pr = w.programs[sid];
   const tier = s.subdivision === 'FCS' ? 'fcs' : tierOf(s);
   const hc = w.coaches[pr.staff.HC ?? ''];
@@ -45,7 +47,7 @@ export function catScore(w: WorldState, sid: string, k: Cat, p?: Prospect): numb
   switch (k) {
     case 'pt': {
       if (!p) return 60;
-      const est = trueOvr(p);
+      const est = overall(p.r, p.pos);
       const better = (pr.depth[p.pos] ?? []).slice(0, STARTERS[p.pos] + 1).filter((id) => { const q = w.players[id]; return q && overall(q.r, q.pos) > est + 4 && q.eligUsed < 3; }).length;
       return clamp(98 - better * (90 / (STARTERS[p.pos] + 1.5)), 10, 98);
     }
@@ -71,21 +73,31 @@ export function catScore(w: WorldState, sid: string, k: Cat, p?: Prospect): numb
     }
   }
 }
-export const reportCard = (w: WorldState, sid: string, p?: Prospect) => CATS.map((c) => { const v = catScore(w, sid, c.key, p); return { ...c, v, g: letter(v) }; });
+export const reportCard = (w: WorldState, sid: string, p?: Target) => CATS.map((c) => { const v = catScore(w, sid, c.key, p); return { ...c, v, g: letter(v) }; });
 
-/** How much the prospect cares: 3 very, 2 important, 1 somewhat, 0 doesn't matter. */
-export function importance(p: Prospect): Record<Cat, number> {
-  const base: Record<Cat, number> = {
-    pt: p.prefs.playingTime, home: p.prefs.proximity, contender: p.prefs.prestige * 0.8, tradition: p.prefs.prestige * 0.6, campus: 0.5,
-    stadium: 0.55, pro: p.prefs.development * 0.9 + (p.stars >= 4 ? 0.3 : 0), tv: p.prefs.prestige * 0.5, academic: p.prefs.academics,
-    conf: p.prefs.prestige * 0.5, coachp: 0.5, stability: 0.45, facilities: p.prefs.development * 0.6, nil: p.prefs.money, scheme: p.prefs.scheme,
-  };
-  const ranked = (Object.keys(base) as Cat[]).map((k) => ({ k, v: base[k] + hash(p.id + k) * 0.6 })).sort((a, b) => b.v - a.v);
-  const out = {} as Record<Cat, number>;
-  ranked.forEach((r, i) => (out[r.k] = i < 3 ? 3 : i < 6 ? 2 : i < 10 ? 1 : 0));
-  return out;
+/** Portal players have no recruiting profile; derive one that leans on playing time. */
+export function prefsOf(p: Target): Prospect['prefs'] {
+  if (p.prefs) return p.prefs;
+  const h = (k: string) => hash(p.id + k);
+  return { proximity: 0.2 + h('px') * 0.8, prestige: 0.3 + h('pr') * 0.7, playingTime: 0.6 + h('pt') * 0.4, academics: h('ac') * 0.8, money: 0.2 + h('mo') * 0.8, scheme: 0.1 + h('sc') * 0.7, development: 0.2 + h('dv') * 0.7 };
 }
-export const IMP_LABEL = ['Doesn’t matter', 'Somewhat important', 'Important', 'Very important'];
+/** His five priorities, most important first. Everything else he doesn't weigh. */
+export function priorities(p: Target): Cat[] {
+  const pf = prefsOf(p);
+  const base: Record<Cat, number> = {
+    pt: pf.playingTime, home: pf.proximity, contender: pf.prestige * 0.8, tradition: pf.prestige * 0.6, campus: 0.5,
+    stadium: 0.55, pro: pf.development * 0.9 + (p.stars >= 4 ? 0.3 : 0), tv: pf.prestige * 0.5, academic: pf.academics,
+    conf: pf.prestige * 0.5, coachp: 0.5, stability: 0.45, facilities: pf.development * 0.6, nil: pf.money, scheme: pf.scheme,
+  };
+  return (Object.keys(base) as Cat[]).map((k) => ({ k, v: base[k] + hash(p.id + k) * 0.6 })).sort((a, b) => b.v - a.v).slice(0, 5).map((x) => x.k);
+}
+const RANK_W = [3, 2.6, 2.2, 1.8, 1.4];
+/** Weight of each category for him: 3 for his #1 priority down to 1.4 for #5, 0 if not in his top five. */
+export function importance(p: Target): Record<Cat, number> {
+  const pr = priorities(p);
+  return Object.fromEntries(CATS.map((c) => [c.key, pr.includes(c.key) ? RANK_W[pr.indexOf(c.key)] : 0])) as Record<Cat, number>;
+}
+export function impLabel(p: Target, k: Cat) { const i = priorities(p).indexOf(k); return i < 0 ? 'Doesn’t care' : `#${i + 1} priority`; }
 
 /** What the user's staff has learned about a prospect's priorities. */
 export function known(w: WorldState, pid: string): Set<Cat> { return new Set(((w.user.pitch ??= {})[pid]?.known ?? []) as Cat[]); }
@@ -94,7 +106,7 @@ export const visited = (w: WorldState, pid: string) => (w.user.pitch ?? {})[pid]
 
 export interface PitchLine { cat: Cat; grade: string; imp: number; gain: number; text: string }
 /** Interest change from selling one category to him. Repeating a topic wears thin. */
-function sell(w: WorldState, p: Prospect, k: Cat, mult: number): PitchLine {
+function sell(w: WorldState, p: Target, k: Cat, mult: number): PitchLine {
   const sid = userSchool(w)!, r = rec(w, p.id);
   const v = catScore(w, sid, k, p), imp = importance(p)[k];
   const skill = 0.7 + userCoach(w).attrs.recruiting / 150;
@@ -104,30 +116,32 @@ function sell(w: WorldState, p: Prospect, k: Cat, mult: number): PitchLine {
   r.pitched[k] = (r.pitched[k] ?? 0) + 1;
   if (!r.known.includes(k)) r.known.push(k);
   const g = letter(v);
-  const text = imp === 0 ? `He shrugged at ${catLabel(k).toLowerCase()}. Not what he's looking for.`
-    : gain >= 3.5 ? `He lit up talking about ${catLabel(k).toLowerCase()} (${g}). ${IMP_LABEL[imp]} to him.`
-    : gain > 0.8 ? `${catLabel(k)} (${g}) landed. ${IMP_LABEL[imp]} to him.`
-    : gain > -0.8 ? `${catLabel(k)} (${g}) didn't move him much.`
-    : `Bad sell: ${catLabel(k).toLowerCase()} is ${IMP_LABEL[imp].toLowerCase()} to him, and your ${g} didn't stand up to his other options.`;
+  const lab = impLabel(p, k);
+  const text = imp === 0 ? `He shrugged at ${catLabel(k).toLowerCase()}. It isn't in his top five.`
+    : gain >= 3.5 ? `He lit up talking about ${catLabel(k).toLowerCase()} (${g}), his ${lab}.`
+    : gain > 0.8 ? `${catLabel(k)} (${g}) landed: his ${lab}.`
+    : gain > -0.8 ? `${catLabel(k)} (${g}) didn't move him much, even as his ${lab}.`
+    : `Bad sell: ${catLabel(k).toLowerCase()} is his ${lab}, and your ${g} didn't stand up to his other options.`;
   return { cat: k, grade: g, imp, gain, text };
 }
-function apply(w: WorldState, p: Prospect, lines: PitchLine[], base: number) {
+function apply(w: WorldState, p: Target & { interest?: Record<string, number> }, lines: PitchLine[], base: number) {
   const sid = userSchool(w)!;
   const total = base + lines.reduce((a, l) => a + l.gain, 0);
-  p.interest[sid] = clamp((p.interest[sid] ?? 0) + total, 0, 100);
+  const into = p.interest ?? ((w.user.portalInterest ??= {})[p.id] ??= {});
+  into[sid] = clamp((into[sid] ?? 0) + total, 0, 100);
   return Math.round(total * 10) / 10;
 }
 /** On the first call he tells you what matters most. */
-function revealTop(w: WorldState, p: Prospect) {
-  const r = rec(w, p.id), imp = importance(p);
-  const top = (Object.keys(imp) as Cat[]).filter((k) => imp[k] === 3 && !r.known.includes(k));
-  if (top.length) { r.known.push(top[0]); return `He told you ${catLabel(top[0]).toLowerCase()} is a top priority.`; }
+function revealTop(w: WorldState, p: Target) {
+  const r = rec(w, p.id);
+  const top = priorities(p).filter((k) => !r.known.includes(k));
+  if (top.length) { r.known.push(top[0]); return `He told you ${catLabel(top[0]).toLowerCase()} is his ${impLabel(p, top[0])}.`; }
   return '';
 }
 
 export function canCall(w: WorldState, pid: string) { const r = (w.user.pitch ?? {})[pid]; return !r || w.day - r.lastCall >= 7; }
 /** Phone call (1h, weekly): pitch up to two topics. */
-export function pitchCall(w: WorldState, p: Prospect, topics: Cat[]) {
+export function pitchCall(w: WorldState, p: Target & { interest?: Record<string, number> }, topics: Cat[]) {
   const r = rec(w, p.id); r.lastCall = w.day;
   const first = r.known.length === 0;
   const lines = topics.slice(0, 2).map((k) => sell(w, p, k, 1));

@@ -19,13 +19,15 @@ export function computeDissatisfaction(w: WorldState, p: Player): { value: numbe
   const reasons: string[] = [];
   let v = p.dissatisfaction * 0.5;
   const rank = depthRank(w, p), n = STARTERS[p.pos];
-  if (rank >= n && ovr(p) >= 60 && p.eligUsed >= 1) { v += 25 + (rank - n) * 4; reasons.push(`buried on the depth chart (#${rank + 1} at ${p.pos})`); }
+  if (rank >= n && ovr(p) >= 55 && p.eligUsed >= 1) { v += 25 + (rank - n) * 4; reasons.push(`buried on the depth chart (#${rank + 1} at ${p.pos})`); }
   if (p.morale < 50) { v += (50 - p.morale) * 0.6; reasons.push('low morale'); }
   const broken = p.promises.map((id) => w.promises[id]).filter((x) => x?.status === 'broken').length;
   if (broken) { v += broken * 25; reasons.push('a broken promise'); }
   if (p.familiarity < 35) { v += 8; reasons.push('poor fit in the current scheme'); }
   const pr = w.programs[p.schoolId!];
   if (pr && tierOf(w.schools[pr.id]) !== 'power' && ovr(p) >= 72) { v += 15; reasons.push('could move up to a bigger program'); }
+  let hh = 0; for (const ch of p.id + w.season) hh = (Math.imul(hh, 31) + ch.charCodeAt(0)) | 0;
+  if (((hh >>> 0) % 100) < 5 && p.eligUsed >= 1) { v += 40; reasons.push(p.state === w.schools[p.schoolId!]?.state ? 'wants a fresh start' : 'wants to be closer to home'); }
   if (p.nilAnnual > 0) v -= 20;
   if (pr && p.schoolId === userSchool(w)) { const st = nilStatus(w, p); if (st.mood === 'underpaid' && st.value > 60_000) { v += 14; reasons.push(`underpaid in NIL (earns ${Math.round(st.total / 1000)}K, worth about ${Math.round(st.value / 1000)}K)`); } }
   return { value: Math.round(clamp(v, 0, 100)), reasons };
@@ -70,9 +72,10 @@ export function portalStage(w: WorldState, rng: Rng, stage: 'season-end' | 'open
       } else p.portal = 'none';
     }
     addNews(w, 'portal', `Transfer portal opens: ${n} players entered on day one.`, [], []);
-    matchTransfers(w, rng);
+    if (w.fastSim) matchTransfers(w, rng); else buildPortalLists(w, rng);
   }
   if (stage === 'close') {
+    if (!w.fastSim) portalDaily(w, rng, true);
     matchTransfers(w, rng);
     for (const p of Object.values(w.players)) {
       if (p.portal !== 'entered') continue;
@@ -89,24 +92,62 @@ function userCanRetain(w: WorldState, p: Player) {
   return c.job.role === 'HC' || (u === 'offense' && c.job.authority.offenseRecruit) || (u === 'defense' && c.job.authority.defenseRecruit);
 }
 
+/** How much a school wants (and appeals to) a portal player; null if it has no use for him. */
+export function portalFit(w: WorldState, p: Player, sid: string, rng: Rng | null): number | null {
+  const pr = w.programs[sid];
+  if (sid === p.schoolId) return null;
+  const d = pr.depth[p.pos] ?? [];
+  const n = STARTERS[p.pos];
+  const worstStarter = d.slice(0, n).map((id) => w.players[id]).filter(Boolean).map(ovr);
+  const bar = worstStarter.length < n ? 0 : Math.min(...worstStarter);
+  if (ovr(p) < bar + 2) return null;
+  if (w.schools[sid].aid === 'need-based' && p.academics < 75) return null;
+  const s = w.schools[sid];
+  return pr.prestige * 0.6 + (ovr(p) - bar) * 1.5 + (s.state === p.state ? 8 : 0) + (pr.finances.participatesRevShare ? 10 : 0) + (rng ? rng.next() * 15 : 7);
+}
+
+/** Live portal: each player names his Top 5 suitors and decides over the window (Top 3 near the end). */
+function buildPortalLists(w: WorldState, rng: Rng) {
+  const [a, b] = rulesetFor(w).portal.windows[0];
+  for (const p of Object.values(w.players)) {
+    if (p.portal !== 'entered') continue;
+    const sc: Record<string, number> = {};
+    for (const pr of Object.values(w.programs)) { const f = portalFit(w, p, pr.id, rng); if (f !== null) sc[pr.id] = f; }
+    p.portalScore = sc;
+    p.portalList = Object.keys(sc).sort((x, y) => sc[y] - sc[x]).slice(0, 5);
+    p.portalDecide = Math.min(b - 1, Math.max(w.day + 2, Math.round(a + (b - a) * clamp(rng.normal(ovr(p) >= 72 ? 0.55 : 0.4, 0.25), 0.1, 0.95))));
+  }
+}
+/** The user's pitches count toward his choice; a school he can use but didn't list can get in with an offer. */
+export function portalTotal(w: WorldState, p: Player, sid: string) {
+  const base = p.portalScore?.[sid] ?? portalFit(w, p, sid, null);
+  if (base === null || base === undefined) return null;
+  return base + (w.user.portalInterest?.[p.id]?.[sid] ?? 0) * 0.9;
+}
+export function portalDaily(w: WorldState, rng: Rng, closing = false) {
+  const sid = userSchool(w);
+  for (const p of Object.values(w.players)) {
+    if (p.portal !== 'entered' || !p.portalList || !p.portalDecide) continue;
+    const ranked = p.portalList.map((s) => ({ s, v: portalTotal(w, p, s) ?? -1 })).filter((x) => x.v >= 0).sort((x, y) => y.v - x.v);
+    if (p.portalList.length > 3 && w.day >= p.portalDecide - 4) {
+      const cut = ranked.slice(3).map((x) => x.s);
+      p.portalList = ranked.slice(0, 3).map((x) => x.s);
+      if (sid && cut.includes(sid) && w.user.portalInterest?.[p.id]) sendInbox(w, 'Recruiting staff', `${fullName(p)} cut us`, `${p.pos} ${fullName(p)} is down to ${p.portalList.map((s) => w.schools[s].abbr).join(', ')}.`, 'recruiting');
+    }
+    if (!closing && w.day < p.portalDecide) continue;
+    const pick = ranked.find((x) => p.portalList!.includes(x.s));
+    if (!pick) continue;
+    moveTransfer(w, p, pick.s);
+    if (pick.s === sid) sendInbox(w, 'Recruiting staff', `${fullName(p)} is coming`, `${p.pos} ${fullName(p)} (${ovr(p)} OVR) committed to us out of the portal.`, 'recruiting');
+  }
+}
+
 /** Schools evaluate portal players against real needs; the player chooses among offers. */
 export function matchTransfers(w: WorldState, rng: Rng) {
   const entered = Object.values(w.players).filter((p) => p.portal === 'entered').sort((a, b) => ovr(b) - ovr(a));
   for (const p of entered) {
-    const from = p.schoolId!;
     const offers: { sid: string; score: number }[] = [];
-    for (const pr of Object.values(w.programs)) {
-      if (pr.id === from) continue;
-      const d = pr.depth[p.pos] ?? [];
-      const n = STARTERS[p.pos];
-      const worstStarter = d.slice(0, n).map((id) => w.players[id]).filter(Boolean).map(ovr);
-      const bar = worstStarter.length < n ? 0 : Math.min(...worstStarter);
-      if (ovr(p) < bar + 2) continue;
-      if (w.schools[pr.id].aid === 'need-based' && p.academics < 75) continue;
-      const s = w.schools[pr.id];
-      const score = pr.prestige * 0.6 + (ovr(p) - bar) * 1.5 + (s.state === p.state ? 8 : 0) + (pr.finances.participatesRevShare ? 10 : 0) + rng.next() * 15;
-      offers.push({ sid: pr.id, score });
-    }
+    for (const pr of Object.values(w.programs)) { const score = portalFit(w, p, pr.id, rng); if (score !== null) offers.push({ sid: pr.id, score }); }
     if (!offers.length) continue;
     offers.sort((a, b) => b.score - a.score);
     const dest = offers[Math.min(offers.length - 1, rng.chance(0.7) ? 0 : 1)].sid;
@@ -122,7 +163,7 @@ export function moveTransfer(w: WorldState, p: Player, dest: string) {
   for (const pos of Object.keys(src.depth)) src.depth[pos] = src.depth[pos].filter((x) => x !== p.id);
   const dst = w.programs[dest];
   dst.roster.push(p.id); (dst.depth[p.pos] ??= []).push(p.id);
-  p.schoolId = dest; p.portal = 'none'; p.portalDest = undefined; p.nilAnnual = 0; p.familiarity = 20; p.dissatisfaction = 0; p.morale = 70;
+  p.schoolId = dest; p.portal = 'none'; p.portalDest = undefined; p.portalList = undefined; p.portalScore = undefined; p.portalDecide = undefined; p.nilAnnual = 0; p.familiarity = 20; p.dissatisfaction = 0; p.morale = 70;
   p.history.push(`Transferred from ${w.schools[from].name} to ${w.schools[dest].name} (${w.season})`);
   addNews(w, 'portal', `${p.pos} ${fullName(p)} transfers from ${w.schools[from].name} to ${w.schools[dest].name}.`, [from, dest], [p.id]);
 }

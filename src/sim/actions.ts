@@ -11,7 +11,7 @@ import { applyGameResult, createLive, resolveGameDay, rulesetFor, userGameToday,
 import { makeOffer, scoutEst, userControls, commitsTo, classLimit, rebuildBoards } from './recruiting';
 import { pitchCall, canCall, runVisit, runHomeVisit, visited, nextHomeGame, ACTIVITIES, VISIT_BASE_HOURS, VISIT_MAX_ACTS, type Cat, type PitchLine } from './pitch';
 import { canCommit, commit, requestSupport } from './finance';
-import { retentionTalk } from './portal';
+import { retentionTalk, portalTotal, portalFit } from './portal';
 import { respondToOffer, expressInterest } from './career';
 import { clamp } from './rng';
 import { sendInbox } from './news';
@@ -84,6 +84,8 @@ function recruitGuard(w: WorldState, pid: string): string | null {
   if (!userControls(w, p.pos)) return `Unauthorized: recruiting ${p.pos}s is handled by the ${unitOfPos(p.pos) === 'offense' ? 'offensive' : 'defensive'} staff.`;
   if (p.status === 'signed' || p.status === 'enrolled') return `${p.first} ${p.last} has already signed with ${w.schools[p.signedWith!]?.name}.`;
   if (w.day > rulesetFor(w).recruiting.nationalSigningDay) return 'The recruiting cycle is over.';
+  const sid = userSchool(w)!;
+  if (p.list && !p.list.includes(sid) && p.committedTo !== sid) return `${p.first} ${p.last} cut you from his Top ${p.listSize}.`;
   return null;
 }
 export function boardAdd(w: WorldState, pid: string): Result {
@@ -462,4 +464,37 @@ export function seedBoard(w: WorldState, n = 15): Result {
   const add = cands.slice(0, Math.max(0, Math.min(n, 40 - w.user.board.length)));
   for (const p of add) w.user.board.push(p.id);
   return add.length ? ok(`Added ${add.length} targets from the head coach's list.`) : no('No open targets at your positions right now.');
+}
+
+// ---------------------------------------------------------------- transfer portal recruiting
+function portalGuard(w: WorldState, pid: string): string | null {
+  const p = w.players[pid]; const sid = userSchool(w);
+  if (!p || !sid) return 'Not available.';
+  if (p.portal !== 'entered' || !p.portalList) return `${p.first} ${p.last} is not in the portal right now.`;
+  if (!userControls(w, p.pos)) return `Recruiting ${p.pos}s belongs to the ${unitOfPos(p.pos)} staff.`;
+  if (p.portalList.length <= 3 && !p.portalList.includes(sid)) return `He's down to his final three and you're not on it.`;
+  return null;
+}
+/** Call a portal player and pitch two topics (1h, weekly). */
+export function portalPitch(w: WorldState, pid: string, topics: Cat[]): Result {
+  const g = portalGuard(w, pid); if (g) return no(g);
+  if (!canCall(w, pid)) return no('You already called him this week.');
+  const e = spendHours(w, 1); if (e) return no(e);
+  const p = w.players[pid];
+  const r = pitchCall(w, { id: p.id, pos: p.pos, state: p.state, r: p.r, stars: p.stars }, topics.length ? topics : (['pt'] as Cat[]));
+  logPitch(w, pid, 'Portal call', r);
+  return ok(`Call: ${r.total >= 0 ? '+' : ''}${r.total}. ${r.lines.map((l) => l.text).join(' ')} ${r.tip}`.trim());
+}
+/** Offer a portal player a spot; you get onto his list if you can use him and he likes you more than his weakest suitor. */
+export function portalOffer(w: WorldState, pid: string): Result {
+  const g = portalGuard(w, pid); if (g) return no(g);
+  const sid = userSchool(w)!, p = w.players[pid];
+  if (p.portalList!.includes(sid)) return no(`You're already on his list.`);
+  const mine = portalTotal(w, p, sid);
+  if (mine === null) return no(`He wouldn't start for you: your depth chart at ${p.pos} is already better.`);
+  (p.portalScore ??= {})[sid] = portalFit(w, p, sid, null)!;
+  if (p.portalList!.length < 5) { p.portalList!.push(sid); return ok(`Offer made. You're on his list.`); }
+  const weakest = p.portalList!.map((s) => ({ s, v: portalTotal(w, p, s) ?? 0 })).sort((a, b) => a.v - b.v)[0];
+  if (mine > weakest.v) { p.portalList = p.portalList!.map((s) => (s === weakest.s ? sid : s)); return ok(`Offer made. You bumped ${w.schools[weakest.s].name} off his Top ${p.portalList.length}.`); }
+  return no(`He thanked you, but you're not in his top ${p.portalList!.length} yet. Pitch him first.`);
 }

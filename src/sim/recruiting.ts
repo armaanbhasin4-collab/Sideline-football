@@ -7,7 +7,7 @@ import { firstName, lastName, hometownFor, STATE_TALENT, HS_SUFFIX } from './nam
 import { nextId, ROSTER_TEMPLATE, rosterTarget, tierOf, DATA } from './world';
 import { STARTERS } from './engine/context';
 import { OFF_POS, unitOfPos } from './types';
-import { addNews } from './news';
+import { addNews, sendInbox } from './news';
 import { rulesetFor } from './season';
 
 const POS_LIST = Object.keys(ROSTER_TEMPLATE) as Pos[];
@@ -169,6 +169,7 @@ export function recruitingWeek(w: WorldState, rng: Rng, userSchool: string | nul
     const commits = pr.classCommits;
     for (const p of board) {
       if (p.status === 'committed' && p.committedTo !== pr.id && rng.chance(0.6)) continue;
+      if (p.list && !p.list.includes(pr.id)) continue; // cut from his list
       const ap = appeal(w, p, pr.id);
       p.interest[pr.id] = clamp((p.interest[pr.id] ?? 0) + per * ap * rng.float(0.6, 1.4), 0, 100);
       // scouting improves with attention
@@ -182,6 +183,7 @@ export function recruitingWeek(w: WorldState, rng: Rng, userSchool: string | nul
     }
     void s;
   }
+  narrowLists(w, userSchool);
   // decisions
   for (const p of Object.values(w.prospects)) {
     if (p.status === 'open' && w.day >= p.decisionDay && p.offers.length) decide(w, p, rng);
@@ -228,8 +230,31 @@ function admitted(w: WorldState, p: Prospect, schoolId: string, rng: Rng): boole
   return rng.chance(pr);
 }
 
+/** As signing day nears, prospects narrow to a public Top 10, then Top 5, then Top 3. Schools that
+ *  are cut stop gaining ground and fade; he only commits to a school on his list. */
+export function narrowLists(w: WorldState, userSchool: string | null) {
+  for (const p of Object.values(w.prospects)) {
+    if (p.status !== 'open') continue;
+    const left = p.decisionDay - w.day;
+    const want = left <= 14 ? 3 : left <= 35 ? 5 : left <= 70 || p.offers.length >= 6 ? 10 : 0;
+    if (!want || (p.listSize && p.listSize <= want)) continue;
+    const pool = (p.list ?? Object.keys(p.interest)).filter((sid) => (p.interest[sid] ?? 0) > 4);
+    if (pool.length <= want) continue;
+    const score = (sid: string) => (p.interest[sid] ?? 0) + (p.offers.includes(sid) ? 12 : 0) + (p.visits.some((v) => v.schoolId === sid) ? 5 : 0);
+    const list = pool.sort((a, b) => score(b) - score(a)).slice(0, want);
+    const cut = (p.list ?? pool).filter((sid) => !list.includes(sid));
+    p.list = list; p.listSize = want;
+    for (const sid of cut) p.interest[sid] = (p.interest[sid] ?? 0) * 0.6;
+    const names = list.map((sid) => w.schools[sid].abbr).join(', ');
+    if (p.stars >= 4 || (userSchool && (list.includes(userSchool) || cut.includes(userSchool)) && w.user.board.includes(p.id)))
+      addNews(w, 'recruiting', `${p.stars}★ ${p.pos} ${p.first} ${p.last} (${p.hometown}, ${p.state}) is down to a Top ${want}: ${names}.`, list, [p.id]);
+    if (userSchool && cut.includes(userSchool) && w.user.board.includes(p.id))
+      sendInbox(w, 'Recruiting staff', `${p.first} ${p.last} cut us`, `${p.stars}★ ${p.pos} ${p.first} ${p.last} released his Top ${want} (${names}) and we're not on it. Take him off the board and put the hours elsewhere.`, 'recruiting');
+  }
+}
+
 function decide(w: WorldState, p: Prospect, rng: Rng) {
-  const ranked = [...p.offers].sort((a, b) => (p.interest[b] ?? 0) - (p.interest[a] ?? 0));
+  const ranked = [...p.offers].filter((sid) => !p.list || p.list.includes(sid)).sort((a, b) => (p.interest[b] ?? 0) - (p.interest[a] ?? 0));
   for (const sid of ranked) {
     if (commitsTo(w, sid) >= classLimit(w, sid)) continue;
     const lead = (p.interest[sid] ?? 0) - (p.interest[ranked[1] ?? ''] ?? 0);

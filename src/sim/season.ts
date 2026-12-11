@@ -15,7 +15,7 @@ import { aiPlan, resolvePractice } from './practice';
 import { generateClass, rebuildBoards, recruitingWeek, signingDay, recountCommits } from './recruiting';
 import { addNews, sendInbox } from './news';
 import { endRegularSeasonCareer, processSearches, applyPendingMove, seasonEndCareer, midseasonCheck, updateUserInterest } from './career';
-import { portalStage } from './portal';
+import { portalStage, portalDaily } from './portal';
 import { expireCommitments, offseasonFinances } from './finance';
 import type { Pos } from './types';
 import { resolvePromises } from './actions';
@@ -123,6 +123,7 @@ export function advanceDay(w: WorldState): AdvanceResult {
   if (d === 0) weeklySunday(w);
   if (d === 3 && !w.fastSim) withRng(w, (rng) => { if (inRecruitingSeason(w)) recruitingWeek(w, rng, sid); });
   if (d === 4) practiceDay(w);
+  if (!w.fastSim) withRng(w, (rng) => portalDaily(w, rng));
   if (d === 1) { w.user.weeklyHoursUsed = 0; w.user.lastHoursReset = w.day; }
   // searches & offers move every few days
   if (d === 2 || d === 5) withRng(w, (rng) => processSearches(w, rng));

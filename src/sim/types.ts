@@ -62,6 +62,7 @@ export interface Player {
   dissatisfaction: number; // 0-100 drives portal entry
   portal: 'none' | 'considering' | 'entered' | 'committed';
   portalDest?: string;
+  portalList?: string[]; portalScore?: Record<string, number>; portalDecide?: number; // live portal recruitment: his top schools and decision day
   promises: string[];      // promise ids
   stats: SeasonStats; career: { season: number; schoolId: string; stats: SeasonStats }[];
   history: string[];       // human-readable notes ("Transferred from X")
@@ -156,6 +157,7 @@ export interface Prospect {
   scout: Record<string, { acc: number; est: number }>; // schoolId -> scouting accuracy 0-100 and estimated overall
   interest: Record<string, number>; // schoolId -> interest 0-100+
   offers: string[]; visits: { schoolId: string; day: number; done: boolean }[];
+  list?: string[]; listSize?: number; // his public Top 10 / 5 / 3 as his recruitment narrows
   status: 'open' | 'committed' | 'signed' | 'enrolled';
   committedTo?: string; signedWith?: string; decisionDay: number;
   prefs: { proximity: number; prestige: number; playingTime: number; academics: number; money: number; scheme: number; development: number };
@@ -205,6 +207,7 @@ export interface UserCareer {
   devReport?: { season: number; rows: { id: string; from: number; to: number }[] }; // last offseason's progression for the user's roster
   autoRecruit?: boolean; // the staff recruit the user's positions (board, visits, offers) like an AI program
   pitch?: Record<string, { known: string[]; pitched: Record<string, number>; lastCall: number; home?: boolean; visit?: string[] }>; // what the user's staff learned and pitched, per prospect
+  portalInterest?: Record<string, Record<string, number>>; // portal player id -> school -> interest built by the user's pitches
   pitchLog?: Record<string, { day: number; kind: string; total: number; lines: string[] }[]>; // recruiting conversations, per prospect
   watch?: string[]; // game ids the user wants to watch: advancing stops on their day
 }

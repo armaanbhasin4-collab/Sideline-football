@@ -3,6 +3,7 @@ import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
 import { setAutoRecruit, boardAdd, boardRemove, scout, offer, promise, compOffer, seedBoard } from '../../sim/actions';
 import { ProspectPitch, ReportCard } from '../components/Pitch';
+import { ScoutReport, VerdictTag } from '../components/ScoutReport';
 import { scoutEst, classLimit, positionNeeds, classSummary, classRankings, userControls } from '../../sim/recruiting';
 import { rulesetFor } from '../../sim/season';
 import { available } from '../../sim/finance';
@@ -36,12 +37,12 @@ export function Recruiting() {
   const act = (r: { ok: boolean; msg: string }) => { toast(r.msg, r.ok); bump(); };
   const sum = classSummary(w, sid), lim = classLimit(w, sid), needs = positionNeeds(w, sid);
   const myUnit = c.job?.role === 'OC' ? 'offense' : c.job?.role === 'DC' ? 'defense' : null;
-  const topSchools = (p: Prospect) => Object.entries(p.interest).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const topSchools = (p: Prospect, n = 3) => (p.list ? p.list.map((s) => [s, p.interest[s] ?? 0] as [string, number]) : Object.entries(p.interest).sort((a, b) => b[1] - a[1]).slice(0, n));
   const status = (p: Prospect) => p.status === 'signed' ? <span className="pill good">Signed {w.schools[p.signedWith!]?.abbr}</span> : p.status === 'committed' ? <span className={`pill ${p.committedTo === sid ? 'good' : 'warn'}`}>Committed {w.schools[p.committedTo!]?.abbr}</span> : <span className="pill">Open</span>;
   const row = (p: Prospect) => { const e = scoutEst(w, p, sid); return <tr key={p.id} className={sel === p.id ? 'me' : ''} onClick={() => setSel(p.id)} style={{ cursor: 'pointer' }}>
-    <td><b>{p.first} {p.last}</b>{!userControls(w, p.pos) && ' 🔒'}</td><td>{p.pos}</td><td><Stars n={p.stars} /></td><td>{p.hometown}, {p.state}</td>
+    <td><b>{p.first} {p.last}</b>{!userControls(w, p.pos) && ' 🔒'} <VerdictTag p={p} /></td><td>{p.pos}</td><td><Stars n={p.stars} /></td><td>{p.hometown}, {p.state}</td>
     <td className="num">{e.est}<span className="muted" style={{ fontSize: 11 }}> ±{Math.round((100 - e.acc) / 8)}</span></td><td>{(() => { const g = potGrade(p, e.acc); return <span className={`grade ${gradeClass(g)}`} title="Scouted potential; sharper as you scout">{g}</span>; })()}</td>
-    <td className="num">{Math.round(p.interest[sid] ?? 0)}</td><td>{topSchools(p).map(([s]) => w.schools[s]?.abbr).join(', ')}</td><td>{status(p)}</td></tr>; };
+    <td className="num">{Math.round(p.interest[sid] ?? 0)}</td><td>{p.list && <span className={`toplist ${p.list.includes(sid) ? 'in' : 'out'}`}>Top {p.listSize}</span>} {topSchools(p).slice(0, 3).map(([s]) => w.schools[s]?.abbr).join(', ')}{p.list && p.list.length > 3 ? '…' : ''}</td><td>{status(p)}</td></tr>; };
   const filtered = tab === 'search' ? pool.filter((p) => (pos === 'all' || p.pos === pos) && (!st || p.state === st) && p.stars >= minStars && (`${p.first} ${p.last} ${p.hometown}`).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.stars - a.stars || scoutEst(w, b, sid).est - scoutEst(w, a, sid).est).slice(0, 150) : [];
   const auto = !!w.user.autoRecruit;
   const board = [...new Set([...w.user.board, ...(auto ? w.programs[sid].board : [])])].map((id) => w.prospects[id]).filter((x) => x && (!auto || userControls(w, x.pos)));
@@ -75,9 +76,9 @@ export function Recruiting() {
           <div className="row"><h3 style={{ margin: 0 }}>{p.first} {p.last}</h3><span className="grow" /><button className="small" onClick={() => setSel(null)}>Close</button></div>
           <p className="muted" style={{ fontSize: 13, margin: '4px 0' }}>{p.pos} · {p.kind} · {p.hs}, {p.hometown}, {p.state} · <span style={{ color: '#d97706' }}>{stars(p.stars)}</span> · academics {p.academics}</p>
           <p style={{ fontSize: 13 }}>Your estimate: <b>{scoutEst(w, p, sid).est}</b> OVR (confidence {Math.round(scoutEst(w, p, sid).acc)}%). Decision expected around {dateLabel(p.decisionDay)}.</p>
-          <p style={{ fontSize: 13 }}>Cares most about: {Object.entries(p.prefs).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k.replace(/([A-Z])/g, ' $1').toLowerCase()).join(', ')}.</p>
-          <h3>Interest</h3>
-          {topSchools(p).map(([s, v]) => <div key={s} className="slider"><span><SchoolLink id={s} logo={false} /></span><div className="bar"><i style={{ width: `${Math.min(100, v)}%`, background: s === sid ? '#2563eb' : '#94a3b8' }} /></div><span>{Math.round(v)}</span></div>)}
+          <ScoutReport p={p} />
+          <h3>{p.list ? <>His Top {p.listSize}{!p.list.includes(sid) && <span className="pill bad" style={{ marginLeft: 8 }}>You were cut</span>}</> : 'Interest'}</h3>
+          {topSchools(p, 5).map(([s, v]) => <div key={s} className="slider"><span><SchoolLink id={s} logo={false} /></span><div className="bar"><i style={{ width: `${Math.min(100, v)}%`, background: s === sid ? '#2563eb' : '#94a3b8' }} /></div><span>{Math.round(v)}</span></div>)}
           {!topSchools(p).some(([s]) => s === sid) && <div className="slider"><span>You</span><div className="bar"><i style={{ width: `${Math.min(100, p.interest[sid] ?? 0)}%` }} /></div><span>{Math.round(p.interest[sid] ?? 0)}</span></div>}
           <p className="muted" style={{ fontSize: 12 }}>Offers from: {p.offers.map((o) => w.schools[o]?.abbr).join(', ') || 'none'} · Visits: {p.visits.map((v) => `${w.schools[v.schoolId]?.abbr}${v.done ? '' : ' (planned)'}`).join(', ') || 'none'}</p>
           {userControls(w, p.pos) && p.status !== 'signed' ? <>
