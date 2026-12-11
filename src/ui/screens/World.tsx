@@ -7,11 +7,12 @@ import { SchoolLink, Logo } from '../components/common';
 import { BoxView } from './GameDay';
 import type { GameRef, RealignMove } from '../../sim/types';
 import { realignment } from '../../sim/realign';
+import { toggleWatch } from '../../sim/actions';
 
 type Tab = 'rankings' | 'standings' | 'scores' | 'postseason' | 'news' | 'history' | 'records' | 'realignment' | 'schools';
 
 export function WorldScreen() {
-  const { w, arg, go, openSchool } = useW();
+  const { w, arg, go, openSchool, spectate, toast, bump } = useW();
   const sid = userSchool(w);
   const [tab, setTab] = useState<Tab>('rankings');
   const [sub, setSub] = useState<'fbs' | 'fcs'>(sid && w.schools[sid].subdivision === 'FCS' ? 'fcs' : 'fbs');
@@ -29,7 +30,8 @@ export function WorldScreen() {
     <span className="muted">{g.neutral ? 'vs' : '@'}</span>
     <span style={{ minWidth: 200 }}><SchoolLink id={g.homeId} rank /></span><b style={{ minWidth: 24 }} className="num">{g.result?.home ?? ''}</b>
     <span className="muted" style={{ fontSize: 11 }}>{g.result?.ot ? `${g.result.ot}OT · ` : ''}{g.name ?? (g.round ?? '')}{!g.result ? dateLabel(g.day) : ''}</span>
-    {g.result && <button className="small ghost" onClick={() => go('world', `box:${g.result!.boxId}`)}>box</button>}</div>;
+    {g.result && <button className="small ghost" onClick={() => go('world', `box:${g.result!.boxId}`)}>box</button>}
+    {!g.result && g.status === 'scheduled' && g.homeId !== sid && g.awayId !== sid && (g.day === w.day ? <button className="small go" onClick={() => spectate(g.id)}>Watch</button> : <button className={`small ${w.user.watch?.includes(g.id) ? 'primary' : 'ghost'}`} onClick={() => { const r = toggleWatch(w, g.id); toast(r.msg, r.ok); bump(); }}>{w.user.watch?.includes(g.id) ? '✓ watching' : '+ watch'}</button>)}</div>;
   const confs = Object.values(w.conferences).filter((c) => !c.id.startsWith('ind')).sort((a, b) => (a.subdivision === b.subdivision ? a.name.localeCompare(b.name) : a.subdivision === 'FBS' ? -1 : 1));
   const ps = w.postseason;
   const pgames = (ids: string[] | undefined) => (ids ?? []).map((id) => w.games[id]).filter(Boolean);
@@ -120,7 +122,7 @@ function Realignment() {
     <span className={`pill ${m.kind === 'power' ? 'warn' : 'good'}`}>{m.kind === 'power' ? 'Power move' : 'FCS → FBS'}</span></div>;
   const fbs = Object.values(w.schools).filter((s) => s.subdivision === 'FBS').length;
   return <div className="grid2">
-    <div className="card"><h3>Announced moves</h3>{ra.pending.length ? <div className="moves">{ra.pending.map(row)}</div> : <p className="muted">No moves pending. Strong FCS programs with big stadiums and winning records get FBS invitations; Group of Five standouts can be invited to Power conferences.</p>}</div>
+    <div className="card"><h3>Announced moves</h3>{ra.pending.length ? <div className="moves">{ra.pending.map(row)}</div> : <p className="muted">No moves pending. Strong FCS programs with big stadiums and winning records get FBS invitations. Schools only move up: nobody drops from FBS to FCS.</p>}</div>
     <div className="card"><h3>Completed moves</h3>{ra.history.length ? <div className="moves">{[...ra.history].reverse().map(row)}</div> : <p className="muted">None yet. FBS has {fbs} programs.</p>}
       <p className="muted" style={{ fontSize: 12 }}>Moves after 2026 are alternate history and don't predict real decisions. FBS now has {fbs} programs.</p></div>
   </div>;

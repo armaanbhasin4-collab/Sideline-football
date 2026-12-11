@@ -8,6 +8,7 @@ import { userCoach, userSchool, tierOf } from './world';
 import { unitOfPos } from './types';
 import { endCommitmentsFor, canCommit, commit } from './finance';
 import { departPlayer, rulesetFor } from './season';
+import { nilStatus } from './nil';
 
 export function depthRank(w: WorldState, p: Player): number {
   const d = w.programs[p.schoolId!]?.depth[p.pos] ?? [];
@@ -26,6 +27,7 @@ export function computeDissatisfaction(w: WorldState, p: Player): { value: numbe
   const pr = w.programs[p.schoolId!];
   if (pr && tierOf(w.schools[pr.id]) !== 'power' && ovr(p) >= 72) { v += 15; reasons.push('could move up to a bigger program'); }
   if (p.nilAnnual > 0) v -= 20;
+  if (pr && p.schoolId === userSchool(w)) { const st = nilStatus(w, p); if (st.mood === 'underpaid' && st.value > 60_000) { v += 14; reasons.push(`underpaid in NIL (earns ${Math.round(st.total / 1000)}K, worth about ${Math.round(st.value / 1000)}K)`); } }
   return { value: Math.round(clamp(v, 0, 100)), reasons };
 }
 

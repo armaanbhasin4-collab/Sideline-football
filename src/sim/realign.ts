@@ -1,10 +1,10 @@
-// Conference realignment: strong FCS programs reclassify to FBS, and Group of Five standouts
-// get invitations to Power conferences. Moves are announced a year ahead and take effect at rollover.
+// Conference realignment: strong FCS programs reclassify to FBS and join a nearby Group of Five league.
+// Moves only go up (FCS to FBS); they are announced a year ahead and take effect at rollover.
 // All of this is alternate history: nothing here predicts real decisions.
 import type { RealignMove, WorldState } from './types';
 import type { Rng } from './rng';
 import { addNews, sendInbox } from './news';
-import { POWER, tierOf, userSchool } from './world';
+import { userSchool } from './world';
 
 const G5 = ['aac', 'cusa', 'mac', 'mw', 'sbc', 'pac12'];
 
@@ -72,11 +72,5 @@ export function realignOffseason(w: WorldState, rng: Rng) {
     const to = bestHome(w, c.s.id, G5, 14);
     if (to) announce(c.s.id, to, 'reclassify');
   }
-  // Group of Five to Power: a standout program gets the call now and then
-  if (rng.chance(0.15)) {
-    const g5 = Object.values(w.schools).filter((s) => tierOf(s) === 'g5' && !moving.has(s.id) && s.conference !== 'ind-fbs' && !['army', 'navy', 'air-force'].includes(s.id))
-      .map((s) => ({ s, score: w.programs[s.id].prestige + recentWinPct(w, s.id, 4) * 40 + rng.normal(0, 5) }))
-      .sort((a, b) => b.score - a.score)[0];
-    if (g5) { const to = bestHome(w, g5.s.id, POWER, 18); if (to) announce(g5.s.id, to, 'power'); }
-  }
+  // Only upward moves from FCS to FBS: no school ever drops a level, and FBS conference lineups otherwise stay as they are.
 }

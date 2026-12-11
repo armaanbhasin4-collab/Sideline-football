@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useW, ls } from '../state';
 import { Field } from '../components/Field';
 import { Logo, SchoolLink, PlayerLink, Table, isLight } from '../components/common';
-import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan } from '../../sim/actions';
+import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl } from '../../sim/actions';
+import { TodaysGames } from '../components/Watch';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
 import { dirFor, absX } from '../../sim/engine/game';
@@ -33,12 +34,14 @@ export function GameDay() {
             <p className="muted">{next.name ?? `Week ${next.week}`} · {dateLabel(next.day)} · {w.schools[next.homeId].stadium}{next.neutral ? ' (neutral site)' : ''}</p>
             {today ? <div className="row">
               <button className="primary" onClick={() => { const r = startUserGame(w); toast(r.msg, r.ok); bump(); }}>Coach the game</button>
-              <button onClick={() => { const r = simUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Simulate (staff handles everything)</button>
+              <button onClick={() => { const r = watchUserGame(w); toast(r.msg, r.ok); bump(); }}>📺 Watch the sim</button>
+              <button onClick={() => { const r = simUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Sim to final</button>
             </div> : <p>Advance the calendar to game day ({next.day - w.day} days).</p>}
             <RoleSummary />
           </> : <p>No remaining games this season.</p>}
         </div>
         <STPlanCard />
+        <TodaysGames />
         {last && <div className="card"><h3>Last game</h3><BoxView boxId={last.result!.boxId} /><button className="small" onClick={() => go('world', 'box:' + last.result!.boxId)}>Full box score</button></div>}
       </div>
     );
@@ -127,8 +130,8 @@ function LiveGame() {
   // automatically run the opposite unit when it is not ours (coordinator spectating option)
   useEffect(() => {
     if (animating || g.phase === 'final') return;
-    if (need.kind === 'auto' && autoOpp) { const id = setTimeout(() => auto('my-unit'), prefs.reducedMotion ? 10 : 350); return () => clearTimeout(id); }
-  }, [need.kind, animating, autoOpp, g.events.length]);
+    if (need.kind === 'auto' && (autoOpp || g.watchMode)) { const id = setTimeout(() => auto(g.watchMode ? 'snap' : 'my-unit'), prefs.reducedMotion ? 10 : g.watchMode ? 500 / prefs.animSpeed : 350); return () => clearTimeout(id); }
+  }, [need.kind, animating, autoOpp, g.events.length, g.watchMode]);
 
   const scheme = OFF_SCHEMES[userCtx.offScheme];
   const defScheme = DEF_SCHEMES[userCtx.defScheme];
@@ -168,6 +171,10 @@ function LiveGame() {
         <div>
           {final ? <div className="card"><h3>Final</h3><p>{g.score.home === g.score.away ? 'Tie' : `${w.schools[g.score.home > g.score.away ? g.homeId : g.awayId].name} wins`} {Math.max(g.score.home, g.score.away)}-{Math.min(g.score.home, g.score.away)}{g.quarter > 4 ? ` (${g.quarter - 4}OT)` : ''}.</p>
             <button className="primary" onClick={() => { const r = finishUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Record result & continue</button></div>
+            : g.watchMode ? <div className="card watchcard"><span className="live-dot">WATCHING</span><h3 style={{ marginTop: 8 }}>Your staff has the call</h3>
+              <p className="muted" style={{ fontSize: 13 }}>Every snap plays out on the field. Take the headset back whenever you want.</p>
+              <div className="row"><button className="primary" onClick={() => { const r = takeControl(w); toast(r.msg, r.ok); bump(); }}>Take control</button>
+                <SpeedPicker /></div></div>
             : <CallPanel />}
           <div className="card" style={{ marginTop: 10 }}>
             <h3>Simulation</h3>
@@ -292,4 +299,10 @@ export function BoxView({ boxId }: { boxId: string }) {
     </tbody></table>
     <div style={{ fontSize: 12, marginTop: 6 }}>{(['passYds', 'rushYds', 'recYds', 'tkl'] as const).map((k) => <div key={k}><span className="muted">{k === 'passYds' ? 'Passing' : k === 'rushYds' ? 'Rushing' : k === 'recYds' ? 'Receiving' : 'Tackles'}:</span> {leaders(k).map(([id, s]) => <span key={id}><PlayerLink id={id} /> {s[k]} </span>)}</div>)}</div>
   </div>;
+}
+
+/** Animation speed, shared with Saves & Settings. */
+export function SpeedPicker() {
+  const { prefs, setPrefs } = useW();
+  return <div className="seg" role="group" aria-label="Speed">{[1, 2, 4].map((x) => <button key={x} className={prefs.animSpeed === x ? 'on' : ''} onClick={() => setPrefs({ ...prefs, animSpeed: x })}>{x}×</button>)}</div>;
 }

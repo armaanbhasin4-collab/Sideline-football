@@ -11,6 +11,7 @@ import { unseenCeremonies } from '../../sim/honors';
 import { seedNote } from '../components/honors';
 import { unitTalent, grade, leaders, LEADER_CATS, recentRanked } from '../dash';
 import type { GameRef } from '../../sim/types';
+import { TodaysGames } from '../components/Watch';
 
 function Tile({ label, v, sub, meter, tone }: { label: string; v: string | number; sub?: string; meter?: number; tone?: 'good' | 'warn' | 'bad' }) {
   return <div className={`tile ${tone ?? ''}`}><span className="eyebrow">{label}</span><b>{v}</b>{sub && <small>{sub}</small>}
@@ -110,6 +111,7 @@ export function Home() {
       </div>}
       <Top25Strip />
       <Leaders />
+      <div style={{ marginTop: 16 }}><TodaysGames compact /></div>
       {(() => {
         const h = w.honors && w.honors.season === w.season ? w.honors : undefined;
         const rv = h?.reveals[h.reveals.length - 1];

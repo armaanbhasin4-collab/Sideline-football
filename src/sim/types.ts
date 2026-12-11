@@ -66,6 +66,8 @@ export interface Player {
   stats: SeasonStats; career: { season: number; schoolId: string; stats: SeasonStats }[];
   history: string[];       // human-readable notes ("Transferred from X")
   nilAnnual: number;       // institutional compensation per year currently committed (USD)
+  ovrStart?: number;       // overall at the start of this season (development tracking)
+  ovrHist?: { s: number; o: number }[]; // overall at the start of each season
 }
 
 export type Role = 'HC' | 'OC' | 'DC' | 'ST' | 'POS';
@@ -200,6 +202,8 @@ export interface UserCareer {
   recommendations: { day: number; text: string }[];
   staffDeclined?: Record<string, number>; // coachId -> season they turned down the user's staff offer
   staffDeadMoney?: { season: number; amount: number }; // buyouts of fired assistants this season
+  devReport?: { season: number; rows: { id: string; from: number; to: number }[] }; // last offseason's progression for the user's roster
+  watch?: string[]; // game ids the user wants to watch: advancing stops on their day
 }
 
 export interface CalendarEvent { id: string; day: number; kind: string; label: string; done: boolean; data?: any }
@@ -303,6 +307,7 @@ export interface LiveGameState {
   userControls: { offense: boolean; defense: boolean; gameMgmt: boolean; special?: boolean } | null; userTeam: string | null;
   stPlan?: Record<string, STPlan>; // standing special-teams plan per team (absent = AI defaults)
   halftimeDone: boolean; pendingTwoPtTry?: boolean;
+  watchMode?: boolean; // the user is watching the sim of their own game (staff call everything)
   ctx: { home: any; away: any }; // GameTeamCtx snapshots (engine/context.ts)
   clockRunning: boolean; weather: { temp: number; wind: number; rain: boolean };
   memory: Record<string, Record<string, { n: number; y: number }>>; // per team: category -> results (AI learning within game)

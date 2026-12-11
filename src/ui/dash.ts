@@ -55,3 +55,16 @@ export function recentRanked(w: WorldState, sub: 'fbs' | 'fcs' = 'fbs', n = 12) 
   return { week, games };
 }
 const rk = (top: string[], id: string) => { const i = top.indexOf(id); return i < 0 ? 99 : i; };
+
+/** Development trait, as staff would describe it: driven by ceiling and work ethic. */
+export function devTrait(p: { pot: number; work: number }) {
+  if (p.pot >= 88 && p.work >= 70) return { label: 'Elite', cls: 'dt-elite' };
+  if (p.pot >= 80 || (p.pot >= 75 && p.work >= 80)) return { label: 'Star', cls: 'dt-star' };
+  if (p.pot >= 70 || p.work >= 80) return { label: 'Impact', cls: 'dt-impact' };
+  return { label: 'Normal', cls: 'dt-normal' };
+}
+/** Your own staff's read of a player's ceiling: close to the truth, with a little noise. */
+export function potRead(p: { id: string; pot: number }, blur = 4) {
+  let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return grade(p.pot + ((((h >>> 0) % 1000) / 1000) * 2 - 1) * blur);
+}

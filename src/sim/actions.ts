@@ -1,11 +1,11 @@
 // The single entry point for user actions. Every action is permission-checked HERE (engine side),
 // not just hidden in the UI, and uses the same rules/resources as the AI.
-import type { DefCall, OffCall, PracticePlan, Pos, WorldState, Unit, Promise_, STPlan } from './types';
+import type { DefCall, OffCall, PracticePlan, Pos, WorldState, Unit, Promise_, STPlan, LiveGameState } from './types';
 import { unitOfPos, DEFAULT_ST_PLAN } from './types';
 import { userCoach, userSchool, autoDepth } from './world';
 import { changeScheme, normalizeAlloc } from './practice';
 import { OFF_SCHEMES, DEF_SCHEMES, CONCEPTS, FORMATIONS } from './engine/playbook';
-import { currentNeed, step, other, type MgmtInput } from './engine/game';
+import { currentNeed, step, other, simulateToEnd, type MgmtInput } from './engine/game';
 import { aiFourth } from './engine/ai';
 import { applyGameResult, createLive, resolveGameDay, rulesetFor, userGameToday, withRng } from './season';
 import { makeOffer, scoutEst, userControls, commitsTo, classLimit } from './recruiting';
@@ -304,6 +304,49 @@ export function finishUserGame(w: WorldState): Result {
   applyGameResult(w, g);
   w.live = null;
   resolveGameDay(w, true); // other games on the same day (synchronized kickoff window); brackets advance even if ours was the only game
+  return ok('Final recorded.');
+}
+
+/** Watch the sim of the user's game: the staff call everything, snap by snap, until the user takes over. */
+export function watchUserGame(w: WorldState): Result {
+  const s = startUserGame(w); if (!s.ok) return s;
+  const live = w.live!;
+  live.watchMode = true;
+  live.userControls = { offense: false, defense: false, gameMgmt: false, special: false };
+  return ok('Kickoff! Your staff has the call; take over any time.');
+}
+/** Leave watch mode and take back the calls your job allows. */
+export function takeControl(w: WorldState): Result {
+  const g = w.live; if (!g || !g.watchMode) return no('Not watching a game.');
+  const c = userCoach(w);
+  g.watchMode = false;
+  g.userControls = { offense: !!c.job?.authority.callOffense && w.user.callOffense, defense: !!c.job?.authority.callDefense && w.user.callDefense, gameMgmt: !!c.job?.authority.gameManagement, special: !!c.job?.authority.specialTeams };
+  if (g.userControls.special) (g.stPlan ??= {})[g.userTeam!] = { ...DEFAULT_ST_PLAN, ...(w.user.stPlan ?? {}) };
+  return ok('You have the headset.');
+}
+/** Mark or unmark a scheduled game to watch; advancing stops on its day. */
+export function toggleWatch(w: WorldState, gameId: string): Result {
+  const g = w.games[gameId];
+  if (!g || g.status !== 'scheduled') return no('That game is not scheduled.');
+  const list = (w.user.watch ??= []);
+  const i = list.indexOf(gameId);
+  if (i >= 0) { list.splice(i, 1); return ok('Removed from your watch list.'); }
+  list.push(gameId);
+  return ok(`Added to your watch list: advancing stops on ${w.schools[g.awayId].abbr} at ${w.schools[g.homeId].abbr} day.`);
+}
+/** Spectate any game that kicks off today (not the user's). The UI steps the returned live game, then calls finishWatched. */
+export function spectate(w: WorldState, gameId: string): { ok: boolean; msg: string; live?: LiveGameState } {
+  const g = w.games[gameId];
+  if (!g || g.status !== 'scheduled') return no('That game is not available.');
+  if (g.day !== w.day) return no('You can only watch games that kick off today.');
+  const sid = userSchool(w);
+  if (sid && (g.homeId === sid || g.awayId === sid)) return no('Use Game Day for your own game.');
+  return { ok: true, msg: 'Kickoff!', live: createLive(w, gameId) };
+}
+export function finishWatched(w: WorldState, live: LiveGameState): Result {
+  if (live.phase !== 'final') simulateToEnd(live, rulesetFor(w));
+  applyGameResult(w, live);
+  w.user.watch = (w.user.watch ?? []).filter((id) => id !== live.gameId);
   return ok('Final recorded.');
 }
 

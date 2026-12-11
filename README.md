@@ -44,10 +44,17 @@ Every push to the default branch redeploys, and pull requests get preview URLs.
 
 App-style dashboard: big screen titles, rounded cards, a team stat grid (prestige, offense and defense talent, job security), team-colored last-game and next-game cards, a swipeable Top 25 results strip and a league leaders carousel. Recruiting shows star ratings and a scouted letter-grade potential that sharpens as you scout. On phones a bottom tab bar replaces the sidebar. Stadium-and-turf styling: an illustrated stadium hero painted in your school's colors, shield badges for every program, a broadcast-style scorebug, a striped turf field with end-zone art, hash marks and pylons, and a sidebar with icons. Fonts (Graduate, Saira Condensed, Barlow) load from Google Fonts; without a connection the game falls back to system fonts.
 
+## Watching games, NIL and player development
+
+- **Watch the sim:** on game day, pick Coach the game, 📺 Watch the sim or Sim to final. Watching plays every snap on the animated field with your staff making the calls, at 1×, 2× or 4×. Press Take control at any point to grab the headset.
+- **Watch other games:** Game Day, Home and National World → scores list the day's games with a Watch button. The spectator view shows the field, the scorebug, scoring plays and team stats; leaving early simulates the rest, so the result always counts. Add a later game to your watch list and advancing stops on that day.
+- **NIL screen:** every player has a market value (talent, position, production, recruiting stars, awards, the school's market). That is set against what they earn: your revenue-share deal plus outside brand deals from the collective. Underpaid players lose morale and become portal risks. You can offer revenue-share deals from your allocation (1–4 seasons). As head coach you can host a collective fundraiser once a month to grow brand money.
+- **Player development:** players grow through practice, playing time, staff teaching and facilities during the season, and most over the summer. The roster shows each player's change since August, a scouted potential grade and a development trait (Elite, Star, Impact, Normal). Roster → Development lists this season's risers with trend lines, and an offseason progression report arrives in your inbox each summer.
+
 ## Coaching ladder, realignment and legacy careers
 
 - **Coaching ladder:** jobs sit on rungs: FCS coordinator, FCS head coach, Group of Five coordinator, G5 head coach or Power coordinator, elite coordinator, Power head coach, elite head coach. A coach can only be hired about two rungs above the best job they've held (three with a strong reputation), so an FCS head coach can't jump straight to Georgia. The job board explains why a job is out of reach.
-- **Conference realignment:** strong FCS programs (big stadiums, winning records, fan support) can reclassify to FBS and join the nearest Group of Five league, and G5 standouts can be invited to Power conferences. Moves are announced a season ahead and shown in National World → realignment. Service academies stay put. All of this is alternate history.
+- **Conference realignment:** strong FCS programs (big stadiums, winning records, fan support) can reclassify to FBS and join the nearest Group of Five league. Moves only go up: no school ever drops from FBS to FCS, and FBS lineups otherwise stay as they are. Moves are announced a season ahead and shown in National World → realignment. All of this is alternate history.
 - **Randomize:** one click picks a random coach, school, role, schemes and background.
 - **Start in the future:** simulate 20–30 seasons of history first (about a minute in the browser, using a simplified quick-result model), then start as the son or daughter of one of that era's legendary head coaches. You can take over their job, join their staff, or pick any program. You can also start on your own name.
 - **Pass the whistle:** from Staff & Career → Retire & legacy, retire your coach and hand the career to their kid, now or after skipping ahead 20–30 years.
@@ -127,7 +134,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **51 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff).
+- `npm test`: **55 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -184,14 +191,14 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
   - Resolved from a call plus kicker, punter and special teams coordinator ratings. There are no individual coverage-unit players or return formations.
   - AI staffs choose a plan per game from their personnel, the opponent's returner and punter, the weather and the head coach's aggressiveness. They don't change it mid-game, and they don't call fakes or surprise onside kicks.
   - Fakes resolve as one designed run or pass, not a full play.
-- **Postseason:** bowl selection follows contracts and pecking order but ignores travel and ticket politics. The NIL market is an index, not individual deals.
+- **Postseason:** bowl selection follows contracts and pecking order but ignores travel and ticket politics. NIL market values and brand deals are formulas, not real figures, and AI programs don't negotiate NIL with their own players beyond retention deals.
 - **Staff:**
   - Contracts are simple: salary plus a flat dismissal settlement, with no multi-year buyout schedules.
   - Position coaches are not tied to specific position groups. Their teaching and recruiting attributes are averaged across the staff.
 - **Recruiting:** visits are abstracted; there are no in-season contact-period restrictions beyond hours.
 - **Interface:** the UI is desktop-first, with keyboard shortcuts (Alt+1–0, Alt+W, Alt+S). On phones there is a bottom tab bar, but most tables are still dense.
 - **Fast-forwarded history** uses a quick-result model (scores from starter ratings, plausible stat lines, simplified recruiting) rather than the full play-by-play engine, so stats from those seasons are approximate. A 25-season skip makes the save larger (about 40 MB).
-- **Realignment** only moves FCS schools up and G5 schools to Power leagues; no school ever drops down, leaves for independence, or causes a conference to fold.
+- **Realignment** is one-directional by design: FCS schools move up to FBS, nothing else moves. There are no Power-conference raids, departures to independence or conferences folding.
 
 ## Suggested next steps
 

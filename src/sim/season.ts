@@ -21,6 +21,7 @@ import type { Pos } from './types';
 import { resolvePromises } from './actions';
 import { realignOffseason } from './realign';
 import { quickGame } from './quick';
+import { nilWeekly } from './nil';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset { return rulesetForSeason(RULESETS[w.rulesetId], w.season); }
@@ -45,6 +46,7 @@ export function startSeason(w: WorldState) {
       pr.elo = pr.history.length ? pr.elo * 0.45 + fresh * 0.55 : fresh;
       pr.tendencies = {}; pr.board = []; pr.classCommits = 0;
     }
+    for (const p of Object.values(w.players)) { if (!p.schoolId) continue; const o = ovr(p); p.ovrStart = o; if (!w.fastSim || p.schoolId === userSchool(w)) { const h = (p.ovrHist ??= []); if (!h.length || h[h.length - 1].s !== w.season) h.push({ s: w.season, o }); if (h.length > 6) h.shift(); } }
     if (!w.fastSim) { generateClass(w, w.season + 1, rng); rebuildBoards(w, rng, userSchool(w), userAuth(w)); } // fast-forward signs quick classes at rollover
   });
   buildCalendar(w);
@@ -103,7 +105,9 @@ export function advanceDay(w: WorldState): AdvanceResult {
   if (w.live) return { stopped: ['A game is in progress — finish it first.'] };
   const ug = userGameToday(w);
   if (ug) return { stopped: ['Your game today has not been played.'] };
-  // finish today's remaining games (should already be done) then move to tomorrow
+  // finish today's remaining games (left open when the user stayed to watch some) then move to tomorrow
+  const left = Object.values(w.games).filter((g) => g.day === w.day && g.status === 'scheduled');
+  if (left.length || (w.processed[`gday-open:${w.day}`] && !w.processed[`gday:${w.day}`])) resolveGameDay(w);
   w.day += 1;
   w.processed[`day:${w.day}`] = true;
   const d = dow(w.day);
@@ -123,6 +127,8 @@ export function advanceDay(w: WorldState): AdvanceResult {
   const games = Object.values(w.games).filter((g) => g.day === w.day && g.status === 'scheduled');
   const mine = games.find((g) => sid && (g.homeId === sid || g.awayId === sid));
   if (mine) { stopped.push('Game day'); return { stopped }; }
+  const watched = games.filter((g) => w.user.watch?.includes(g.id));
+  if (watched.length) { w.processed[`gday-open:${w.day}`] = true; stopped.push(`Featured game today: ${w.schools[watched[0].awayId].name} at ${w.schools[watched[0].homeId].name}`); return { stopped }; }
   if (games.length) resolveGameDay(w);
   // offers about to expire
   for (const o of w.user.offers) if (o.status === 'open' && o.deadline - w.day <= 1) stopped.push(`Job offer from ${w.schools[o.schoolId].name} expires soon`);
@@ -138,7 +144,8 @@ function inRecruitingSeason(w: WorldState) {
 export function resolveGameDay(w: WorldState, userPlayed = false) {
   const games = Object.values(w.games).filter((g) => g.day === w.day && g.status === 'scheduled');
   for (const g of games) simGame(w, g.id);
-  if (games.length || userPlayed) afterGameDay(w);
+  if (games.length || userPlayed || w.processed[`gday-open:${w.day}`]) { afterGameDay(w); w.processed[`gday:${w.day}`] = true; }
+  if (w.user.watch) w.user.watch = w.user.watch.filter((id) => w.games[id]?.status === 'scheduled');
 }
 
 export function weatherFor(w: WorldState, g: GameRef, rng: Rng) {
@@ -246,6 +253,7 @@ function weeklySunday(w: WorldState) {
     p.fatigue = Math.max(0, p.fatigue - 25);
   }
   updateRankings(w);
+  if (!w.fastSim) nilWeekly(w);
   const wk = Math.floor((w.day - rulesetFor(w).calendar.week1Day) / 7) + 1;
   if (wk === 5) resolvePromises(w);
   // depth charts: AI units keep depth current (user's units are user-owned unless delegated)
@@ -698,6 +706,8 @@ export function rollover(w: WorldState) {
     }
     w.prospects = {};
     // 4. offseason development (summer); aging regression for low work ethic
+    const usid = userSchool(w);
+    const before = new Map(usid ? w.programs[usid].roster.map((id) => [id, w.players[id] ? ovr(w.players[id]) : 0] as [string, number]) : []);
     for (const p of Object.values(w.players)) {
       if (!p.schoolId) continue;
       const gap = Math.max(0, p.pot - ovr(p));
@@ -711,6 +721,13 @@ export function rollover(w: WorldState) {
       p.morale = clamp(p.morale + 5, 0, 100); p.dissatisfaction = Math.max(0, p.dissatisfaction - 20);
       if (p.portal !== 'none') p.portal = 'none';
       p.fatigue = 0;
+    }
+    if (usid && !w.fastSim) {
+      const rows = [...before].filter(([id]) => w.players[id]?.schoolId === usid).map(([id, from]) => ({ id, from, to: ovr(w.players[id]) }));
+      w.user.devReport = { season: w.season + 1, rows };
+      const up = rows.filter((r) => r.to > r.from).sort((a, b) => (b.to - b.from) - (a.to - a.from));
+      const top = up.slice(0, 5).map((r) => `${w.players[r.id].first} ${w.players[r.id].last} (${w.players[r.id].pos}) ${r.from} → ${r.to}`).join('\n');
+      sendInbox(w, 'Strength & conditioning', 'Offseason progression report', `${up.length} of ${rows.length} returning players improved over the summer. Biggest jumps:\n${top}\n\nFull report: Roster → Development.`, 'roster');
     }
     // 5. roster limits and walk-ons
     for (const pr of Object.values(w.programs)) {

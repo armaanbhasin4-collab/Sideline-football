@@ -28,7 +28,9 @@ test('realignment announces moves a year ahead and applies them without touching
   for (const m of ra.history) {
     expect(m.effective - m.announced).toBe(2);
     expect(w.schools[m.schoolId].conference === m.to || ra.history.some((x) => x.schoolId === m.schoolId && x !== m)).toBe(true);
-    if (m.kind === 'reclassify') expect(m.fromSub).toBe('FCS');
+    expect(m.kind).toBe('reclassify');
+    expect(m.fromSub).toBe('FCS');
+    expect(m.toSub).toBe('FBS');
     expect(['army', 'navy', 'air-force']).not.toContain(m.schoolId);
   }
   const moved = ra.history[0].schoolId;
