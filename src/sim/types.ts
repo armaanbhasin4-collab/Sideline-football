@@ -300,6 +300,7 @@ export const DEFAULT_ST_PLAN: STPlan = { kick: 'deep', punt: 'normal', kr: 'retu
 
 export interface LiveGameState {
   gameId: string; homeId: string; awayId: string; seed: string; rng: RngState;
+  press?: string[]; // post-game press conference answers given (user games)
   quarter: number; clock: number; possession: string; ballOn: number; down: number; distance: number;
   score: { home: number; away: number }; quarterScores: { home: number[]; away: number[] };
   timeouts: { home: number; away: number }; firstHalfReceiver: string; firstHalfKicker: string;

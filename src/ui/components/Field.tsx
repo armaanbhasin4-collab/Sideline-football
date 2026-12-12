@@ -16,6 +16,8 @@ interface Props {
   preview?: { off?: OffCall; def?: DefCall } | null; speed: number; reduced: boolean; playKey: number; onDone?: () => void;
   rightAbbr: string; leftAbbr: string; rightColor: string; leftColor: string;
   names?: { passer?: string; rusher?: string; target?: string; returner?: string; kicker?: string }; // shown on the ball carrier
+  situation?: { down: string; spot: string; tag?: string } | null; // TV-style down & distance on the field
+  banner?: { text: string; sub?: string; tone: 'good' | 'bad' | 'neutral'; key: number } | null; // big-play splash
 }
 
 function lerp(a: number, b: number, t: number) { return a + (b - a) * t; }
@@ -174,6 +176,9 @@ export function Field(props: Props) {
   for (let y = 0; y <= 100; y += 5) yardLines.push(y);
   return (
     <div className="field-wrap">
+      <div className="field-stage">
+      {props.situation && <div className="dd-chip"><b>{props.situation.down}</b><span>{props.situation.spot}</span>{props.situation.tag && <em>{props.situation.tag}</em>}</div>}
+      {props.banner && <div key={props.banner.key} className={`playbanner ${props.banner.tone}`}><b>{props.banner.text}</b>{props.banner.sub && <span>{props.banner.sub}</span>}</div>}
       <svg className="field" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ev ? `Play: ${ev.result}` : 'Field'}>
         <defs>
           <pattern id="ezL" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="24" height="24" fill={props.leftColor} /><rect width="5" height="24" fill="#fff" opacity={0.18} /></pattern>
@@ -218,7 +223,9 @@ export function Field(props: Props) {
             <text textAnchor="middle" dominantBaseline="central" y={-1} fill="#121a16" style={{ font: '800 21px "Saira Condensed", "Arial Narrow", sans-serif' }}>{who}</text></g>;
         })()}
         {ev && t >= 1 && <line x1={fx(ev.anim.endX)} x2={fx(ev.anim.endX)} y1={10} y2={H - 10} stroke="#fff" strokeDasharray="6 6" strokeWidth={2} opacity={0.8} />}
+        {props.situation && !(built && t < 1) && <g transform={`translate(${fx(losX)} ${H - 34})`}><rect x={-34} y={-14} width={68} height={28} rx={6} fill="#ff6a14" stroke="#fff" strokeWidth={2} /><text textAnchor="middle" dominantBaseline="central" fill="#fff" style={{ font: '800 18px "Saira Condensed", "Arial Narrow", sans-serif' }}>{props.situation.down.replace(/(st|nd|rd|th) &/, ' &')}</text></g>}
       </svg>
+      </div>
       <div className="row" style={{ marginTop: 6 }}>
         <div className="legend"><span><b style={{ color: '#4da3ff' }}>━</b> line of scrimmage</span><span><b style={{ color: '#ffd23f' }}>━</b> first-down line</span><span><b>┅</b> where the play ended</span></div>
         <span className="grow" />

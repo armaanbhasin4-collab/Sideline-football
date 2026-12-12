@@ -6,6 +6,7 @@ import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame
 import { TodaysGames } from '../components/Watch';
 import { GameStatsTabs, Described, pname } from '../components/GameStats';
 import { StoryChips } from '../components/Stories';
+import { Pregame, PressConference, Momentum, bannerFor } from '../components/Broadcast';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
 import { dirFor, absX } from '../../sim/engine/game';
@@ -115,6 +116,20 @@ function LiveGame() {
   const dir = dirFor(g, g.possession);
   const los = absX(g.ballOn, dir);
   const fd = g.phase === 'scrimmage' && !g.ot.twoPtShootout ? absX(Math.min(100, g.ballOn + g.distance), dir) : null;
+  const offAbbr = w.schools[g.possession].abbr, defAbbr = w.schools[g.possession === g.homeId ? g.awayId : g.homeId].abbr;
+  const downTxt = g.phase === 'scrimmage' ? (g.ot.twoPtShootout ? '2-PT TRY' : `${ord(g.down)} & ${g.ballOn + g.distance >= 100 ? 'Goal' : g.distance}`) : g.phase === 'pat' ? 'PAT' : g.phase === 'kickoff' ? 'KICKOFF' : '';
+  const spotTxt = g.phase === 'scrimmage' ? (g.ballOn === 50 ? 'at midfield' : g.ballOn > 50 ? `at ${defAbbr} ${100 - g.ballOn}` : `at ${offAbbr} ${g.ballOn}`) : '';
+  const sitTag = g.phase !== 'scrimmage' ? '' : g.ballOn >= 80 ? 'Red zone' : (g.quarter === 2 || g.quarter === 4) && g.clock <= 120 ? 'Two-minute drill' : g.down === 4 ? 'Fourth down' : g.down === 3 && g.distance >= 8 ? '3rd & long' : g.down === 3 && g.distance <= 2 ? 'Short yardage' : '';
+  const [banner, setBanner] = useState<{ text: string; sub?: string; tone: 'good' | 'bad' | 'neutral'; key: number } | null>(null);
+  useEffect(() => {
+    if (animating || !lastEv) return;
+    const b = bannerFor(w, lastEv, g.userTeam!);
+    if (!b) return;
+    setBanner({ ...b, key: lastEv.n });
+    const id = setTimeout(() => setBanner(null), 2200);
+    return () => clearTimeout(id);
+  }, [animating, lastEv?.n]);
+  useEffect(() => { const tb = document.querySelector('.topbar') as HTMLElement | null; document.documentElement.style.setProperty('--topbar-h', `${tb && getComputedStyle(tb).position === 'sticky' ? tb.offsetHeight : 0}px`); });
   const offCtx = g.possession === g.homeId ? g.ctx.home : g.ctx.away, defCtx = g.possession === g.homeId ? g.ctx.away : g.ctx.home;
 
   const play = (ev: PlayEvent | null | undefined) => { if (ev) { setLastEv(ev); setPlayKey((k) => k + 1); setAnimating(true); } bump(); };
@@ -152,18 +167,20 @@ function LiveGame() {
   const drive = g.events.filter((e) => e.offense === g.possession).slice(-12);
   return (
     <div>
-      <div style={{ marginTop: 12 }}>
+      <div className="scorebug-sticky">
         <div className="scorebug">
           <div className="team" style={{ background: away.colors[0], color: isLight(away.colors[0]) ? '#121a16' : '#fff' }}><Logo id={g.awayId} /><div><b>{away.name}</b><div className="muted">TO {'●'.repeat(g.timeouts.away)}{'○'.repeat(Math.max(0, 3 - g.timeouts.away))}{g.possession === g.awayId ? <span className="poss">BALL</span> : ''}</div></div><span className="grow" /><span className="score">{g.score.away}</span></div>
           <div className="mid"><div style={{ font: '800 24px/1 var(--cond)' }}>{final ? 'FINAL' : `${qLabel(g.quarter)} ${g.quarter <= 4 ? clockStr(g.clock) : ''}`}</div>
-            <div className="muted" style={{ fontSize: 13 }}>{g.phase === 'scrimmage' ? (g.ot.twoPtShootout ? '2-pt attempt' : `${ord(g.down)} & ${g.ballOn + g.distance >= 100 ? 'Goal' : g.distance} at ${g.ballOn >= 50 ? (g.possession === g.homeId ? away.abbr : home.abbr) + ' ' + (100 - g.ballOn) : (g.possession === g.homeId ? home.abbr : away.abbr) + ' ' + g.ballOn}`) : g.phase === 'pat' ? 'Try after touchdown' : g.phase === 'kickoff' ? 'Kickoff' : ''}</div>
+            {!final && downTxt && <div className="sb-down"><b>{downTxt}</b> <span>{spotTxt}</span></div>}
             <div className="muted" style={{ fontSize: 12 }}>{g.weather.temp}°F · wind {g.weather.wind} mph{g.weather.rain ? ' · rain' : ''}</div></div>
           <div className="team" style={{ flexDirection: 'row-reverse', background: home.colors[0], color: isLight(home.colors[0]) ? '#121a16' : '#fff' }}><Logo id={g.homeId} /><div style={{ textAlign: 'right' }}><b>{home.name}</b><div className="muted">{g.possession === g.homeId ? <span className="poss">BALL</span> : ''}TO {'●'.repeat(g.timeouts.home)}{'○'.repeat(Math.max(0, 3 - g.timeouts.home))}</div></div><span className="grow" /><span className="score">{g.score.home}</span></div>
         </div>
+        <Momentum />
       </div>
+      {!final && !g.events.some((e) => ['run', 'pass', 'sack', 'scramble', 'punt', 'fg', 'kneel'].includes(e.kind)) && <Pregame />}
       <div className="gamegrid" style={{ marginTop: 12 }}>
         <div>
-          <Field ev={animating || !(need.kind === 'offense' || need.kind === 'defense') ? ev : null} losX={los} firstDownX={fd} dir={dir}
+          <Field situation={!final && downTxt && !(animating) ? { down: downTxt, spot: spotTxt, tag: sitTag } : null} banner={banner} ev={animating || !(need.kind === 'offense' || need.kind === 'defense') ? ev : null} losX={los} firstDownX={fd} dir={dir}
             offColor={w.schools[ev && animating ? ev.offense : g.possession].colors[0]} offColor2={w.schools[ev && animating ? ev.offense : g.possession].colors[1]}
             defColor={w.schools[ev && animating ? ev.defense : (g.possession === g.homeId ? g.awayId : g.homeId)].colors[0]} defColor2={w.schools[ev && animating ? ev.defense : (g.possession === g.homeId ? g.awayId : g.homeId)].colors[1]}
             preview={!animating && (need.kind === 'offense' || need.kind === 'defense') ? { off: offSel ?? undefined, def: defSel ?? undefined } : null}
@@ -181,6 +198,7 @@ function LiveGame() {
             <ol className="drive-plays">{recap.filter((e) => e.kind !== 'timeout').map((e) => <li key={e.n}><span className="muted">{w.schools[e.offense]?.abbr} {e.down ? `${ord(e.down)} & ${e.distance}` : ''}</span><span><Described text={e.result} /></span></li>)}</ol></div>}
           {final ? <div className="card finalcard"><span className="eyebrow">Final{g.quarter > 4 ? ` · ${g.quarter - 4}OT` : ''}</span><h3 style={{ fontSize: 28 }}>{g.score.home === g.score.away ? 'Tie' : `${w.schools[g.score.home > g.score.away ? g.homeId : g.awayId].name} wins`} {Math.max(g.score.home, g.score.away)}-{Math.min(g.score.home, g.score.away)}</h3>
             <p className="muted" style={{ fontSize: 13 }}>The full game report (player stats, drives, efficiency) is below.</p>
+            <PressConference />
             <button className="primary" onClick={() => { const r = finishUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Record result & continue</button></div>
             : g.watchMode ? <div className="card watchcard"><span className="live-dot">WATCHING</span><h3 style={{ marginTop: 8 }}>Your staff has the call</h3>
               <p className="muted" style={{ fontSize: 13 }}>Every snap plays out on the field. Take the headset back whenever you want.</p>
@@ -246,6 +264,7 @@ function LiveGame() {
     if (need.kind !== 'offense' && need.kind !== 'defense') return null;
     return (
       <div className="card decision">
+        <SituationHeader isOff={isOff} />
         <h3>{isOff ? 'Offensive call' : 'Defensive call'} {need.fourth ? '(4th down)' : ''}</h3>
         {read && <div className="warnbox" style={{ marginBottom: 8 }}><b>Pre-snap read:</b> {read.look.join(' · ')}<div className="muted" style={{ marginTop: 4 }}>Staff suggestion: {read.recommendation}</div></div>}
         {isOff ? <>
@@ -265,6 +284,23 @@ function LiveGame() {
         </>}
       </div>
     );
+  }
+  function SituationHeader({ isOff }: { isOff: boolean }) {
+    const myScore = user === g.homeId ? g.score.home : g.score.away, opScore = user === g.homeId ? g.score.away : g.score.home;
+    const margin = myScore - opScore;
+    const cur = drive.length && g.events[g.events.length - 1]?.offense === g.possession ? drive : [];
+    const dPlays = (() => { const out: PlayEvent[] = []; for (let i = g.events.length - 1; i >= 0; i--) { const e = g.events[i]; if (e.offense !== g.possession || e.kind === 'kickoff' || e.kind === 'end' || e.score) break; if (['run', 'pass', 'sack', 'scramble', 'penalty'].includes(e.kind)) out.unshift(e); } return out; })();
+    void cur;
+    const yds = dPlays.reduce((a, e) => a + (e.yards ?? 0), 0);
+    const toGo = Math.min(100, g.ballOn + g.distance);
+    return <div className="sit-head">
+      <div className="sit-big"><b>{downTxt}</b><span>{spotTxt}</span></div>
+      <div className="sit-meta"><span>{qLabel(g.quarter)} {g.quarter <= 4 ? clockStr(g.clock) : ''}</span><span className={margin > 0 ? 'good' : margin < 0 ? 'bad' : ''}>{margin === 0 ? 'Tied' : margin > 0 ? `Up ${margin}` : `Down ${-margin}`}</span>
+        <span>{isOff ? 'Your ball' : `${offAbbr} ball`} · drive {dPlays.length} plays, {yds} yds</span>{sitTag && <em>{sitTag}</em>}</div>
+      <div className="sit-track" title="Ball and line to gain">
+        <i className="rz" /><i className="ball" style={{ left: `${g.ballOn}%` }} /><i className="ltg" style={{ left: `${toGo}%` }} /><span className="own">{offAbbr} goal</span><span className="opp">{defAbbr} goal</span>
+      </div>
+    </div>;
   }
   function AdvancedOff() {
     const [form, setForm] = useState(offSel?.formation ?? scheme.formations[0]);
