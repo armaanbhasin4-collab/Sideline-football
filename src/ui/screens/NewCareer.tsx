@@ -9,8 +9,10 @@ import { OFF_SCHEMES, DEF_SCHEMES } from '../../sim/engine/playbook';
 import { listSaves, loadWorld, importWorld, type SaveMeta } from '../../store/db';
 import { Shield } from '../components/common';
 import { Stadium } from '../components/art';
+import { SportPicker, SportStart, type AnySport } from '../../sports/ui/SportStart';
+import type { SportWorld } from '../../sports/types';
 
-export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: string) => void; onLoad: (w: WorldState, id: string) => void }) {
+export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState | SportWorld, id: string) => void; onLoad: (w: WorldState, id: string) => void }) {
   const [first, setFirst] = useState('Alex'), [last, setLast] = useState('Morgan'), [age, setAge] = useState(36), [home, setHome] = useState('NY');
   const [off, setOff] = useState('spread'), [def, setDef] = useState('425'), [bg, setBg] = useState<'offense' | 'defense' | 'recruiter' | 'teacher'>('defense');
   const [mode, setMode] = useState<'open' | 'earned'>('open'), [difficulty, setDiff] = useState<'relaxed' | 'normal' | 'hot-seat'>('normal');
@@ -24,6 +26,7 @@ export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: st
   const [ff, setFf] = useState<{ w: WorldState; season: number; done: number; heads: string[]; finished: boolean } | null>(null);
   const earned = useMemo(() => earnedStartOptions(seed, bg), [seed, bg]);
   const [earnedPick, setEarnedPick] = useState(0);
+  const [sport, setSport] = useState<AnySport>('football');
   useEffect(() => { listSaves().then(setSaves).catch(() => setSaves([])); }, []);
   const list = DATA.schools.filter((s) => (sub === 'all' || s.subdivision === sub) && (s.name + s.nickname + s.state + s.conference).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
   const randomize = () => {
@@ -57,6 +60,7 @@ export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: st
       tick();
     }, 20);
   };
+  if (sport !== 'football') return <SportStart sport={sport} setSport={setSport} onStart={onStart} />;
   if (ff?.finished) return <FutureStart w={ff.w} legacy={legacy} first={first} age={age} onStart={(w) => onStart(w, `career-${seed}`)} />;
   const sel = DATA.schools.find((s) => s.id === school)!;
   return (
@@ -67,6 +71,7 @@ export function NewCareer({ onStart, onLoad }: { onStart: (w: WorldState, id: st
           <div><h1 className="wordmark">SIDELINE</h1><div className="wordmark-sub">College Football Career</div></div>
         </div>
       </div>
+      <SportPicker sport={sport} setSport={setSport} />
       <p className="muted" style={{ marginTop: 0, fontWeight: 600 }}>Every Division I program: {DATA.manifest.totals.FBS} FBS and {DATA.manifest.totals.FCS} FCS, on the {DATA.manifest.season} rules. Players and staff are generated.</p>
       {saves.length > 0 && <div className="card" style={{ marginBottom: 16 }}><h3>Continue a career</h3>
         {saves.slice(0, 6).map((s) => <div key={s.id} className="row" style={{ padding: '4px 0' }}><b>{s.name}</b><span className="muted">{s.school} · {s.role} · {s.season} · {new Date(s.updated).toLocaleString()} · {s.kind}</span><span className="grow" /><button className="small" onClick={() => loadWorld(s.id).then((w) => onLoad(w, s.id.split(':')[0])).catch((e) => setErr(String(e)))}>Load</button></div>)}

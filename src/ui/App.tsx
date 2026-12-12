@@ -33,6 +33,8 @@ import type { Ceremony } from '../sim/types';
 import { SavesScreen } from './screens/Saves';
 import { NilScreen } from './screens/Nil';
 import { Spectator } from './components/Watch';
+import { SportApp } from '../sports/ui/SportApp';
+import type { SportWorld } from '../sports/types';
 
 const NAV: { s: Screen; label: string; key: string }[] = [ // icon names match the screen ids
   { s: 'home', label: 'Home & Inbox', key: '1' }, { s: 'calendar', label: 'Calendar', key: '2' }, { s: 'game', label: 'Game Day', key: '3' },
@@ -80,8 +82,9 @@ export function App() {
     catch (e) { toast(`Could not load: ${String((e as Error)?.message ?? e)}`, false); }
   }, [toast]);
 
-  if (!w) return <NewCareer onStart={(nw, id) => { setW(nw); setSaveId(id); setScreen('home'); setTimeout(() => saveWorld(nw, `${id}:auto`, `${userCoach(nw).first} ${userCoach(nw).last}`, 'auto', nw.schools[userSchool(nw)!]?.name ?? '', userCoach(nw).job?.role ?? '').catch(() => {}), 50); }} onLoad={(lw, id) => { setW(lw); setSaveId(id); }} />;
+  if (!w) return <NewCareer onStart={(nw0, id) => { const nw = nw0 as WorldState; setW(nw); setSaveId(id); setScreen('home'); if ((nw as any).kind === 'sport') return; setTimeout(() => saveWorld(nw, `${id}:auto`, `${userCoach(nw).first} ${userCoach(nw).last}`, 'auto', nw.schools[userSchool(nw)!]?.name ?? '', userCoach(nw).job?.role ?? '').catch(() => {}), 50); }} onLoad={(lw, id) => { setW(lw); setSaveId(id); }} />;
 
+  if ((w as any).kind === 'sport') return <SportApp key={saveId} world={w as unknown as SportWorld} saveId={saveId} onExit={() => setW(null)} />;
   const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); setMenu(false); setModal(null); window.scrollTo(0, 0); };
   const ctx = { w, tick, bump, go, screen, arg, toast, load, openPlayer: (id: string) => setModal({ kind: 'player', id }), openSchool: (id: string) => setModal({ kind: 'school', id }), openCoach: (id: string) => setModal({ kind: 'coach', id }), save, newCareer: async () => { await save('auto'); setW(null as any); setScreen('home'); }, prefs, setPrefs, watch: (c: Ceremony) => setCeremony(c), spectate: (id: string) => setSpect(id) };
   const c = userCoach(w), sid = userSchool(w);

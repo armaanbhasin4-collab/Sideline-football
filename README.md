@@ -148,7 +148,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **94 tests pass** (25 files), including `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
+- `npm test`: **99 tests pass** (26 files), including `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -260,7 +260,53 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 - **Facilities.** Under Finances, the head coach runs capital campaigns with boosters (once a month) or moves money from the NIL booster reserve into a facilities fund. That fund pays for construction: stadium renovation (three phases), seating expansion, a sound-trapping canopy, video board and lights, training center, indoor practice facility, locker room and recovery center. Each project shows the grade recruits will see before and after (for example Stadium B− → A−). Finished buildings raise the stadium and facilities grades in your recruiting pitch, and stadium projects make the crowd louder. Other programs build in the offseason too.
 - **Rivalries.** Rival games carry a 🔥 tag on schedules, profiles and the pregame show. They show the series record in this career, any winning streak and an **upset factor**: the underdog plays above itself, so the favorite's odds move toward a coin flip (for example 61% on paper → 59%). Mutual rivals, conference rivals and recent close games heat things up. Add or remove rivals for any school in the commissioner team editor.
 
+## Basketball and baseball careers
+
+Pick **Football, Basketball or Baseball** at the top of the new-career screen. Each sport is its own save, and you coach as head coach.
+
+- **Programs are rated for that sport.**
+  - Georgia is an SEC power in baseball but a rebuild in basketball. Duke, Houston, Kansas and UConn are basketball blue bloods. LSU, Tennessee, Arkansas and UCLA lead baseball.
+  - **Basketball:** all 365 Division I men's programs in 32 conferences, on the 2026-27 alignment. That alignment includes the rebuilt Pac-12, the WAC becoming the UAC and the MAAC becoming the Metro Conference.
+  - **Baseball:** 307 programs in 30 leagues, on the 2027 alignment.
+  - Schools without football, such as Gonzaga, Creighton and Dallas Baptist, are included.
+- **Seasons:**
+  - **Basketball:** a 2026-27 calendar with about 31 games. That means non-conference games from November (with neutral-site holiday events), then conference play. Conference tournaments give out automatic bids.
+  - **Baseball:** a 2027 calendar with about 56 games. Opening day is Feb. 19, followed by weekend three-game series, midweek games against nearby schools, ten conference weekends and conference tournaments.
+  - **Both sports:** a weekly Top 25, a NET-style rating, conference standings and stat leaders.
+- **March Madness:**
+  - Selection Sunday is March 14, 2027. The field has **76 teams**: 12 Opening Round games in Dayton and Wichita (the 12 lowest automatic qualifiers and the 12 lowest at-large teams), then 64 teams in four regions.
+  - Seeding follows an S-curve, with last four in and first four out. The Final Four is at Ford Field in Detroit on April 3 and 5.
+- **Road to Omaha:**
+  - **Selection and regionals:** Selection Monday sets 64 teams. The 16 national seeds host four-team double-elimination regionals; three and four seeds are placed near the host.
+  - **Supers:** eight best-of-three super regionals.
+  - **Omaha:** the Men's College World Series has two four-team double-elimination brackets and a best-of-three final.
+- **Coaching basketball live:**
+  - **Calls:** offensive call (staff call, pick and roll, post up, isolation, drive and kick, spread for three, motion), defense (man, 2-3 zone, full-court press) and tempo.
+  - **Clock and fouls:** timeouts, fouling on purpose when trailing, and the bonus and double bonus.
+  - **Substitutions:** subs with fatigue and foul-trouble meters, or let the staff handle them.
+  - **Simming:** next possession, to the next media timeout, to the half, or to the final.
+- **Coaching baseball live:**
+  - **On defense:** call each pitch's **type and location** from that pitcher's arsenal (fastball, slider, curveball, changeup, cutter), watched on a strike-zone chart.
+    - To skip calls, let the catcher call one pitch, the rest of the at-bat, the rest of the inning, everything except big spots (runners in scoring position, late and close, full counts), or the whole game.
+    - Intentional walks and bullpen changes, with pitch counts and fatigue.
+  - **On offense:**
+    - **Calls:** hitter decides, take, swing away, sacrifice bunt, squeeze, hit-and-run, steal second or steal third.
+    - **Baserunning:** set it to safe, normal or aggressive.
+    - **Send or hold:** on a close play at the plate, the game stops and you **send or hold** the runner, with the safe chance shown.
+  - Set the batting order, positions, weekend rotation and closer on the Roster screen.
+- **Recruiting and the offseason:**
+  - **Recruiting:** a 12-player board with scholarship offers, eight official visits, weekly interest against a rival school, and commitments.
+  - **Offseason:** seniors graduate and some players leave early for the NBA or MLB draft. Everyone else develops toward their potential.
+  - **Program and job:** program prestige moves with results. The board sets a goal each season, so winning brings job offers and missing goals can get you fired.
+
 ## Known limitations
+
+- **Basketball and baseball:**
+  - **Engines:** separate, simpler models than football's play-by-play: possessions in basketball, pitches in live baseball and plate appearances in background games. They are tuned to aggregate college numbers (about 72 points a team on 43% shooting; about 5.7 runs a team, a .298 average and a 19% strikeout rate), not to real team data.
+  - **Not included:** transfer portal, NIL, staff hiring, facilities, NIT or CBI, conference-tournament double elimination (conference tournaments are single elimination), or bullpen fatigue between games.
+  - **Bracket rules:** the committee's same-conference and geography rules are simplified.
+  - **Sites:** regional and first-round sites are generic, except Dayton and Wichita, Detroit and Omaha.
+  - **Data:** program prestige, colors and venue capacities are estimates. Baseball tournament dates other than opening day and Omaha follow the 2026 pattern.
 
 - **Balance** is tuned on aggregate statistics: about 26 points per team per game, 5.4 yards per play, 59% completions. It has not been tuned against real team-level 2026 data. The best quarterbacks still put up record-level seasons (5,000+ yards), and passing touchdowns outnumber rushing ones more than in real games.
 - **Records and banners** start with your career; real school history (pre-2026 titles and records) is not included.
