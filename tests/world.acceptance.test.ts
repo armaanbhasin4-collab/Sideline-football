@@ -213,7 +213,7 @@ describe('a complete season: postseasons, recruiting, carousel, fair evaluation'
     expect(tieIn / teams.length).toBeGreaterThan(0.7);
     for (const g of bowls) expect(w.schools[g.homeId].conference === w.schools[g.awayId].conference && w.schools[g.homeId].conference !== 'ind-fbs').toBe(false);
     const citrus = bowls.find((g) => g.name === 'Citrus Bowl')!;
-    expect(citrus.site).toBe('Orlando, FL');
+    expect(citrus.site).toBe('Camping World Stadium · Orlando, FL');
     expect([w.schools[citrus.homeId].conference, w.schools[citrus.awayId].conference].sort()).toEqual(['b1g', 'sec']);
     const qf = Object.values(w.games).filter((g) => g.season === start && g.round === 'QF' && g.kind === 'cfp').map((g) => g.name).sort();
     expect(qf).toEqual(['Cotton Bowl (CFP Quarterfinal)', 'Fiesta Bowl (CFP Quarterfinal)', 'Peach Bowl (CFP Quarterfinal)', 'Rose Bowl (CFP Quarterfinal)']);

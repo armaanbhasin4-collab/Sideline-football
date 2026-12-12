@@ -59,3 +59,21 @@ test('sim to halftime and to the two-minute warning', () => {
   simLive(w, 'two-min');
   expect(w.live!.quarter === 4 && w.live!.clock <= 120 || w.live!.phase === 'final').toBe(true);
 });
+
+test('in-game substitutions change who plays without touching the depth chart', async () => {
+  const { liveSub } = await import('../src/sim/actions');
+  const w = gameWorld('subs');
+  const g = w.live!;
+  const sid = g.userTeam!;
+  const ctx = g.homeId === sid ? g.ctx.home : g.ctx.away;
+  const before = [...w.programs[sid].depth.QB];
+  const backup = ctx.depth.QB[1];
+  const r = liveSub(w, 'QB', backup, 'start');
+  expect(r.ok).toBe(true);
+  expect(ctx.depth.QB[0]).toBe(backup);
+  expect(w.programs[sid].depth.QB).toEqual(before);
+  let guard = 0;
+  while (g.phase !== 'final' && guard++ < 60) simLive(w, 'snap');
+  const passers = Object.entries(g.stats).filter(([id, s]) => (s.passAtt ?? 0) > 0 && w.players[id]?.schoolId === sid).map(([id]) => id);
+  if (passers.length) expect(passers).toContain(backup);
+});

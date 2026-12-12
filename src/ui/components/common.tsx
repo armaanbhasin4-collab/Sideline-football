@@ -7,6 +7,7 @@ import { dateLabel } from '../../data/ruleset2026';
 import { nilEstimate } from '../../sim/finance';
 import { PlayerStories } from './Stories';
 import { DevFocus, SkillTree } from './Skills';
+import { CoachBanners, SchoolBanners, SchoolRecords } from './Trophies';
 
 export function Logo({ id, sm, size }: { id: string; sm?: boolean; size?: 'lg' | 'xl' }) {
   const { w } = useW();
@@ -145,6 +146,7 @@ export function CoachProfile({ id }: { id: string }) {
             {c.history.map((h, i) => <tr key={i}><td>{h.season}</td><td>{w.schools[h.schoolId]?.abbr}</td><td>{h.role}</td><td className="num">{h.w}-{h.l}</td><td className="num">{h.unitScore ?? '—'}</td><td className="muted">{h.note}</td></tr>)}
           </tbody></table>
           {c.awards.length > 0 && <p>🏆 {c.awards.join(', ')}</p>}
+          <CoachBanners id={c.id} />
           {c.lastEval && <div className="muted" style={{ fontSize: 12 }}><b>Latest evaluation {c.lastEval.score}/100</b><ul>{c.lastEval.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>}
         </div>
       </div>
@@ -180,8 +182,10 @@ export function SchoolProfile({ id }: { id: string }) {
           <table><tbody>{games.map((g) => { const home = g.homeId === id; const opp = home ? g.awayId : g.homeId; const r = g.result; const res = r ? ((home ? r.home > r.away : r.away > r.home) ? 'W' : 'L') + ` ${home ? r.home : r.away}-${home ? r.away : r.home}` : dateLabel(g.day).slice(5); return <tr key={g.id}><td>{g.week < 99 ? `Wk ${g.week}` : g.name}</td><td>{home ? 'vs' : '@'} <SchoolLink id={opp} /></td><td className="num">{res}</td></tr>; })}</tbody></table>
         </div>
       </div>
+      <div className="card" style={{ marginTop: 10 }}><h3>Banners</h3><SchoolBanners id={id} /></div>
       <div className="card" style={{ marginTop: 10 }}><h3>Top players</h3><div className="row" style={{ fontSize: 13 }}>{top.map((p) => <span key={p.id}><PlayerLink id={p.id} /> <span className="muted">{p.pos} {ovr(p)}</span></span>)}</div>
         <button className="small" style={{ marginTop: 8 }} onClick={() => go('roster', id)}>View full roster</button></div>
+      <SchoolRecords id={id} />
     </div>
   );
 }

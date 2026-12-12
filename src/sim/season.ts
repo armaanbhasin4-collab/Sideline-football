@@ -28,9 +28,18 @@ import { boostersSeasonEnd } from './boosters';
 import { draftDecisionsOpen, draftDeadline, runDraft } from './draft';
 import { skillsWeekly, skillsAfterWin, skillsSeasonEnd, coordinatorDepartures, departuresDaily, gameRepsDev, repsFactor } from './skills';
 import { seedBoard } from './actions';
-import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
+import { advanceBracket, autoBidsFor, bracketSize, cfpSite, confTitleGames, fbsPlayoffSize, fcsPlayoffSize, fcsSite } from './bracket';
+import { NY6, CELEBRATION_BOWL, semiPair, venueLabel } from '../data/venues';
+import { recordsAfterGame, recordsSeasonEnd, milestonesAfterGame, recordTitle, selectAllTeams } from './trophies';
+import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony, addCeremony } from './honors';
 
-export function rulesetFor(w: WorldState): Ruleset { return rulesetForSeason(RULESETS[w.rulesetId], w.season); }
+export function rulesetFor(w: WorldState): Ruleset {
+  const r = rulesetForSeason(RULESETS[w.rulesetId], w.season);
+  const fbs = fbsPlayoffSize(w), fcs = fcsPlayoffSize(w);
+  if (fbs === r.cfp.teams && fcs === r.fcsPlayoffs.teams) return r;
+  // never mutate the shared ruleset: copy the parts the playoff size changes
+  return { ...r, cfp: { ...r.cfp, teams: fbs, autoConfChamps: autoBidsFor(fbs), byes: bracketSize(fbs) - fbs }, fcsPlayoffs: { ...r.fcsPlayoffs, teams: fcs, seeds: bracketSize(fcs) - fcs } };
+}
 export const dow = (day: number) => (4 + day) % 7; // 0 = Sunday (day 0 = Thu Jan 1, 2026)
 const yearShift = (w: WorldState) => Math.round((w.season - 2026) * 364);
 
@@ -244,6 +253,7 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
   });
   const res = updateElo(w, g, live.score.home, live.score.away);
   if (!w.fastSim && res !== 0.5) skillsAfterWin(w, res === 1 ? g.homeId : g.awayId);
+  if (!w.fastSim) { recordsAfterGame(w, g, box); milestonesAfterGame(w, g); }
   if (isUser && !w.fastSim) { storiesAfterGame(w, g.id, live.stats); storiesInjury(w); if (sid) feedAfterGame(w, live, sid); if (live.userTeam) judgeDirective(w, live); }
   if (isUser) {
     const won = (g.homeId === sid && res === 1) || (g.awayId === sid && res === 0);
@@ -425,10 +435,10 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
       break;
     }
     case 'early-signing': withRng(w, (rng) => signingDay(w, rng, false)); break;
-    case 'cfp-selection': cfpSelection(w, r); bowlSelection(w, r); break;
+    case 'cfp-selection': cfpSelection(w, r); bowlSelection(w, r); conferenceTitles(w); break;
     case 'cfp-rank': if (!w.fastSim) cfpReveal(w, false); break;
     case 'heisman-finalists': heismanFinalists(w); break;
-    case 'awards': if (ev.label === 'Awards announced') awards(w); else awardsShow(w); break; // older saves keep the old event
+    case 'awards': if (ev.label === 'Awards announced') awards(w); else awardsShow(w); selectAllTeams(w); break; // older saves keep the old event
     case 'heisman': heismanCeremony(w); break;
     case 'portal-open': withRng(w, (rng) => portalStage(w, rng, 'open')); break;
     case 'portal-close': withRng(w, (rng) => portalStage(w, rng, 'close')); break;
@@ -452,6 +462,7 @@ function confChampionships(w: WorldState, r: Ruleset) {
   for (const c of Object.values(w.conferences)) {
     if (!c.championshipGame || c.confGames === 0) continue;
     if (c.subdivision === 'FCS' && c.fcsPlayoffs !== false) continue; // FCS playoff conferences crown regular-season champions
+    if (c.subdivision === 'FBS' && !confTitleGames(w)) continue; // a 24-team playoff replaces title games
     const st = confStandings(w, c.id);
     if (st.length < 2) continue;
     const [a, b] = st;
@@ -468,17 +479,13 @@ function fcsSelection(w: WorldState, r: Ruleset) {
   for (const c of Object.values(w.conferences)) if (c.subdivision === 'FCS' && c.fcsPlayoffs === false) {
     for (const s of Object.values(w.schools)) if (s.conference === c.id && (c.id === 'swac' || confStandings(w, c.id)[0]?.id === s.id)) excluded.add(s.id);
   }
-  const field = [...auto];
+  const fr = (id: string) => { const i = w.rankings.fcs.indexOf(id); return i < 0 ? 999 : i; };
+  // a small field can hold fewer teams than there are automatic bids: the best-ranked champions get in
+  const field = [...auto].sort((a, b) => fr(a) - fr(b)).slice(0, r.fcsPlayoffs.teams);
   for (const id of w.rankings.fcs) { if (field.length >= r.fcsPlayoffs.teams) break; if (!field.includes(id) && !excluded.has(id)) field.push(id); }
-  const seeded = [...field].sort((a, b) => w.rankings.fcs.indexOf(a) - w.rankings.fcs.indexOf(b));
+  const seeded = [...field].sort((a, b) => fr(a) - fr(b));
   w.postseason.fcs = { seeds: seeded, field, games: [] };
-  // first round: 9..16 host 24..17
-  for (let i = 0; i < 8; i++) {
-    const h = seeded[8 + i], a = seeded[23 - i];
-    if (!h || !a) continue;
-    const g = addGame(w, { day: r.fcsPlayoffs.r1Day, homeId: h, awayId: a, neutral: false, kind: 'fcs-playoff', confGame: false, name: 'FCS Playoffs First Round', round: 'R1' });
-    w.postseason.fcs.games.push(g.id);
-  }
+  advanceBracket(w, seeded, w.postseason.fcs.games, (rd) => fcsSite(r, rd), (g) => addGame(w, g), 'fcs-playoff');
   addNews(w, 'postseason', `FCS playoff field announced (${field.length} teams). Top seed: ${w.schools[seeded[0]].name}. Automatic bids: ${auto.length}.`, field, []);
   const sid = userSchool(w);
   if (sid && w.schools[sid].subdivision === 'FCS') sendInbox(w, 'Athletics', field.includes(sid) ? 'We are in the FCS playoffs!' : 'FCS playoff field announced', field.includes(sid) ? `Seed #${seeded.indexOf(sid) + 1} of ${field.length}.` : 'We did not make the field this year.', 'news');
@@ -490,37 +497,10 @@ function advanceBrackets(w: WorldState) {
   const r = rulesetFor(w);
   const fcs = w.postseason.fcs;
   if (fcs && !fcs.champion) {
-    const games = fcs.games.map((id) => w.games[id]);
-    const round = (name: string) => games.filter((g) => g.round === name);
-    const done = (gs: GameRef[]) => gs.length > 0 && gs.every((g) => g.status === 'final');
-    const seeds = fcs.seeds;
-    if (done(round('R1')) && !round('R2').length) {
-      for (let s = 0; s < 8; s++) {
-        const opp = round('R1').find((g) => g.homeId === seeds[15 - s] || g.awayId === seeds[15 - s]);
-        const challenger = opp ? winner(w, opp.id) : seeds[15 - s];
-        const g = addGame(w, { day: r.fcsPlayoffs.r2Day, homeId: seeds[s], awayId: challenger, neutral: false, kind: 'fcs-playoff', confGame: false, name: 'FCS Playoffs Second Round', round: 'R2' });
-        fcs.games.push(g.id);
-      }
-    } else if (done(round('R2')) && !round('QF').length) {
-      const r2 = round('R2');
-      const pairs = [[0, 7], [3, 4], [1, 6], [2, 5]];
-      for (const [a, b] of pairs) {
-        const wa = winner(w, r2[a].id), wb = winner(w, r2[b].id);
-        const [h, aw] = seeds.indexOf(wa) < seeds.indexOf(wb) ? [wa, wb] : [wb, wa];
-        fcs.games.push(addGame(w, { day: r.fcsPlayoffs.qfDay, homeId: h, awayId: aw, neutral: false, kind: 'fcs-playoff', confGame: false, name: 'FCS Quarterfinal', round: 'QF' }).id);
-      }
-    } else if (done(round('QF')) && !round('SF').length) {
-      const q = round('QF');
-      for (const [a, b] of [[0, 1], [2, 3]]) {
-        const wa = winner(w, q[a].id), wb = winner(w, q[b].id);
-        const [h, aw] = seeds.indexOf(wa) < seeds.indexOf(wb) ? [wa, wb] : [wb, wa];
-        fcs.games.push(addGame(w, { day: r.fcsPlayoffs.sfDay, homeId: h, awayId: aw, neutral: false, kind: 'fcs-playoff', confGame: false, name: 'FCS Semifinal', round: 'SF' }).id);
-      }
-    } else if (done(round('SF')) && !round('F').length) {
-      const sf = round('SF');
-      fcs.games.push(addGame(w, { day: r.fcsPlayoffs.finalDay, homeId: winner(w, sf[0].id), awayId: winner(w, sf[1].id), neutral: true, kind: 'fcs-playoff', confGame: false, name: 'FCS National Championship', round: 'F' }).id);
-    } else if (done(round('F'))) {
-      fcs.champion = winner(w, round('F')[0].id);
+    const ch = advanceBracket(w, fcs.seeds, fcs.games, (rd) => fcsSite(r, rd), (g) => addGame(w, g), 'fcs-playoff');
+    if (ch) {
+      fcs.champion = ch;
+      wonTitle(w, ch, 'national', 'FCS National Champions');
       addNews(w, 'champion', `${w.schools[fcs.champion].name} wins the ${w.season} FCS national championship!`, [fcs.champion], []);
     }
   }
@@ -529,33 +509,28 @@ function advanceBrackets(w: WorldState) {
   const meac = Object.values(w.conferences).find((c) => c.id === 'meac');
   if (swac && meac && !Object.values(w.games).some((g) => g.season === w.season && g.kind === 'celebration')) {
     const meacChamp = confStandings(w, 'meac')[0]?.id;
-    if (meacChamp) addGame(w, { day: r.fcsPlayoffs.celebrationBowlDay, homeId: winner(w, swac.id), awayId: meacChamp, neutral: true, kind: 'celebration', confGame: false, name: 'Celebration Bowl' });
+    if (meacChamp) addGame(w, { day: r.fcsPlayoffs.celebrationBowlDay, homeId: winner(w, swac.id), awayId: meacChamp, neutral: true, kind: 'celebration', confGame: false, name: 'Celebration Bowl', site: venueLabel(CELEBRATION_BOWL) });
   }
   const cfp = w.postseason.cfp;
   if (cfp && !cfp.champion) {
-    const games = cfp.games.map((id) => w.games[id]);
-    const round = (n: string) => games.filter((g) => g.round === n);
-    const done = (gs: GameRef[]) => gs.length > 0 && gs.every((g) => g.status === 'final');
-    const s = cfp.seeds;
-    if (done(round('R1')) && !round('QF').length) {
-      const qf = r.cfpSites?.qf ?? ['Sugar Bowl', 'Rose Bowl', 'Orange Bowl', 'Cotton Bowl'].map((name) => ({ name, day: r.cfp.qfDay }));
-      for (let i = 0; i < 4; i++) {
-        const r1 = round('R1').find((g) => [s[7 - i], s[8 + i]].includes(g.homeId));
-        const challenger = r1 ? winner(w, r1.id) : s[7 - i];
-        cfp.games.push(addGame(w, { day: qf[i].day, homeId: s[i], awayId: challenger, neutral: true, kind: 'cfp', confGame: false, name: `${qf[i].name} (CFP Quarterfinal)`, round: 'QF' }).id);
-      }
-    } else if (done(round('QF')) && !round('SF').length) {
-      const q = round('QF');
-      const sfs = r.cfpSites?.sf ?? [{ name: 'Fiesta Bowl', day: r.cfp.sfDay }, { name: 'Peach Bowl', day: r.cfp.sfDay }];
-      cfp.games.push(addGame(w, { day: sfs[0].day, homeId: winner(w, q[0].id), awayId: winner(w, q[3].id), neutral: true, kind: 'cfp', confGame: false, name: `${sfs[0].name} (CFP Semifinal)`, round: 'SF' }).id);
-      cfp.games.push(addGame(w, { day: sfs[1].day, homeId: winner(w, q[1].id), awayId: winner(w, q[2].id), neutral: true, kind: 'cfp', confGame: false, name: `${sfs[1].name} (CFP Semifinal)`, round: 'SF' }).id);
-    } else if (done(round('SF')) && !round('F').length) {
-      const sf = round('SF');
-      cfp.games.push(addGame(w, { day: r.cfp.finalDay, homeId: winner(w, sf[0].id), awayId: winner(w, sf[1].id), neutral: true, kind: 'cfp', confGame: false, name: 'CFP National Championship', round: 'F' }).id);
-    } else if (done(round('F'))) {
-      cfp.champion = winner(w, round('F')[0].id);
+    const ch = advanceBracket(w, cfp.seeds, cfp.games, (rd, i) => cfpSite(r, w.season, cfp.seeds.length, rd, i), (g) => addGame(w, g), 'cfp');
+    if (ch) {
+      cfp.champion = ch;
+      wonTitle(w, ch, 'national', 'National Champions');
       addNews(w, 'champion', `${w.schools[cfp.champion].name} wins the ${w.season} College Football Playoff national championship!`, [cfp.champion], []);
     }
+  }
+}
+
+/** Banners for every conference champion; the user's staff gets a ring ceremony. */
+function conferenceTitles(w: WorldState) {
+  for (const c of Object.values(w.conferences)) if (c.confGames > 0) { const ch = champion(w, c.id); if (ch) wonTitle(w, ch, 'conference', `${c.short} Champions`); }
+}
+function wonTitle(w: WorldState, schoolId: string, kind: 'national' | 'conference', label: string) {
+  recordTitle(w, schoolId, kind, label);
+  if (schoolId === userSchool(w) && !w.fastSim) {
+    sendInbox(w, 'Athletic Director', `${w.season} ${label}!`, kind === 'national' ? 'A national title. Rings are ordered and the banner goes up at the home opener.' : 'Conference champions. Rings are ordered for every player and coach, and a new banner goes up in the stadium.', 'awards');
+    addCeremony(w, 'title', `${w.season} ${w.schools[schoolId].name} · ${label}`);
   }
 }
 
@@ -570,17 +545,14 @@ function cfpSelection(w: WorldState, r: Ruleset) {
   const seeds = r.cfp.straightSeeding ? [...field].sort((a, b) => rank(a) - rank(b)) : field;
   w.postseason.cfp = { seeds, games: [] };
   cfpReveal(w, true);
-  for (let i = 0; i < 4; i++) {
-    const h = seeds[4 + i], a = seeds[11 - i];
-    w.postseason.cfp.games.push(addGame(w, { day: r.cfpSites?.r1Days[i] ?? r.cfp.firstRoundDay, homeId: h, awayId: a, neutral: false, kind: 'cfp', confGame: false, name: 'CFP First Round', round: 'R1' }).id);
-  }
-  addNews(w, 'postseason', `CFP field: ${seeds.map((id, i) => `${i + 1}. ${w.schools[id].name}`).join(', ')}. Auto-qualifying conference champions: ${autoIn.map((id) => w.schools[id].abbr).join(', ')}.`, seeds, []);
+  advanceBracket(w, seeds, w.postseason.cfp.games, (rd, i) => cfpSite(r, w.season, seeds.length, rd, i), (g) => addGame(w, g), 'cfp');
+  addNews(w, 'postseason', `${seeds.length}-team CFP field: ${seeds.map((id, i) => `${i + 1}. ${w.schools[id].name}`).join(', ')}. Auto-qualifying conference champions: ${autoIn.map((id) => w.schools[id].abbr).join(', ')}.`, seeds, []);
 }
 
 /** Tie-in selection (2026.2+): bowls pick in pecking order from their tied conferences; open slots go at-large. */
 function tieInBowlSelection(w: WorldState, r: Ruleset, bowls: BowlDef[]) {
   const recs = allRecords(w);
-  const inCfp = new Set(w.postseason.cfp?.seeds ?? []);
+  const inCfp = new Set([...(w.postseason.cfp?.seeds ?? []), ...w.postseason.bowls.flatMap((id) => [w.games[id].homeId, w.games[id].awayId])]);
   const order = w.rankings.fbs.filter((id) => w.schools[id].subdivision === 'FBS' && !inCfp.has(id));
   const elig = order.filter((id) => recs[id].w >= r.bowlMinWins);
   const used = new Set<string>();
@@ -610,17 +582,39 @@ function tieInBowlSelection(w: WorldState, r: Ruleset, bowls: BowlDef[]) {
   for (const pk of picks) {
     const [a, b] = pk.teams;
     if (!a || !b) { addNews(w, 'postseason', `${pk.bowl.name} will not be played: not enough eligible teams.`, [], []); continue; }
-    const g = addGame(w, { day: pk.bowl.day, homeId: a, awayId: b, neutral: true, kind: 'bowl', confGame: false, name: pk.bowl.name, site: pk.bowl.city, selection: pk.via });
+    const g = addGame(w, { day: pk.bowl.day, homeId: a, awayId: b, neutral: true, kind: 'bowl', confGame: false, name: pk.bowl.name, site: pk.bowl.stadium ? `${pk.bowl.stadium} · ${pk.bowl.city}` : pk.bowl.city, selection: pk.via });
     w.postseason.bowls.push(g.id); n++;
     if (a === userSchool(w) || b === userSchool(w)) {
       const me = a === userSchool(w) ? 0 : 1;
-      sendInbox(w, 'Athletic Director', `Bowl bid: ${pk.bowl.name}`, `We accepted a bid to the ${pk.bowl.name} in ${pk.bowl.city} (${dateLabel(pk.bowl.day)}) against ${w.schools[pk.teams[1 - me]!].name}. Selected via ${pk.via[me]}.`, 'postseason');
+      sendInbox(w, 'Athletic Director', `Bowl bid: ${pk.bowl.name}`, `We accepted a bid to the ${pk.bowl.name}${pk.bowl.stadium ? ` at ${pk.bowl.stadium}` : ''} in ${pk.bowl.city} (${dateLabel(pk.bowl.day)}) against ${w.schools[pk.teams[1 - me]!].name}. Selected via ${pk.via[me]}.`, 'postseason');
     }
   }
   addNews(w, 'postseason', `${n} bowl matchups announced under the 2026-27 tie-ins.`, [], []);
 }
 
+/** Four-team format: the New Year's Six bowls that are not semifinals this year pair the best teams left,
+ *  with the highest-ranked Group of Five champion guaranteed a spot (as in 2014-2023). */
+function ny6Bowls(w: WorldState, r: Ruleset) {
+  const pair = semiPair(w.season);
+  const names = Object.keys(NY6).filter((n) => !pair.includes(n));
+  const inCfp = new Set(w.postseason.cfp?.seeds ?? []);
+  const pool = w.rankings.fbs.filter((id) => w.schools[id].subdivision === 'FBS' && !inCfp.has(id));
+  const g5champ = pool.find((id) => G5.includes(w.schools[id].conference) && w.postseason.confChamps[w.schools[id].conference] === id);
+  const picks = pool.slice(0, names.length * 2);
+  if (g5champ && !picks.includes(g5champ)) picks[picks.length - 1] = g5champ;
+  const days: Record<string, number> = { 'Rose Bowl': r.cfp.qfDay, 'Sugar Bowl': r.cfp.qfDay, 'Peach Bowl': r.cfp.qfDay, 'Cotton Bowl': r.cfp.qfDay - 2, 'Fiesta Bowl': r.cfp.qfDay - 2, 'Orange Bowl': r.cfp.qfDay - 1 };
+  for (const name of names) {
+    const a = picks.shift(); if (!a) break;
+    let j = picks.findIndex((x) => w.schools[x].conference !== w.schools[a].conference); if (j < 0) j = 0;
+    const b = picks.splice(j, 1)[0]; if (!b) break;
+    const g = addGame(w, { day: days[name], homeId: a, awayId: b, neutral: true, kind: 'bowl', confGame: false, name, site: venueLabel(NY6[name]), selection: ['New Year\'s Six at-large', b === g5champ ? 'Group of Five champion' : 'New Year\'s Six at-large'] });
+    w.postseason.bowls.push(g.id);
+    if (a === userSchool(w) || b === userSchool(w)) sendInbox(w, 'Athletic Director', `New Year's Six: ${name}`, `We are headed to the ${name} at ${NY6[name].stadium} (${dateLabel(g.day)}) against ${w.schools[a === userSchool(w) ? b : a].name}.`, 'postseason');
+  }
+}
+
 function bowlSelection(w: WorldState, r: Ruleset) {
+  if ((w.postseason.cfp?.seeds.length ?? 12) <= 4) ny6Bowls(w, r);
   if (r.bowls?.length) return tieInBowlSelection(w, r, r.bowls);
   const recs = allRecords(w);
   const inCfp = new Set(w.postseason.cfp?.seeds ?? []);
@@ -660,6 +654,7 @@ export function archiveSeason(w: WorldState) {
   if (w.processed[key]) return; w.processed[key] = true;
   updateRankings(w);
   const recs = allRecords(w);
+  if (!w.fastSim) recordsSeasonEnd(w, recs);
   const standings: Record<string, any[]> = {};
   for (const c of Object.values(w.conferences)) standings[c.id] = confStandings(w, c.id).map((r) => ({ id: r.id, w: r.w, l: r.l, cw: r.cw, cl: r.cl }));
   const conf: Record<string, string> = {};

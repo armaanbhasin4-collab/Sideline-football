@@ -1,4 +1,14 @@
 import { SkillTree, Departures } from '../components/Skills';
+import { RingCase } from '../components/Trophies';
+import { hcWins } from '../../sim/trophies';
+
+function Milestones() {
+  const { w } = useW();
+  const c = w.coaches[w.user.coachId];
+  const n = hcWins(w, c.id), next = [1, 25, 50, 75, 100, 150, 200, 250, 300, 350, 400].find((m) => m > n);
+  const got = c.awards.filter((a) => /career win/.test(a));
+  return <div className="card" style={{ marginTop: 10 }}><h3>Milestones</h3><p><b>{n}</b> career wins as a head coach{next ? <span className="muted"> · next milestone: {next} ({next - n} to go)</span> : null}</p>{got.length > 0 && <ul style={{ fontSize: 13 }}>{got.map((a, i) => <li key={i}>{a}</li>)}</ul>}</div>;
+}
 import { useState } from 'react';
 import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
@@ -35,6 +45,7 @@ export function CareerScreen() {
       <Departures />
       <div className="tabs">{(['offers', 'job', 'skills', 'staff', 'board', 'history', 'legacy'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'offers' ? `Offers (${open.length})` : t === 'job' ? 'My job & evaluation' : t === 'skills' ? `Skills${(c.skillPts ?? 0) > 0 ? ` (${c.skillPts})` : ''}` : t === 'staff' ? 'Staff' : t === 'board' ? `Openings (${vacancies.length})` : t === 'history' ? 'History' : 'Retire & legacy'}</button>)}</div>
       {tab === 'skills' && <SkillTree coachId={c.id} />}
+      {tab === 'history' && <div style={{ marginBottom: 10 }}><RingCase coachId={c.id} /><Milestones /></div>}
       {tab === 'legacy' && <LegacyTab onDone={() => { bump(); save('auto'); go('home'); }} />}
       {tab === 'offers' && <>
         {w.user.pendingMove && <div className="okbox" style={{ marginBottom: 10 }}>Accepted move takes effect {dateLabel(w.user.pendingMove.effectiveDay)}.</div>}

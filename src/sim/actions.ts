@@ -14,7 +14,8 @@ import { canCommit, commit, requestSupport } from './finance';
 import { retentionTalk, portalTotal, portalFit } from './portal';
 import { respondToOffer, expressInterest } from './career';
 import { clamp } from './rng';
-import { sendInbox } from './news';
+import { addNews, sendInbox } from './news';
+import { seniorDay } from './trophies';
 import { applyMotivation } from './media';
 import type { PlayEvent } from './types';
 
@@ -223,6 +224,16 @@ export function startUserGame(w: WorldState): Result {
   g.status = 'live';
   w.live = live;
   applyMotivation(w, live);
+  const seniors = seniorDay(w, g.id);
+  if (seniors) {
+    // the home crowd and the last walk out of the tunnel: a small lift for the home side
+    live.ctx.home.form = (live.ctx.home.form ?? 0) + 0.25;
+    if (g.homeId === sid && !w.processed[`senior:${g.id}`]) {
+      w.processed[`senior:${g.id}`] = true;
+      for (const p of seniors) { p.morale = Math.min(100, p.morale + 4); p.history.push(`${w.season}: honored on Senior Day`); }
+      addNews(w, 'season', `Senior Day at ${w.schools[g.homeId].name}: ${seniors.length} seniors honored before kickoff.`, [g.homeId], seniors.slice(0, 3).map((p) => p.id));
+    }
+  }
   return ok('Kickoff!');
 }
 
@@ -591,4 +602,23 @@ export function portalOffer(w: WorldState, pid: string): Result {
   const weakest = p.portalList!.map((s) => ({ s, v: portalTotal(w, p, s) ?? 0 })).sort((a, b) => a.v - b.v)[0];
   if (mine > weakest.v) { p.portalList = p.portalList!.map((s) => (s === weakest.s ? sid : s)); return ok(`Offer made. You bumped ${w.schools[weakest.s].name} off his Top ${p.portalList.length}.`); }
   return no(`He thanked you, but you're not in his top ${p.portalList!.length} yet. Pitch him first.`);
+}
+
+// ---------------------------------------------------------------- in-game substitutions
+import { invalidateCtx } from './engine/context';
+/** Start or bench a player for the rest of this game only (the season depth chart is unchanged). */
+export function liveSub(w: WorldState, pos: Pos, playerId: string, to: 'start' | 'bench'): Result {
+  const g = w.live, sid = userSchool(w);
+  if (!g || !sid || g.userTeam !== sid) return no('No game in progress.');
+  const unit = unitOfPos(pos);
+  if (!unitAuthority(w, unit)) return no(`The ${roleName(unit)} makes ${pos} substitutions.`);
+  const ctx = g.homeId === sid ? g.ctx.home : g.ctx.away;
+  const list: string[] = ctx.depth[pos] ?? [];
+  if (!list.includes(playerId)) return no('That player is not available at this position.');
+  const rest = list.filter((x: string) => x !== playerId);
+  ctx.depth[pos] = to === 'start' ? [playerId, ...rest] : [...rest, playerId];
+  invalidateCtx(ctx);
+  const p = w.players[playerId];
+  if (to === 'bench' && p) p.morale = clamp(p.morale - 2, 0, 100);
+  return ok(`${p ? `${p.first} ${p.last}` : 'Player'} ${to === 'start' ? 'goes in' : 'heads to the bench'} at ${pos}.`);
 }

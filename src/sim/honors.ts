@@ -1,5 +1,6 @@
 // Season honors: weekly CFP committee rankings with a projected bracket, the Heisman Trophy
 // (finalists, then a ceremony with simulated ballots) and the national awards show.
+import { bracketSize } from './bracket';
 import type { CfpReveal, Ceremony, HonorPick, HeismanVote, Player, WorldState } from './types';
 import { rulesetFor, allRecords, champion, withRng, rankOf } from './season';
 import type { Ruleset } from '../data/ruleset2026';
@@ -14,7 +15,7 @@ export function honors(w: WorldState) {
   return w.honors;
 }
 
-function addCeremony(w: WorldState, kind: Ceremony['kind'], title: string, ref?: number) {
+export function addCeremony(w: WorldState, kind: Ceremony['kind'], title: string, ref?: number) {
   const h = honors(w);
   if (kind === 'cfp') for (const c of h.ceremonies) if (c.kind === 'cfp') c.seen = true; // a newer ranking supersedes an unwatched one
   h.ceremonies.push({ id: `${kind}:${w.season}:${h.ceremonies.length}`, kind, title, day: w.day, seen: false, ref });
@@ -39,6 +40,13 @@ export function cfpField(w: WorldState, r: Ruleset, ranking: string[]) {
   return { seeds, autoIn, champs, lastIn, firstOut };
 }
 
+/** ' with a first-round bye' / ' hosting a first-round game' / ' on the road in the first round' for a 0-based seed. */
+export function seedRole(n: number, seed: number) {
+  const byes = bracketSize(n) - n, hosts = (n - byes) / 2;
+  if (seed < byes) return ' with a first-round bye';
+  return seed < byes + hosts ? ' hosting a first-round game' : ' on the road in the first round';
+}
+
 export function cfpReveal(w: WorldState, final: boolean) {
   const r = rulesetFor(w), h = honors(w);
   const top25 = w.rankings.fbs.slice(0, 25);
@@ -53,9 +61,9 @@ export function cfpReveal(w: WorldState, final: boolean) {
   const sid = userSchool(w);
   if (sid && w.schools[sid].subdivision === 'FBS' && !final) {
     const i = top25.indexOf(sid), seed = f.seeds.indexOf(sid);
-    if (i >= 0) sendInbox(w, 'CFP Selection Committee', `You are #${i + 1} in CFP rankings #${rv.n}`, seed >= 0 ? `That projects as the No. ${seed + 1} seed${seed < 4 ? ' with a first-round bye' : seed < 8 ? ' hosting a first-round game' : ' on the road in the first round'}.` : 'You are ranked but outside the projected field right now.', 'rankings');
+    if (i >= 0) sendInbox(w, 'CFP Selection Committee', `You are #${i + 1} in CFP rankings #${rv.n}`, seed >= 0 ? `That projects as the No. ${seed + 1} seed${seedRole(f.seeds.length, seed)}.` : 'You are ranked but outside the projected field right now.', 'rankings');
   }
-  addCeremony(w, 'cfp', final ? 'Final CFP rankings & the 12-team bracket' : `CFP rankings reveal #${rv.n}`, h.reveals.length - 1);
+  addCeremony(w, 'cfp', final ? `Final CFP rankings & the ${f.seeds.length}-team bracket` : `CFP rankings reveal #${rv.n}`, h.reveals.length - 1);
   return rv;
 }
 
@@ -149,6 +157,10 @@ const AWARDS: AwardDef[] = [
   { name: 'John Mackey Award', sub: 'FBS', desc: 'Top tight end', pos: ['TE'], score: offScore },
   { name: 'Outland Trophy', sub: 'FBS', desc: 'Top interior lineman', pos: ['OL', 'DL'], score: (p) => ovr(p) * 3 + p.stats.gp * 2 + (p.pos === 'DL' ? p.stats.sacks * 2 : 0) },
   { name: 'Bronko Nagurski Trophy', sub: 'FBS', desc: 'Top defensive player', pos: ['DL', 'LB', 'CB', 'S'], score: defScore },
+  { name: 'Chuck Bednarik Award', sub: 'FBS', desc: 'Defensive player of the year', pos: ['DL', 'LB', 'CB', 'S'], score: (p) => defScore(p) + ovr(p) * 0.5 },
+  { name: 'Lombardi Award', sub: 'FBS', desc: 'Top lineman or linebacker', pos: ['OL', 'DL', 'LB'], score: (p) => ovr(p) * 3 + p.stats.gp * 2 + p.stats.sacks * 3 + p.stats.tkl * 0.3 },
+  { name: 'Johnny Unitas Golden Arm Award', sub: 'FBS', desc: 'Top upperclass quarterback', pos: ['QB'], score: (p) => (p.eligUsed >= 2 ? offScore(p) : 0) },
+  { name: 'Shaun Alexander Freshman of the Year', sub: 'FBS', desc: 'Top freshman', score: (p) => (p.year <= 1 ? offScore(p) + defScore(p) * 0.8 : 0) },
   { name: 'Butkus Award', sub: 'FBS', desc: 'Top linebacker', pos: ['LB'], score: defScore },
   { name: 'Jim Thorpe Award', sub: 'FBS', desc: 'Top defensive back', pos: ['CB', 'S'], score: (p) => defScore(p) + p.stats.ints * 4 },
   { name: 'Lou Groza Award', sub: 'FBS', desc: 'Top place-kicker', pos: ['K'], score: (p) => p.stats.fgm * 4 - (p.stats.fga - p.stats.fgm) * 5 + p.stats.xpm * 0.3 },
@@ -162,7 +174,7 @@ export function awardsShow(w: WorldState) {
   const picks: HonorPick[] = [];
   withRng(w, (rng) => {
     for (const a of AWARDS) {
-      const ranked = Object.values(w.players).filter((p) => sub(w, p) === a.sub && p.stats.gp >= 6 && (!a.pos || a.pos.includes(p.pos)))
+      const ranked = Object.values(w.players).filter((p) => sub(w, p) === a.sub && p.stats.gp >= 6 && (!a.pos || a.pos.includes(p.pos)) && a.score(p) !== 0)
         .map((p) => ({ p, s: (a.score(p) + teamBonus(w, p.schoolId, recs) * 0.5) * (1 + rng.normal(0, 0.04)) })).sort((x, y) => y.s - x.s);
       if (!ranked.length) continue;
       const fin = ranked.slice(0, 3), win = fin[0];

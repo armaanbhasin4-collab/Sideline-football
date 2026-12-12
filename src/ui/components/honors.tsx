@@ -1,4 +1,4 @@
-// Rankings reveals, the 12-team bracket graphic, the Heisman ceremony and the awards show.
+// Rankings reveals, the bracket graphic (any field size), the Heisman ceremony and the awards show.
 import { useEffect, useState } from 'react';
 import type { Ceremony, CfpReveal, GameRef, WorldState } from '../../sim/types';
 import { allRecords, rulesetFor } from '../../sim/season';
@@ -6,6 +6,8 @@ import { userSchool } from '../../sim/world';
 import { dateLabel } from '../../data/ruleset2026';
 import { Logo } from './common';
 import { useW } from '../state';
+import { TitleCelebration } from './Trophies';
+import { autoBidsFor, bracketTree, bracketSize, cfpSite, ROUND_TITLE, type BMatch, type SiteInfo } from '../../sim/bracket';
 
 // ---------------------------------------------------------------- helpers
 
@@ -16,11 +18,16 @@ export function moveOf(rv: CfpReveal, id: string) {
   if (was === now) return { cls: 'same', txt: '—' };
   return was > now ? { cls: 'up', txt: `▲${was - now}` } : { cls: 'down', txt: `▼${now - was}` };
 }
+export function fieldRule(n: number) {
+  const byes = bracketSize(n) - n, auto = autoBidsFor(n);
+  return `${n} teams: ${auto ? `the ${auto === 10 ? 'ten' : 'five highest-ranked'} conference champions get in` : 'the top four in the ranking, no automatic bids'}${byes ? `; the top ${byes} seeds get byes` : ''}${n >= 24 ? '; no conference title games' : ''}. `;
+}
 export function seedNote(rv: CfpReveal, id: string) {
   const s = rv.seeds.indexOf(id);
   if (s < 0) return rv.firstOut.includes(id) ? 'First four out' : '';
   const parts = [`No. ${s + 1} seed`];
-  if (s < 4) parts.push('bye'); else if (s < 8) parts.push('hosts R1');
+  const byes = bracketSize(rv.seeds.length) - rv.seeds.length;
+  if (s < byes) parts.push('bye'); else if (s < byes + (rv.seeds.length - byes) / 2) parts.push(rv.seeds.length <= 4 ? 'semifinal' : 'hosts R1');
   if (rv.autoIn.includes(id)) parts.push('conf. champ bid');
   if (rv.lastIn.includes(id)) parts.push('last in');
   return parts.join(' · ');
@@ -31,42 +38,22 @@ export function seedNote(rv: CfpReveal, id: string) {
 interface Slot { id?: string; seed?: number; score?: number; label?: string; won?: boolean }
 interface Match { a: Slot; b: Slot; name: string; date?: string }
 
-function bracketModel(w: WorldState, seeds: string[], gameIds?: string[]): Match[][] {
-  const r = rulesetFor(w);
+/** Any field size: columns are the rounds that are actually played (a 4-team field has two). */
+function bracketModel(w: WorldState, seeds: string[], gameIds?: string[]): { titles: string[]; cols: Match[][]; champion?: string } {
+  const r = rulesetFor(w), n = seeds.length;
+  const t = bracketTree(w, seeds, gameIds ?? []);
   const seedOf = (id?: string) => (id ? seeds.indexOf(id) + 1 : undefined);
-  const games = (gameIds ?? []).map((id) => w.games[id]).filter(Boolean) as GameRef[];
-  const byRound = (rd: string) => games.filter((g) => g.round === rd);
-  const slot = (id: string | undefined, g?: GameRef, label?: string): Slot => {
-    if (!id) return { label };
-    const sc = g?.result ? (g.homeId === id ? g.result.home : g.result.away) : undefined;
-    const won = g?.result ? (g.result.home > g.result.away ? g.homeId : g.awayId) === id : undefined;
-    return { id, seed: seedOf(id), score: sc, won };
+  const site = new Map<BMatch, SiteInfo>();
+  for (const rd of t.rounds) [...rd.matches].sort((a, b) => a.minSeed - b.minSeed).forEach((m, i) => site.set(m, cfpSite(r, w.season, n, rd.round, i)));
+  const slot = (sd: { id?: string; label: string; from?: BMatch }, g?: GameRef): Slot => {
+    if (!sd.id) return { label: sd.from ? `W ${(site.get(sd.from)?.label ?? sd.label).replace(' Bowl', '')}` : sd.label };
+    const sc = g?.result ? (g.homeId === sd.id ? g.result.home : g.result.away) : undefined;
+    const won = g?.result ? (g.result.home > g.result.away ? g.homeId : g.awayId) === sd.id : undefined;
+    return { id: sd.id, seed: seedOf(sd.id), score: sc, won };
   };
-  const winnerOf = (g?: GameRef) => (g?.result ? (g.result.home > g.result.away ? g.homeId : g.awayId) : undefined);
-  const qfNames = r.cfpSites?.qf ?? [];
-  const sfNames = r.cfpSites?.sf ?? [];
-  // bracket order top to bottom: QF with seed 1, seed 4, seed 2, seed 3 (semis pair 1/4 and 2/3)
-  const order = [0, 3, 1, 2];
-  const r1: Match[] = [], qf: Match[] = [];
-  for (const i of order) {
-    const hi = seeds[7 - i], lo = seeds[8 + i];
-    const g1 = byRound('R1').find((g) => [hi, lo].includes(g.homeId));
-    r1.push({ a: slot(hi, g1), b: slot(lo, g1), name: 'First round', date: g1 ? dateLabel(g1.day) : undefined });
-    const gq = byRound('QF').find((g) => g.homeId === seeds[i] || g.awayId === seeds[i]);
-    const challenger = winnerOf(g1);
-    qf.push({ a: slot(seeds[i], gq), b: challenger ? slot(challenger, gq) : { label: `W ${8 - i}/${9 + i}` }, name: qfNames[i]?.name ?? 'Quarterfinal', date: qfNames[i] ? dateLabel(gq?.day ?? qfNames[i].day) : undefined });
-  }
-  const sfG = byRound('SF'), fG = byRound('F')[0];
-  const qfWin = (k: number) => { const m = qf[k]; const g = byRound('QF').find((x) => x.homeId === m.a.id || x.awayId === m.a.id); return winnerOf(g); };
-  const sf: Match[] = [0, 1].map((k) => {
-    const t1 = qfWin(k * 2), t2 = qfWin(k * 2 + 1);
-    const g = sfG.find((x) => [x.homeId, x.awayId].some((id) => id === t1 || id === t2));
-    return { a: t1 ? slot(t1, g) : { label: `W ${qf[k * 2].name.replace(' Bowl', '')}` }, b: t2 ? slot(t2, g) : { label: `W ${qf[k * 2 + 1].name.replace(' Bowl', '')}` }, name: sfNames[k]?.name ?? 'Semifinal', date: sfNames[k] ? dateLabel(g?.day ?? sfNames[k].day) : undefined };
-  });
-  const s1 = winnerOf(sfG.find((x) => [x.homeId, x.awayId].includes(sf[0].a.id!) || [x.homeId, x.awayId].includes(sf[0].b.id!)));
-  const s2 = winnerOf(sfG.find((x) => [x.homeId, x.awayId].includes(sf[1].a.id!) || [x.homeId, x.awayId].includes(sf[1].b.id!)));
-  const fin: Match = { a: s1 ? slot(s1, fG) : { label: 'Semifinal winner' }, b: s2 ? slot(s2, fG) : { label: 'Semifinal winner' }, name: 'National Championship', date: fG ? dateLabel(fG.day) : dateLabel(r.cfp.finalDay) };
-  return [r1, qf, sf, [fin]];
+  const cols = t.rounds.map((rd) => rd.matches.map((m) => { const s = site.get(m)!; return { a: slot(m.a, m.game), b: slot(m.b, m.game), name: s.label, date: dateLabel(m.game?.day ?? s.day) }; }));
+  const titles = t.rounds.map((rd) => rd.round === 'R1' ? (bracketSize(n) - n > 0 ? 'First round · campus sites' : 'First round') : rd.round === 'R2' ? 'Second round · campus sites' : ROUND_TITLE[rd.round]);
+  return { titles, cols, champion: t.champion };
 }
 
 function SlotRow({ s, me }: { s: Slot; me?: string }) {
@@ -80,11 +67,8 @@ function SlotRow({ s, me }: { s: Slot; me?: string }) {
 export function Bracket({ seeds, games, animate = false }: { seeds: string[]; games?: string[]; animate?: boolean }) {
   const { w } = useW();
   const me = userSchool(w) ?? undefined;
-  const cols = bracketModel(w, seeds, games);
-  const titles = ['First round · campus sites', 'Quarterfinals', 'Semifinals', 'Championship'];
-  const champ = cols[3][0];
-  const champId = champ.a.won ? champ.a.id : champ.b.won ? champ.b.id : undefined;
-  return <div className={`bracket ${animate ? 'anim' : ''}`}>
+  const { titles, cols, champion: champId } = bracketModel(w, seeds, games);
+  return <div className={`bracket ${animate ? 'anim' : ''}`} style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(170px, 1fr))` }}>
     {cols.map((col, ci) => <div key={ci} className="bcol" style={{ ['--ci' as any]: ci }}>
       <div className="btitle">{titles[ci]}</div>
       <div className="bgames">{col.map((m, mi) => <div key={mi} className="bmatch">
@@ -102,8 +86,9 @@ export function RevealShow({ rv, instant }: { rv: CfpReveal; instant: boolean })
   const { w, openSchool } = useW();
   const all = allRecords(w), me = userSchool(w);
   const rec = (id: string) => rv.recs?.[id] ?? `${all[id].w}-${all[id].l}`;
-  const rest = rv.top25.slice(12).map((id, i) => ({ id, rank: i + 13 })).reverse();
-  const top = rv.top25.slice(0, 12).map((id, i) => ({ id, rank: i + 1 })).reverse();
+  const nTop = Math.min(12, rv.seeds.length > 12 ? 12 : rv.seeds.length < 8 ? 8 : rv.seeds.length);
+  const rest = rv.top25.slice(nTop).map((id, i) => ({ id, rank: i + nTop + 1 })).reverse();
+  const top = rv.top25.slice(0, nTop).map((id, i) => ({ id, rank: i + 1 })).reverse();
   // 25..13 roll quickly, then 12..1 one at a time, then the bracket
   const d = (k: number) => (instant ? 0 : k);
   return <div className="revealshow">
@@ -113,9 +98,9 @@ export function RevealShow({ rv, instant }: { rv: CfpReveal; instant: boolean })
     <div className="rv-top">{top.map((t, i) => { const sc = w.schools[t.id], mv = moveOf(rv, t.id); return <button key={t.id} className={`rv-card ${t.id === me ? 'mine' : ''}`} style={{ animationDelay: `${d(1.8 + i * 0.45)}s`, ['--tc' as any]: sc.colors[0], ['--tc2' as any]: sc.colors[1] }} onClick={() => openSchool(t.id)}>
       <span className="rk">{t.rank}</span><Logo id={t.id} size="lg" /><b>{sc.name}</b><span className="rec">{rec(t.id)} · {w.conferences[sc.conference].short}</span><span className={`mv ${mv.cls}`}>{mv.txt}</span>
       <span className="note">{seedNote(rv, t.id)}</span></button>; })}</div>
-    <div className="rv-bracket" style={{ animationDelay: `${d(1.8 + 12 * 0.45 + 0.4)}s` }}>
-      <h3>{rv.final ? 'The 12-team field' : 'If the season ended today'}</h3>
-      <p className="muted" style={{ marginTop: -4 }}>Five highest-ranked conference champions get in; the top four seeds get byes. {rv.firstOut.length > 0 && <>First four out: {rv.firstOut.map((id) => w.schools[id].abbr).join(', ')}.</>}</p>
+    <div className="rv-bracket" style={{ animationDelay: `${d(1.8 + nTop * 0.45 + 0.4)}s` }}>
+      <h3>{rv.final ? `The ${rv.seeds.length}-team field` : 'If the season ended today'}</h3>
+      <p className="muted" style={{ marginTop: -4 }}>{fieldRule(rv.seeds.length)} {rv.firstOut.length > 0 && <>First four out: {rv.firstOut.map((id) => w.schools[id].abbr).join(', ')}.</>}</p>
       <Bracket seeds={rv.seeds} games={rv.final ? w.postseason.cfp?.games : undefined} />
     </div>
   </div>;
@@ -192,6 +177,7 @@ export function CeremonyOverlay({ c, onClose }: { c: Ceremony; onClose: () => vo
         {c.kind === 'heisman-finalists' && <HeismanShow stage="finalists" instant={instant} />}
         {c.kind === 'heisman' && <HeismanShow stage="ceremony" instant={instant} />}
         {c.kind === 'awards' && <AwardsShow instant={instant} />}
+        {c.kind === 'title' && <TitleCelebration />}
       </div>
     </div>
   </div>;

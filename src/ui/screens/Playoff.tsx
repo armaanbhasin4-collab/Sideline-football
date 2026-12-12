@@ -6,6 +6,7 @@ import { cfpField, heismanRace, statLine } from '../../sim/honors';
 import { dateLabel } from '../../data/ruleset2026';
 import { Logo, SchoolLink, PlayerLink } from '../components/common';
 import { DraftTab } from '../components/Draft';
+import { AllAmerica } from '../components/Trophies';
 import { Bracket, HeismanShow, AwardsShow, moveOf, seedNote } from '../components/honors';
 
 type Tab = 'rankings' | 'bracket' | 'heisman' | 'awards' | 'draft';
@@ -57,6 +58,6 @@ export function PlayoffScreen() {
       </tbody></table></div>)}
 
     {tab === 'draft' && <DraftTab />}
-    {tab === 'awards' && <div className="card"><h3>National awards</h3><AwardsShow instant /></div>}
+    {tab === 'awards' && <><div className="card"><h3>National awards</h3><AwardsShow instant /></div><div className="card" style={{ marginTop: 10 }}><AllAmerica /></div></>}
   </div>;
 }

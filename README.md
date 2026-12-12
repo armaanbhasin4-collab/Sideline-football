@@ -148,7 +148,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **66 tests pass**, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
+- `npm test`: **85 tests pass** (23 files), including `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -195,9 +195,60 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
   - The QB depth chart was locked for the DC.
   - Advanced to week 3, then coached a full game: 78 defensive calls, through to the final. No console errors.
 
+## Game day controls, media and coaching staff
+
+- **Sim controls:** call every snap, or sim to your next snap, the end of the quarter, halftime, the 2:00 mark or the end of the game. Use the Q1–Q4/OT toggles to choose which quarters you call; your staff calls the others.
+- **Penalties and replay:** penalties are flagged during the play (holding, face mask, roughing the passer, defensive holding). You can accept or decline each one with a preview of both outcomes. You can challenge catches, fumbles, spots and first downs; a failed challenge costs a timeout. A coordinator has to ask the head coach to throw the flag.
+- **Real plays:** in basic mode each category (inside run, quick pass, …) opens into the actual concepts and formations underneath it.
+- **Substitutions:** start or bench any player for the rest of the game. The season depth chart stays as it is.
+- **Pregame and halftime speeches** change your team's game-day form; how well a speech fits depends on the matchup, rivalry, morale and score.
+- **Head coach game plan:** run/pass lean, aggressiveness and blitz rate.
+- **Coordinator directives:** as a coordinator you get weekly instructions from the head coach, and after the game you are judged on whether you followed them.
+- **Social feed:** national insiders and beat writers, plus rival coaches who call you out. You can fire back, take it to the board, or take the high road; the choice affects your team's motivation for that game.
+- **Coach skill trees** (scheme, players' coach, offense, defense, physical): every coach, AI included, earns XP and spends points.
+  - Your coordinators can leave for retirement, the NFL or a bigger job. You can try to keep them or hire a replacement.
+  - Players develop from game reps, practice focus and winning as well as from offseason growth.
+- **NIL negotiation:** counter offers that were turned down. Optionally (off by default) you can ask the AD for a bigger football share of NIL money and pitch boosters for a reserve fund. A title promise is judged at season's end.
+- **NFL Draft:**
+  - Underclassmen weigh declaring after the season; you can pitch them to stay (title run, guaranteed starting job, development, degree).
+  - The draft itself runs on April 29, 2027 (Washington, D.C.): 257 picks ranked by rating, position, production, awards, team success and a combine roll. Results are in CFP & Awards → NFL Draft and in player histories.
+
+## Playoff format, bowls and stadiums
+
+- **Configurable playoff** (Saves & Settings):
+  - FBS: 4, 8, 12 (the 2026 format, the default), 16 or 24 teams. FCS: 8, 12, 16, 24 (the 2026 format, the default) or 32 teams.
+  - Seeding is straight by ranking, and the top seeds get byes whenever the field isn't a power of two.
+  - Automatic bids: none at 4; the five highest-ranked conference champions at 8, 12 and 16; all ten conference champions at 24.
+  - **24 teams means no conference championship games.**
+  - A change made after this season's field is set applies from next season.
+- **New Year's Six:**
+  - At 8 or more teams, all six are playoff games.
+  - At 4 teams, two NY6 bowls host the semifinals on the historical rotation (Rose/Sugar, Orange/Cotton, Fiesta/Peach). The other four are major bowls for the best remaining teams, with a spot for the highest-ranked Group of Five champion.
+- **Stadiums:**
+  - Every bowl and playoff game names its venue. The 2027 title game is at Allegiant Stadium, Las Vegas.
+  - Added the New Orleans Bowl (Caesars Superdome) and the GameAbove Sports Bowl (Ford Field; not confirmed for 2026-27, so marked as an estimate). The Celebration Bowl is at Mercedes-Benz Stadium.
+  - Updated the reported Armed Forces (Dec 23) and Myrtle Beach (Dec 21) dates.
+
+## Trophies, records and multiple careers
+
+- **More named awards:** Chuck Bednarik, Lombardi, Johnny Unitas Golden Arm and the Shaun Alexander Freshman of the Year join the awards show.
+- **All-America teams** (FBS first and second team, FCS first team) and **first-team All-Conference** for every league are announced with the awards. They go into player histories, and the draft counts them.
+- **Record books:**
+  - Single-game, single-season and career marks for every school, plus FBS and FCS national books.
+  - Team records: points in a game, margin, wins and points in a season.
+  - Records start with your career's first season, and you get a note when one of your players breaks a school record.
+- **Coach milestones:** first win, 25, 50, 75, 100, 150 … 400 career wins as a head coach, with a game ball and a news item from 100 up.
+- **Championships:**
+  - Conference and national titles raise a banner on the school's profile and on the profile of every coach on that staff.
+  - When your team wins one you get a celebration and a ring; your rings are in Staff & Career → History. Bowl wins don't come with rings.
+- **Senior Day:** at the last regular-season home game, the seniors are honored before kickoff and the home side gets a small lift.
+- **Multiple careers:** Saves & Settings → Start another career. Each career keeps its own autosave, and any of them can be loaded from the save list.
+
 ## Known limitations
 
 - **Balance** is tuned on aggregate statistics: about 26 points per team per game, 5.4 yards per play, 59% completions. It has not been tuned against real team-level 2026 data. The best quarterbacks still put up record-level seasons (5,000+ yards), and passing touchdowns outnumber rushing ones more than in real games.
+- **Records and banners** start with your career; real school history (pre-2026 titles and records) is not included.
+- **Playoff formats** other than 12 and 24 are what-ifs: there are no real 2026 rules for them, so auto-bid counts and the NY6 assignment follow the historical or proposed formats described above.
 - **Committee rankings** use the same formula as the weekly poll (results, margin and strength via team ratings); there is no separate committee 'eye test' or head-to-head rule.
 - **Saves** are large (about 40 MB). Autosave after each advance can take a moment on slow machines. Older national box scores are pruned; your own games are kept as scores.
 - **Playbook:** about 30 offensive concepts and 9 defensive presets.

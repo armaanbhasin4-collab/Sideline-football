@@ -3,7 +3,7 @@ import { useW, ls } from '../state';
 import { Field } from '../components/Field';
 import { Logo, SchoolLink, PlayerLink, Table, isLight } from '../components/common';
 import { SpeechPicker, GameplanCard } from '../components/Media';
-import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl, reviewable, challengePlay, declinePenalty, declinePreview, setQuarterPlan } from '../../sim/actions';
+import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl, reviewable, challengePlay, declinePenalty, declinePreview, setQuarterPlan, liveSub } from '../../sim/actions';
 import { TodaysGames } from '../components/Watch';
 import { GameStatsTabs, Described, pname } from '../components/GameStats';
 import { StoryChips } from '../components/Stories';
@@ -11,7 +11,7 @@ import { Pregame, PressConference, Momentum, bannerFor } from '../components/Bro
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
 import { dirFor, absX } from '../../sim/engine/game';
-import type { DefCall, OffCall, OffCategory, PlayEvent, STPlan, PuntType } from '../../sim/types';
+import type { DefCall, OffCall, OffCategory, PlayEvent, STPlan, PuntType, Pos } from '../../sim/types';
 import { DEFAULT_ST_PLAN } from '../../sim/types';
 import { userCoach, userSchool } from '../../sim/world';
 import { dateLabel } from '../../data/ruleset2026';
@@ -228,6 +228,7 @@ function LiveGame() {
             <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
           </div>
           <GameplanCard />
+          <Subs />
           <LiveLeaders />
           <StoryChips playerIds={Object.keys(g.stats)} schoolIds={[g.homeId, g.awayId]} />
           {g.halftimeDone === false && g.quarter === 3 && g.clock === 900 && <Halftime />}
@@ -405,4 +406,26 @@ export function BoxView({ boxId }: { boxId: string }) {
 export function SpeedPicker() {
   const { prefs, setPrefs } = useW();
   return <div className="seg" role="group" aria-label="Speed">{[1, 2, 4].map((x) => <button key={x} className={prefs.animSpeed === x ? 'on' : ''} onClick={() => setPrefs({ ...prefs, animSpeed: x })}>{x}×</button>)}</div>;
+}
+
+/** Start or bench players for the rest of the game. */
+function Subs() {
+  const { w, bump, toast, openPlayer } = useW();
+  const g = w.live!;
+  const [pos, setPos] = useState<Pos>('QB');
+  const [open, setOpen] = useState(false);
+  if (!g.userTeam) return null;
+  const ctx = g.userTeam === g.homeId ? g.ctx.home : g.ctx.away;
+  const list: string[] = ctx.depth[pos] ?? [];
+  const n = ({ QB: 1, RB: 1, WR: 3, TE: 1, OL: 5, DL: 4, LB: 3, CB: 3, S: 2, K: 1, P: 1 } as Record<Pos, number>)[pos];
+  const line = (id: string) => { const st = g.stats[id] ?? {}; const parts = [st.passAtt ? `${st.passCmp}/${st.passAtt} ${st.passYds} yds` : '', st.rushAtt ? `${st.rushAtt}-${st.rushYds} rush` : '', st.rec ? `${st.rec}-${st.recYds} rec` : '', st.tkl ? `${st.tkl} tkl` : '', st.sacks ? `${st.sacks} sk` : ''].filter(Boolean); return parts.join(' · '); };
+  return <div className="card" style={{ marginTop: 10 }}>
+    <div className="row"><h3 style={{ margin: 0 }}>Substitutions</h3><span className="muted" style={{ fontSize: 12 }}>For this game only; the depth chart is unchanged.</span><span className="grow" /><button className="small" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button></div>
+    {open && <>
+      <div className="tabs" style={{ marginTop: 6 }}>{(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P'] as Pos[]).map((p) => <button key={p} className={pos === p ? 'on' : ''} onClick={() => setPos(p)}>{p}</button>)}</div>
+      <table><tbody>{list.slice(0, n + 4).map((id, i) => { const p = w.players[id]; if (!p) return null; return <tr key={id}><td>{i < n ? <span className="pill good">On field</span> : <span className="pill">Bench</span>}</td>
+        <td><button className="link" onClick={() => openPlayer(id)}>{p.first} {p.last}</button></td><td className="muted" style={{ fontSize: 12 }}>{line(id)}</td>
+        <td>{i >= n ? <button className="small" onClick={() => { const r = liveSub(w, pos, id, 'start'); toast(r.msg, r.ok); bump(); }}>Put in</button> : <button className="small" onClick={() => { const r = liveSub(w, pos, id, 'bench'); toast(r.msg, r.ok); bump(); }}>Bench</button>}</td></tr>; })}</tbody></table>
+    </>}
+  </div>;
 }
