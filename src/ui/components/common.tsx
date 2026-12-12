@@ -6,6 +6,7 @@ import { allRecords, rankOf, teamRecord } from '../../sim/season';
 import { dateLabel } from '../../data/ruleset2026';
 import { nilEstimate } from '../../sim/finance';
 import { PlayerStories } from './Stories';
+import { DevFocus, SkillTree } from './Skills';
 
 export function Logo({ id, sm, size }: { id: string; sm?: boolean; size?: 'lg' | 'xl' }) {
   const { w } = useW();
@@ -74,7 +75,7 @@ export function Modal({ onClose, children, title }: { onClose: () => void; child
   );
 }
 
-const R_LABEL: Record<string, string> = { spd: 'Speed', str: 'Strength', agi: 'Agility', iq: 'Football IQ', thp: 'Throw power', tha: 'Throw accuracy', car: 'Carrying', cth: 'Catching', rte: 'Route running', pbk: 'Pass block', rbk: 'Run block', prs: 'Pass rush', rsd: 'Run defense', tak: 'Tackling', cov: 'Coverage', kpw: 'Kick power', kac: 'Kick accuracy' };
+export const R_LABEL: Record<string, string> = { spd: 'Speed', str: 'Strength', agi: 'Agility', iq: 'Football IQ', thp: 'Throw power', tha: 'Throw accuracy', car: 'Carrying', cth: 'Catching', rte: 'Route running', pbk: 'Pass block', rbk: 'Run block', prs: 'Pass rush', rsd: 'Run defense', tak: 'Tackling', cov: 'Coverage', kpw: 'Kick power', kac: 'Kick accuracy' };
 
 export function PlayerProfile({ id }: { id: string }) {
   const { w } = useW();
@@ -121,6 +122,7 @@ export function PlayerProfile({ id }: { id: string }) {
         </div>
         {p.career.length > 0 && <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Career: {p.career.map((c) => `${c.season} ${w.schools[c.schoolId]?.abbr}: ${c.stats.gp} GP`).join(' · ')}</div>}
         {p.history.length > 0 && <ul style={{ fontSize: 12 }}>{p.history.map((h, i) => <li key={i}>{h}</li>)}</ul>}
+        <DevFocus playerId={p.id} />
         <PlayerStories playerId={p.id} />
         {p.promises.length > 0 && <div style={{ fontSize: 12 }}>Promises: {p.promises.map((pid) => w.promises[pid] ? `${w.promises[pid].text} (${w.promises[pid].status})` : '').join('; ')}</div>}
       </div>
@@ -146,6 +148,7 @@ export function CoachProfile({ id }: { id: string }) {
           {c.lastEval && <div className="muted" style={{ fontSize: 12 }}><b>Latest evaluation {c.lastEval.score}/100</b><ul>{c.lastEval.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>}
         </div>
       </div>
+      <div style={{ marginTop: 12 }}><SkillTree coachId={c.id} /></div>
     </div>
   );
 }

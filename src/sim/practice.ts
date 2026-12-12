@@ -6,6 +6,7 @@ import { POS_WEIGHTS, ovr, fullName } from './players';
 import { OFF_SCHEMES, DEF_SCHEMES } from './engine/playbook';
 import { OFF_POS, DEF_POS } from './types';
 import { STARTERS } from './engine/context';
+import { skill } from './skills';
 
 export const EMPHASES: Record<'offense' | 'defense', { id: string; name: string; desc: string }[]> = {
   offense: [
@@ -86,7 +87,7 @@ export function resolvePractice(w: WorldState, schoolId: string, unit: 'offense'
   // installation and familiarity
   const capacity = 8 + prep.familiarity / 5 + staffTeach / 12;
   prep.installed = clamp(prep.installed + a.install / 12, 0, schemeSize * 1.4);
-  const famGain = a.install * 0.09 * (staffTeach / 65) + a.film * 0.04 + I * 0.4;
+  const famGain = (a.install * 0.09 * (staffTeach / 65) + a.film * 0.04 + I * 0.4) * (1 + 0.07 * skill(coach, 'scheme'));
   let dilution = 0;
   if (prep.installed > capacity) { dilution = (prep.installed - capacity) * 0.7; reports.push(`Installing ${Math.round(prep.installed)} concepts outpaces what the unit can absorb (~${Math.round(capacity)}); familiarity is being diluted.`); }
   prep.familiarity = Math.round(clamp(prep.familiarity + famGain - dilution - 1.2, 5, 99));
@@ -102,7 +103,7 @@ export function resolvePractice(w: WorldState, schoolId: string, unit: 'offense'
     p.familiarity = clamp(p.familiarity + a.install * 0.05 + a.film * 0.03 - (prep.installed > capacity ? 0.5 : 0), 0, 99);
     // fatigue & injury exposure
     p.fatigue = Math.round(clamp(p.fatigue * 0.45 + I * 5 + (25 - a.recovery) * 0.4 - a.conditioning * 0.15, 0, 100));
-    const injP = 0.0016 * Math.pow(I, 1.6) * ((105 - p.durability) / 35) * (1 - a.recovery / 120);
+    const injP = 0.0016 * Math.pow(I, 1.6) * ((105 - p.durability) / 35) * (1 - a.recovery / 120) * (1 - 0.07 * skill(w.coaches[pr.staff.HC ?? ''], 'physical'));
     if (rng.chance(injP)) {
       const weeks = rng.weighted([1, 2, 3, 5, 8], [40, 25, 18, 10, 7]);
       p.injury = { weeks, desc: rng.pick(['hamstring strain', 'ankle sprain', 'knee sprain', 'shoulder', 'concussion protocol', 'hand injury']) };
@@ -114,10 +115,10 @@ export function resolvePractice(w: WorldState, schoolId: string, unit: 'offense'
     const before = ovr(p);
     const gap = Math.max(0, p.pot - before) / 18;
     const play = depthStarters.has(p.id) ? 1.25 : 1;
-    const rate = (opts.offseason ? 0.55 : 0.09) * (a.position / 25) * (staffTeach / 65) * (p.work / 70) * Math.sqrt(I / 3) * facil * play * gap;
+    const rate = (opts.offseason ? 0.55 : 0.09) * (a.position / 25) * (staffTeach / 65) * (p.work / 70) * Math.sqrt(I / 3) * facil * play * gap * (1 + 0.06 * skill(coach, unit));
     const w8 = POS_WEIGHTS[p.pos];
     const keys = Object.keys(w8) as RatingKey[];
-    for (let i = 0; i < 2; i++) { const k = rng.weighted(keys, keys.map((x) => w8[x]!)); addRating(p, k, rate * rng.float(0.5, 1.5), rng); }
+    for (let i = 0; i < 2; i++) { const k = i === 0 && p.devFocus && w8[p.devFocus] !== undefined ? p.devFocus : rng.weighted(keys, keys.map((x) => w8[x]!)); addRating(p, k, rate * rng.float(0.5, 1.5), rng); }
     for (const e of plan.emphasis) { const k = EMPH_DEV[e]; if (k && w8[k] !== undefined) addRating(p, k, rate * 0.35, rng); }
     const d = ovr(p) - before;
     if (d > 0) improvers.push({ id: p.id, delta: d });

@@ -24,6 +24,7 @@ import { quickGame } from './quick';
 import { nilWeekly } from './nil';
 import { storiesWeekly, storiesAfterGame, storiesInjury } from './stories';
 import { feedWeekly, feedAfterGame, hcDirective, judgeDirective } from './media';
+import { skillsWeekly, skillsAfterWin, skillsSeasonEnd, coordinatorDepartures, departuresDaily, gameRepsDev, repsFactor } from './skills';
 import { seedBoard } from './actions';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
 
@@ -124,7 +125,7 @@ export function advanceDay(w: WorldState): AdvanceResult {
   if (d === 0) weeklySunday(w);
   if (d === 3 && !w.fastSim) withRng(w, (rng) => { if (inRecruitingSeason(w)) recruitingWeek(w, rng, sid); });
   if (d === 4) practiceDay(w);
-  if (!w.fastSim) withRng(w, (rng) => portalDaily(w, rng));
+  if (!w.fastSim) { withRng(w, (rng) => portalDaily(w, rng)); departuresDaily(w); }
   if (d === 1) { w.user.weeklyHoursUsed = 0; w.user.lastHoursReset = w.day; }
   // searches & offers move every few days
   if (d === 2 || d === 5) withRng(w, (rng) => processSearches(w, rng));
@@ -220,6 +221,7 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
         }
         p.fatigue = clamp(p.fatigue + 18, 0, 100);
       }
+      if (!w.fastSim) gameRepsDev(w, [...ids], live.stats, live.score.home === live.score.away ? null : live.score.home > live.score.away ? g.homeId : g.awayId, rng);
       // offensive tendencies for scouting
       const pr = w.programs[ctx.id];
       const t = live.tendencies[ctx.id] ?? {};
@@ -227,6 +229,7 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
     }
   });
   const res = updateElo(w, g, live.score.home, live.score.away);
+  if (!w.fastSim && res !== 0.5) skillsAfterWin(w, res === 1 ? g.homeId : g.awayId);
   if (isUser && !w.fastSim) { storiesAfterGame(w, g.id, live.stats); storiesInjury(w); if (sid) feedAfterGame(w, live, sid); if (live.userTeam) judgeDirective(w, live); }
   if (isUser) {
     const won = (g.homeId === sid && res === 1) || (g.awayId === sid && res === 0);
@@ -259,7 +262,7 @@ function weeklySunday(w: WorldState) {
     p.fatigue = Math.max(0, p.fatigue - 25);
   }
   updateRankings(w);
-  if (!w.fastSim) { nilWeekly(w); withRng(w, (rng) => storiesWeekly(w, rng)); coordinatorTargets(w); withRng(w, (rng) => { feedWeekly(w, rng); hcDirective(w, rng); }); }
+  if (!w.fastSim) { skillsWeekly(w); nilWeekly(w); withRng(w, (rng) => storiesWeekly(w, rng)); coordinatorTargets(w); withRng(w, (rng) => { feedWeekly(w, rng); hcDirective(w, rng); }); }
   const wk = Math.floor((w.day - rulesetFor(w).calendar.week1Day) / 7) + 1;
   if (wk === 5) resolvePromises(w);
   // depth charts: AI units keep depth current (user's units are user-owned unless delegated)
@@ -415,7 +418,7 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
     case 'heisman': heismanCeremony(w); break;
     case 'portal-open': withRng(w, (rng) => portalStage(w, rng, 'open')); break;
     case 'portal-close': withRng(w, (rng) => portalStage(w, rng, 'close')); break;
-    case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => seasonEndCareer(w, rng)); break;
+    case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => { seasonEndCareer(w, rng); skillsSeasonEnd(w); if (!w.fastSim) coordinatorDepartures(w, rng); }); break;
     case 'nsd': withRng(w, (rng) => signingDay(w, rng, true)); break;
     case 'spring': springPractice(w); break;
     case 'rollover': rollover(w); break;
@@ -719,7 +722,8 @@ export function rollover(w: WorldState) {
       const gap = Math.max(0, p.pot - ovr(p));
       const pr = w.programs[p.schoolId];
       const teach = w.coaches[pr.staff.HC ?? '']?.attrs.teaching ?? 50;
-      const grow = gap * (0.18 + (p.work - 60) / 300 + (teach - 55) / 500 + (pr.facilities - 50) / 800) * rng.float(0.6, 1.3);
+      const grow = gap * (0.18 + (p.work - 60) / 300 + (teach - 55) / 500 + (pr.facilities - 50) / 800) * rng.float(0.6, 1.3) * repsFactor(p);
+      p.reps = 0;
       const keys = Object.keys(p.r) as (keyof typeof p.r)[];
       let budget = Math.max(0, Math.round(grow * 2.2));
       while (budget-- > 0) { const k = rng.pick(keys); p.r[k] = Math.min(99, p.r[k] + 1); }

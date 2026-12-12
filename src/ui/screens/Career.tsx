@@ -1,3 +1,4 @@
+import { SkillTree, Departures } from '../components/Skills';
 import { useState } from 'react';
 import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
@@ -13,7 +14,7 @@ import { staffPool, staffBudget, staffSpend, fireStaff, hireStaff, acceptChance,
 
 export function CareerScreen() {
   const { w, bump, toast, go, save } = useW();
-  const [tab, setTab] = useState<'offers' | 'job' | 'staff' | 'board' | 'history' | 'legacy'>('offers');
+  const [tab, setTab] = useState<'offers' | 'job' | 'skills' | 'staff' | 'board' | 'history' | 'legacy'>('offers');
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const c = userCoach(w), sid = userSchool(w);
   const act = (r: { ok: boolean; msg: string }) => { toast(r.msg, r.ok); bump(); };
@@ -31,7 +32,9 @@ export function CareerScreen() {
         <div className="card"><div className="kpi">{c.job ? money(c.job.salary) : '—'}<small>{c.job ? `${c.job.role} · ${c.job.years} yrs left · buyout ${money(c.job.buyout)}` : 'Unemployed'}</small></div></div>
         <div className="card"><div className="kpi">{c.age}<small>Age · Tactics {c.attrs.tactics} · Recruiting {c.attrs.recruiting} · Teaching {c.attrs.teaching}</small></div></div>
       </div>
-      <div className="tabs">{(['offers', 'job', 'staff', 'board', 'history', 'legacy'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'offers' ? `Offers (${open.length})` : t === 'job' ? 'My job & evaluation' : t === 'staff' ? 'Staff' : t === 'board' ? `Openings (${vacancies.length})` : t === 'history' ? 'History' : 'Retire & legacy'}</button>)}</div>
+      <Departures />
+      <div className="tabs">{(['offers', 'job', 'skills', 'staff', 'board', 'history', 'legacy'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'offers' ? `Offers (${open.length})` : t === 'job' ? 'My job & evaluation' : t === 'skills' ? `Skills${(c.skillPts ?? 0) > 0 ? ` (${c.skillPts})` : ''}` : t === 'staff' ? 'Staff' : t === 'board' ? `Openings (${vacancies.length})` : t === 'history' ? 'History' : 'Retire & legacy'}</button>)}</div>
+      {tab === 'skills' && <SkillTree coachId={c.id} />}
       {tab === 'legacy' && <LegacyTab onDone={() => { bump(); save('auto'); go('home'); }} />}
       {tab === 'offers' && <>
         {w.user.pendingMove && <div className="okbox" style={{ marginBottom: 10 }}>Accepted move takes effect {dateLabel(w.user.pendingMove.effectiveDay)}.</div>}

@@ -1,6 +1,7 @@
 // Snapshot of a team for one game. Stored inside the live game so a midgame save resumes exactly.
 import type { Pos, Ratings, WorldState, RatingKey } from '../types';
 import { OFF_SCHEMES, DEF_SCHEMES } from './playbook';
+import { skill } from '../skills';
 
 export const STARTERS: Record<Pos, number> = { QB: 1, RB: 1, WR: 3, TE: 1, OL: 5, DL: 4, LB: 3, CB: 3, S: 2, K: 1, P: 1 };
 export const ROTATE: Partial<Record<Pos, number>> = { DL: 3, RB: 1, WR: 2, LB: 1, CB: 1 };
@@ -41,8 +42,8 @@ export function buildCtx(w: WorldState, schoolId: string, home: boolean): GameTe
     installO: pr.prep.offense.installed, installD: pr.prep.defense.installed,
     emphO: [...po.emphasis], emphD: [...pd.emphasis],
     rotation: { DL: 0.4, RB: 0.3, WR: 0.25, LB: 0.15, CB: 0.1, ...(pr.rotation ?? {}) },
-    conditioning,
-    tacticsO: oc?.attrs.tactics ?? 50, tacticsD: dc?.attrs.tactics ?? 50, tacticsHC: hc?.attrs.tactics ?? 50,
+    conditioning: Math.min(1, conditioning + 0.04 * skill(hc, 'physical')),
+    tacticsO: (oc?.attrs.tactics ?? 50) + 2 * skill(oc, 'offense'), tacticsD: (dc?.attrs.tactics ?? 50) + 2 * skill(dc, 'defense'), tacticsHC: hc?.attrs.tactics ?? 50,
     stCoach: coach(pr.staff.ST)?.attrs.teaching ?? 40,
     aggressiveness: (hc ? 0.35 + (hc.attrs.adaptability - 50) / 200 : 0.35) + (pr.gameplan?.aggr ?? 0) * 0.1,
     plan: pr.gameplan ? { run: pr.gameplan.run, aggr: pr.gameplan.aggr, blitz: pr.gameplan.blitz } : undefined,
