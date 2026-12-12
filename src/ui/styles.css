@@ -667,3 +667,4 @@ button.link.pname small { margin-left: 5px; font: 600 11px var(--cond); color: v
 .pips i.on { background: var(--accent, #1f7a4d); }
 .skill .lvname { font: 700 13px/1 var(--cond); color: #14532d; }
 .skill-each { color: #5d6b64; margin: 0 0 6px; }
+.draftrow { border-bottom: 1px solid #e6ece8; padding: 8px 0; }

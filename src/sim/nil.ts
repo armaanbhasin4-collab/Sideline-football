@@ -62,13 +62,34 @@ export function offerNil(w: WorldState, playerId: string, annual: number, years:
   const err = canCommit(w, sid, { playerId: p.id, annual, years, kind: 'retention', note: 'NIL revenue share', byCoachId: c.id });
   if (err) return { ok: false, msg: err };
   w.processed[key] = true;
-  if (newTotal < want && annual < st.school * 1.1 + 5000) return { ok: false, msg: `${p.first} ${p.last}'s agent says it's not enough: total pay would be ${fmt(newTotal)} against a market value of about ${fmt(st.value)}.` };
-  if (newTotal < want && new Rng(seedRng(key)).next() > newTotal / want) return { ok: false, msg: `${p.first} ${p.last} turned it down. He thinks he's worth about ${fmt(st.value)} a year.` };
+  const counter = () => {
+    const ask = Math.max(annual + 5000, Math.round((want - st.brands) * (1 + (p.morale < 40 ? 0.08 : 0)) / 5000) * 5000);
+    (w.user.nilCounters ??= {})[p.id] = { annual: ask, years, day: w.day };
+    return ask;
+  };
+  if (newTotal < want && annual < st.school * 1.1 + 5000) return { ok: false, msg: `${p.first} ${p.last}'s agent says it's not enough (total pay ${fmt(newTotal)} vs market value ~${fmt(st.value)}). Counter: ${fmt(counter())} a year.` };
+  if (newTotal < want && new Rng(seedRng(key)).next() > newTotal / want) return { ok: false, msg: `${p.first} ${p.last} turned it down. The agent's counter: ${fmt(counter())} a year for ${years} season${years > 1 ? 's' : ''}.` };
+  if (w.user.nilCounters) delete w.user.nilCounters[p.id];
   endCommitmentsFor(w, p.id, sid, 'replaced by new NIL deal');
   commit(w, sid, { playerId: p.id, annual, years, kind: 'retention', note: 'NIL revenue share', byCoachId: c.id });
   p.morale = clamp(p.morale + (newTotal >= st.value ? 15 : 8), 0, 100);
   p.dissatisfaction = Math.max(0, p.dissatisfaction - 25);
   return { ok: true, msg: `${p.first} ${p.last} signed: ${fmt(annual)} a year for ${years} season${years > 1 ? 's' : ''}.` };
+}
+
+declare module './types' { interface UserCareer { nilCounters?: Record<string, { annual: number; years: number; day: number }> } }
+/** Accept the agent's counter-offer (good for a week). */
+export function acceptCounter(w: WorldState, playerId: string): { ok: boolean; msg: string } {
+  const ct = w.user.nilCounters?.[playerId]; const p = w.players[playerId]; const sid = userSchool(w), c = userCoach(w);
+  if (!ct || !p || !sid || p.schoolId !== sid) return { ok: false, msg: 'There is no counter-offer on the table.' };
+  if (w.day - ct.day > 7) { delete w.user.nilCounters![playerId]; return { ok: false, msg: 'The counter-offer expired.' }; }
+  const err = canCommit(w, sid, { playerId: p.id, annual: ct.annual, years: ct.years, kind: 'retention', note: 'NIL revenue share', byCoachId: c.id });
+  if (err) return { ok: false, msg: err };
+  delete w.user.nilCounters![playerId];
+  endCommitmentsFor(w, p.id, sid, 'replaced by new NIL deal');
+  commit(w, sid, { playerId: p.id, annual: ct.annual, years: ct.years, kind: 'retention', note: 'NIL revenue share', byCoachId: c.id });
+  p.morale = clamp(p.morale + 12, 0, 100); p.dissatisfaction = Math.max(0, p.dissatisfaction - 25);
+  return { ok: true, msg: `Deal done: ${p.first} ${p.last} signs for ${fmt(ct.annual)} a year.` };
 }
 
 /** Head coach hosts a collective fundraiser (once a month): grows the NIL market from donor enthusiasm and winning. */

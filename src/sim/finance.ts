@@ -7,7 +7,7 @@ import { unitOfPos } from './types';
 
 export const footballAllocation = (w: WorldState, sid: string) => {
   const f = w.programs[sid].finances;
-  return f.participatesRevShare ? Math.round(f.athleteCompPool * f.footballShare) : 0;
+  return f.participatesRevShare ? Math.round(f.athleteCompPool * f.footballShare) + (f.boosterPool ?? 0) : 0; // booster reserve (optional, user-raised) sits on top
 };
 export function committed(w: WorldState, sid: string, unit: Unit | 'all', season = w.season) {
   return w.programs[sid].finances.commitments.filter((c) => c.active && c.startSeason <= season && c.endSeason >= season && (unit === 'all' || c.unit === unit)).reduce((a, c) => a + c.annual, 0);

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useW, money } from '../state';
 import { userSchool, userCoach } from '../../sim/world';
 import { footballAllocation, committedPeak, available, unitAllocation } from '../../sim/finance';
-import { nilStatus, brandDeals, offerNil, collectiveEvent } from '../../sim/nil';
+import { nilStatus, brandDeals, offerNil, collectiveEvent, acceptCounter } from '../../sim/nil';
+import { askAD, boosterMeeting, BOOSTER_PITCHES } from '../../sim/boosters';
 import { ovr, fullName } from '../../sim/players';
 import { unitOfPos, type Player } from '../../sim/types';
 
@@ -56,10 +57,42 @@ export function NilScreen() {
           <div className="slider" style={{ gridTemplateColumns: '70px 1fr 90px' }}><span>Per year</span><input type="range" min={5000} max={Math.max(20_000, Math.round(pick.value * 1.5 / 5000) * 5000)} step={5000} value={amt} onChange={(e) => setAmt(+e.target.value)} /><b>{money(amt)}</b></div>
           <div className="row" style={{ marginTop: 6 }}><span>Seasons</span><div className="seg">{[1, 2, 3, 4].map((n) => <button key={n} className={yrs === n ? 'on' : ''} onClick={() => setYrs(n)}>{n}</button>)}</div><span className="grow" />
             <button className="primary" onClick={() => { const r = offerNil(w, pick.p.id, amt, yrs); toast(r.msg, r.ok); bump(); }}>Offer {money(amt)}</button></div>
+          {(() => { const ct = w.user.nilCounters?.[pick.p.id]; return ct && w.day - ct.day <= 7 ? <div className="warnbox" style={{ marginTop: 8 }}>Agent's counter: <b>{money(ct.annual)}</b> a year for {ct.years} season{ct.years > 1 ? 's' : ''}. <button className="small primary" onClick={() => { const r = acceptCounter(w, pick.p.id); toast(r.msg, r.ok); bump(); }}>Accept counter</button></div> : null; })()}
           <p className="muted" style={{ fontSize: 12 }}>A deal replaces any current school deal. It counts against your allocation every season it runs, so it shrinks what's left for recruits.</p>
         </> : <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>{f.participatesRevShare ? `Payments for ${unitOfPos(pick.p.pos)} players are approved by another coach.` : 'This school does not make revenue-share payments.'}</p>}
       </div>}
     </div>
+    <BoosterPanel />
     <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Market values and brand deals are game estimates, not real figures. Offense {money(unitAllocation(w, sid, 'offense'))} · defense {money(unitAllocation(w, sid, 'defense'))} allocations.</p>
+  </div>;
+}
+
+/** Optional: the AD and the boosters, for money beyond the school's own budget. */
+function BoosterPanel() {
+  const { w, bump, toast } = useW();
+  const sid = userSchool(w), c = userCoach(w);
+  if (!sid) return null;
+  const f = w.programs[sid].finances;
+  const on = !!w.user.boosterAsks;
+  const schoolPart = footballAllocation(w, sid) - (f.boosterPool ?? 0);
+  const used = committedPeak(w, sid, 'all');
+  const fromBoosters = Math.max(0, used - schoolPart);
+  return <div className="card" style={{ marginTop: 14 }}>
+    <div className="row"><h3 style={{ margin: 0 }}>Athletic director & boosters</h3><span className="grow" />
+      <label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={on} onChange={(e) => { w.user.boosterAsks = e.target.checked; bump(); }} /> Allow booster and AD requests (optional)</label></div>
+    <p className="muted" style={{ fontSize: 13 }}>Only needed when the school's revenue-share budget is not enough. Booster money sits in a separate reserve and is drawn on only after the school's own budget is used up.</p>
+    {on && <>
+      <div className="statgrid" style={{ marginTop: 6 }}>
+        <div className="tile"><span className="eyebrow">School budget</span><b>{money(schoolPart)}</b><small>Football share {Math.round(f.footballShare * 100)}% of the pool</small></div>
+        <div className="tile"><span className="eyebrow">Booster reserve</span><b>{money(f.boosterPool ?? 0)}</b><small>{fromBoosters > 0 ? `${money(fromBoosters)} in use` : 'Untouched'}</small></div>
+        {w.user.boosterPromise && <div className="tile bad"><span className="eyebrow">Promise to boosters</span><b>{w.user.boosterPromise.wins} wins</b><small>Judged at season's end</small></div>}
+      </div>
+      {c.job?.role === 'HC' ? <>
+        <div className="row" style={{ marginTop: 10 }}><button onClick={() => { const r = askAD(w); toast(r.msg, r.ok); bump(); }}>Ask the AD for a bigger football share</button><span className="muted small">Once a season. Saying no costs a little job security.</span></div>
+        <span className="eyebrow" style={{ marginTop: 12, display: 'block' }}>Booster meeting (once a month)</span>
+        <div className="press-opts">{BOOSTER_PITCHES.map((b) => <button key={b.key} onClick={() => { const r = boosterMeeting(w, b.key); toast(r.msg, r.ok); bump(); }}>{b.label}<span>{b.hint}</span></button>)}</div>
+      </> : <p className="muted" style={{ fontSize: 13 }}>Only the head coach meets with the AD and the boosters. Coordinators can ask the head coach for unit support on the Staff & Career screen.</p>}
+      {(f.boosterLog ?? []).length > 0 && <ul style={{ fontSize: 12, marginTop: 8 }}>{(f.boosterLog ?? []).slice(-5).reverse().map((l, i) => <li key={i}>{l.season}: {l.text}</li>)}</ul>}
+    </>}
   </div>;
 }

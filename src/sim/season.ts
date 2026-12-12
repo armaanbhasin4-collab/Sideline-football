@@ -24,6 +24,8 @@ import { quickGame } from './quick';
 import { nilWeekly } from './nil';
 import { storiesWeekly, storiesAfterGame, storiesInjury } from './stories';
 import { feedWeekly, feedAfterGame, hcDirective, judgeDirective } from './media';
+import { boostersSeasonEnd } from './boosters';
+import { draftDecisionsOpen, draftDeadline, runDraft } from './draft';
 import { skillsWeekly, skillsAfterWin, skillsSeasonEnd, coordinatorDepartures, departuresDaily, gameRepsDev, repsFactor } from './skills';
 import { seedBoard } from './actions';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
@@ -81,10 +83,21 @@ function buildCalendar(w: WorldState) {
     ev(r.portal.windows[0][1], 'portal-close', 'Transfer portal window closes'),
     ev(r.cfp.finalDay + 1, 'season-end', 'Season complete: archive & offseason'),
     ev(r.recruiting.nationalSigningDay, 'nsd', 'National signing day'),
+    ...draftEvents(w),
     // CFP committee rankings: Tuesdays from the week after week 9 until the week of selection
     ...rankingRevealDays(w).map((day, i) => ({ id: `cfp-rank${i + 1}:${w.season}`, day, kind: 'cfp-rank', label: `CFP rankings reveal #${i + 1}`, done: false })),
     ev(dayOf(2027, 3, 20) + sh, 'spring', 'Spring practice'),
     ev(dayOf(2027, 5, 20) + sh, 'rollover', `Roster turnover → ${w.season + 1} season`),
+  ];
+}
+
+function draftEvents(w: WorldState): CalendarEvent[] {
+  const r = rulesetFor(w), sh = yearShift(w);
+  const ev = (day: number, kind: string, label: string): CalendarEvent => ({ id: `${kind}:${w.season}`, day, kind, label, done: false });
+  return [
+    ev(r.cfp.finalDay + 1, 'draft-open', 'NFL draft decisions: underclassmen weigh leaving'),
+    ev(r.cfp.finalDay + 8, 'draft-deadline', 'NFL early-entry deadline (game date)'),
+    ev(dayOf(2027, 4, 29) + sh, 'nfl-draft', w.season === 2026 ? 'NFL Draft (Washington, D.C.)' : 'NFL Draft'),
   ];
 }
 
@@ -119,6 +132,7 @@ export function advanceDay(w: WorldState): AdvanceResult {
   const sid = userSchool(w);
   // pending job move takes effect on its effective date
   applyPendingMove(w);
+  if (!w.calendar.some((e) => e.kind === 'nfl-draft')) w.calendar.push(...draftEvents(w).filter((e) => e.day >= w.day)); // saves from before the draft existed
   for (const ev of w.calendar) if (ev.day === w.day && !ev.done) { runCalendarEvent(w, ev); ev.done = true; stopped.push(ev.label); }
   if (w.phase === 'preseason' && w.day >= rulesetFor(w).calendar.week1Day - 6) w.phase = 'regular';
   // weekly cadence
@@ -418,7 +432,10 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
     case 'heisman': heismanCeremony(w); break;
     case 'portal-open': withRng(w, (rng) => portalStage(w, rng, 'open')); break;
     case 'portal-close': withRng(w, (rng) => portalStage(w, rng, 'close')); break;
-    case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => { seasonEndCareer(w, rng); skillsSeasonEnd(w); if (!w.fastSim) coordinatorDepartures(w, rng); }); break;
+    case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => { seasonEndCareer(w, rng); skillsSeasonEnd(w); boostersSeasonEnd(w); if (!w.fastSim) coordinatorDepartures(w, rng); }); break;
+    case 'draft-open': draftDecisionsOpen(w); break;
+    case 'draft-deadline': draftDeadline(w); break;
+    case 'nfl-draft': runDraft(w); break;
     case 'nsd': withRng(w, (rng) => signingDay(w, rng, true)); break;
     case 'spring': springPractice(w); break;
     case 'rollover': rollover(w); break;
@@ -701,7 +718,8 @@ export function rollover(w: WorldState) {
       p.gamesThisSeason = 0; p.stats = emptyStats();
       let reason: string | null = null;
       if (p.eligUsed >= r.eligibility.seasons || p.year > 6) reason = 'Exhausted eligibility';
-      else if (p.eligUsed >= 3 && ovr(p) >= 74 && w.schools[p.schoolId].subdivision === 'FBS' && rng.chance(0.55)) reason = 'Declared for the NFL Draft';
+      else if (p.declared) reason = p.history.some((h) => h.includes('NFL Draft: round')) ? 'Drafted into the NFL' : 'Declared for the NFL Draft';
+      else if (!w.drafts?.[w.season] && p.eligUsed >= 3 && ovr(p) >= 74 && w.schools[p.schoolId].subdivision === 'FBS' && rng.chance(0.55)) reason = 'Declared for the NFL Draft';
       else if (p.academics < 35 && rng.chance(0.2)) reason = 'Academically ineligible';
       if (reason) departPlayer(w, p, reason);
     }

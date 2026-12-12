@@ -5,9 +5,10 @@ import { allRecords, rankingRevealDays, rulesetFor } from '../../sim/season';
 import { cfpField, heismanRace, statLine } from '../../sim/honors';
 import { dateLabel } from '../../data/ruleset2026';
 import { Logo, SchoolLink, PlayerLink } from '../components/common';
+import { DraftTab } from '../components/Draft';
 import { Bracket, HeismanShow, AwardsShow, moveOf, seedNote } from '../components/honors';
 
-type Tab = 'rankings' | 'bracket' | 'heisman' | 'awards';
+type Tab = 'rankings' | 'bracket' | 'heisman' | 'awards' | 'draft';
 
 export function PlayoffScreen() {
   const { w, openSchool } = useW();
@@ -29,7 +30,7 @@ export function PlayoffScreen() {
       {w.postseason.cfp?.champion ? <div className="ph-champ"><Logo id={w.postseason.cfp.champion} size="lg" /><span>National champion<b>{w.schools[w.postseason.cfp.champion].name}</b></span></div>
         : heis?.winner ? <div className="ph-champ"><Logo id={heis.votes[0].schoolId} size="lg" /><span>Heisman winner<b>{w.players[heis.winner]?.first} {w.players[heis.winner]?.last}</b></span></div> : null}
     </div>
-    <div className="tabs">{([['rankings', 'CFP rankings'], ['bracket', 'Bracket'], ['heisman', 'Heisman'], ['awards', 'Awards']] as [Tab, string][]).map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
+    <div className="tabs">{([['rankings', 'CFP rankings'], ['bracket', 'Bracket'], ['heisman', 'Heisman'], ['awards', 'Awards'], ['draft', 'NFL Draft']] as [Tab, string][]).map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</div>
 
     {tab === 'rankings' && (rv ? <div className="card">
       <div className="row"><b>Ranking</b><select value={pick} onChange={(e) => setPick(+e.target.value)}>{reveals.map((r, i) => <option key={i} value={i}>{r.final ? 'Final' : `#${r.n}`} · {dateLabel(r.day)}</option>)}</select>
@@ -55,6 +56,7 @@ export function PlayoffScreen() {
         {heismanRace(w, 12).map((c, i) => <tr key={c.p.id} className={c.p.schoolId === sid ? 'me' : ''}><td>{i + 1}</td><td><PlayerLink id={c.p.id} /></td><td>{c.p.pos}</td><td>{c.p.schoolId && <button className="link" onClick={() => openSchool(c.p.schoolId!)}>{w.schools[c.p.schoolId].abbr}</button>}</td><td style={{ fontSize: 12 }}>{statLine(c.p)}</td><td className="num">{Math.round(c.score)}</td></tr>)}
       </tbody></table></div>)}
 
+    {tab === 'draft' && <DraftTab />}
     {tab === 'awards' && <div className="card"><h3>National awards</h3><AwardsShow instant /></div>}
   </div>;
 }
