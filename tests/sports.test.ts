@@ -52,6 +52,15 @@ describe('sport careers', () => {
     expect(sched.length).toBeGreaterThanOrEqual(28); expect(sched.length).toBeLessThanOrEqual(34);
     playSeason(w);
     expect(w.post.field!.seeds.length).toBe(76);
+    // real 2027 sites: every game has a named site; each first/second-round city hosts two pods from different regions
+    const slots = Object.values(w.post.bracket!);
+    for (const s of slots) expect(s.site).toBeTruthy();
+    const pods: Record<string, string[]> = {};
+    for (const s of slots.filter((x) => x.round === 1)) (pods[s.site!] ??= []).push(s.region!);
+    expect(Object.keys(pods).length).toBe(8);
+    for (const regs of Object.values(pods)) { expect(regs.length).toBe(2); expect(new Set(regs).size).toBe(2); }
+    expect(new Set(slots.filter((x) => x.round === 2).map((x) => x.site)).size).toBe(4);
+    for (const s of slots.filter((x) => x.round === 0)) expect(w.post.bracket![s.next!].site).toBe(s.site);
     expect(Object.keys(w.post.confChamps).length).toBe(Object.keys(w.confs).length);
     expect(w.post.champion).toBeTruthy();
     expect(w.post.final4!.length).toBe(4);

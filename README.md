@@ -275,7 +275,12 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Both sports:** a weekly Top 25, a NET-style rating, conference standings and stat leaders.
 - **March Madness:**
   - Selection Sunday is March 14, 2027. The field has **76 teams**: 12 Opening Round games in Dayton and Wichita (the 12 lowest automatic qualifiers and the 12 lowest at-large teams), then 64 teams in four regions.
-  - Seeding follows an S-curve, with last four in and first four out. The Final Four is at Ford Field in Detroit on April 3 and 5.
+  - Seeding follows an S-curve, with last four in and first four out. Overall seeds 1 and 4 meet in one national semifinal, 2 and 3 in the other.
+  - **Real 2027 sites:** the men's tournament plays its first and second rounds at neutral sites, not on campus.
+    - Thursday/Saturday: Fort Worth, Omaha, Pittsburgh and Spokane. Friday/Sunday: Charlotte, Louisville, Minneapolis and Sacramento.
+    - Each city hosts two pods from different regions. Top seeds pick first and go to the open site nearest campus.
+    - Regionals: South in San Antonio and West in Los Angeles (March 25 and 27), East in New York and Midwest in Kansas City (March 26 and 28). Each No. 1 seed is sent to the nearest open regional, in S-curve order.
+    - Opening Round games go to Dayton or Wichita, whichever is nearer the winner's next site. The Final Four is at Ford Field in Detroit on April 3 and 5.
 - **Road to Omaha:**
   - **Selection and regionals:** Selection Monday sets 64 teams. The 16 national seeds host four-team double-elimination regionals; three and four seeds are placed near the host.
   - **Supers:** eight best-of-three super regionals.
@@ -305,7 +310,7 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Engines:** separate, simpler models than football's play-by-play: possessions in basketball, pitches in live baseball and plate appearances in background games. They are tuned to aggregate college numbers (about 72 points a team on 43% shooting; about 5.7 runs a team, a .298 average and a 19% strikeout rate), not to real team data.
   - **Not included:** transfer portal, NIL, staff hiring, facilities, NIT or CBI, conference-tournament double elimination (conference tournaments are single elimination), or bullpen fatigue between games.
   - **Bracket rules:** the committee's same-conference and geography rules are simplified.
-  - **Sites:** regional and first-round sites are generic, except Dayton and Wichita, Detroit and Omaha.
+  - **Sites:** the basketball sites are the announced 2027 sites in every season, including later ones. Baseball regionals and supers are on campus, and the College World Series is in Omaha.
   - **Data:** program prestige, colors and venue capacities are estimates. Baseball tournament dates other than opening day and Omaha follow the 2026 pattern.
 
 - **Balance** is tuned on aggregate statistics: about 26 points per team per game, 5.4 yards per play, 59% completions. It has not been tuned against real team-level 2026 data. The best quarterbacks still put up record-level seasons (5,000+ yards), and passing touchdowns outnumber rushing ones more than in real games.

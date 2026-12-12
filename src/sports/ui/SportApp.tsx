@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import type { SportWorld, SBox, SPlayer, Slot, DoubleElim, Series, SGame } from '../types';
 import { SPORT_LABEL } from '../types';
 import { SportCtx, useS, TeamLogo, TeamName, pct, letter, type SScreen } from './ctx';
@@ -396,20 +396,23 @@ function HoopsBracket() {
   if (!b) {
     const cal = calendar('hoops', w.season) as any;
     const proj = netRanks(w).slice(0, 16);
-    return <div className="card"><h3>Bracketology</h3><p>Selection Sunday is {fmtDay(cal.selection)}. The 2027 tournament has <b>76 teams</b>: 12 Opening Round games in Dayton and Wichita, then 64 teams, with the Final Four at Ford Field in Detroit.</p>
+    return <div className="card"><h3>Bracketology</h3><p>Selection Sunday is {fmtDay(cal.selection)}. The 2027 tournament has <b>76 teams</b>: 12 Opening Round games in Dayton and Wichita, then 64 teams. First and second rounds are at eight neutral sites (Fort Worth, Omaha, Pittsburgh, Spokane, Charlotte, Louisville, Minneapolis, Sacramento), with top seeds sent to the site nearest home. Regionals are in San Antonio, Los Angeles, New York and Kansas City, and the Final Four is at Ford Field in Detroit.</p>
       <b>Projected top four seed lines</b><div className="seedgrid">{proj.map((id, i) => <div key={id} className={id === w.user.schoolId ? 'me' : ''}><span className="sd">{Math.floor(i / 4) + 1}</span><TeamName id={id} /></div>)}</div>
       <p className="muted small">Projection by the NET-style rating; automatic bids come from conference tournament champions.</p></div>;
   }
-  const regions = ['East', 'West', 'South', 'Midwest'];
+  // regions in Final Four order (semifinal 1 pairs, then semifinal 2)
+  const tops = Object.values(b).filter((s) => s.round === 3);
+  const regions = ['F4-0', 'F4-1'].flatMap((k) => tops.filter((s) => s.next === k).sort((x, y) => (x.side === 'a' ? 0 : 1) - (y.side === 'a' ? 0 : 1)).map((s) => s.region!));
+  const short = (site?: string) => site?.split(', ').pop() ?? '';
   const field = w.post.field!;
   const me = field.seeds.find((s) => s.id === w.user.schoolId);
   return <>
     <div className="card"><div className="row"><h3 style={{ margin: 0 }}>March Madness</h3><span className="grow" />{w.post.champion && <span className="pill good">Champion: {w.schools[w.post.champion].name}</span>}{me && <span className="pill blue">You: No. {me.seed} seed, {me.region}</span>}</div>
       <p className="small muted">Last four in: {field.lastFour.map((id) => w.schools[id].abbr).join(', ')} · First four out: {field.firstOut.map((id) => w.schools[id].abbr).join(', ')}</p>
-      <b>Opening Round (Dayton and Wichita)</b><div className="orgrid">{Object.values(b).filter((s) => s.round === -1).map((s) => <div key={s.key}><span className="muted small">{s.region} {s.seedA}</span><SlotBox s={s} /></div>)}</div>
+      <b>Opening Round (Dayton and Wichita)</b><div className="orgrid">{Object.values(b).filter((s) => s.round === -1).sort((x, y) => x.day - y.day).map((s) => <div key={s.key}><span className="muted small">{s.region} {s.seedA} · {short(s.site)} · {fmtDay(s.day)}</span><SlotBox s={s} /></div>)}</div>
     </div>
     <div className="card" style={{ marginTop: 14 }}><b>Final Four · Ford Field, Detroit</b><div className="f4">{['F4-0', 'F4-1', 'CH'].map((k) => <div key={k}><span className="muted small">{b[k].label}</span><SlotBox s={b[k]} /></div>)}</div></div>
-    {regions.map((reg) => <div key={reg} className="card hbracket" style={{ marginTop: 14 }}><h3>{reg} region</h3><div className="rounds">{[0, 1, 2, 3].map((r) => <div key={r} className="round"><span className="muted small">{['First round', 'Second round', 'Sweet 16', 'Elite Eight'][r]}</span>{Object.values(b).filter((s) => s.region === reg && s.round === r).sort((x, y) => +x.key.split('-').pop()! - +y.key.split('-').pop()!).map((s) => <SlotBox key={s.key} s={s} />)}</div>)}</div></div>)}
+    {regions.map((reg) => <div key={reg} className="card hbracket" style={{ marginTop: 14 }}><div className="row"><h3 style={{ margin: 0 }}>{reg} region</h3><span className="grow" /><span className="muted small">Regional: {b[`R-${reg}-2-0`]?.site} · {fmtDay(b[`R-${reg}-2-0`].day)} and {fmtDay(b[`R-${reg}-3-0`].day)}</span></div><div className="rounds">{[0, 1, 2, 3].map((r) => <div key={r} className="round"><span className="muted small">{['First round', 'Second round', 'Sweet 16', 'Elite Eight'][r]}</span>{Object.values(b).filter((s) => s.region === reg && s.round === r).sort((x, y) => +x.key.split('-').pop()! - +y.key.split('-').pop()!).map((s, i) => <Fragment key={s.key}>{r === 0 && i % 2 === 0 && <span className="podsite">{short(s.site)} · {fmtDay(s.day)}</span>}{r === 1 && <span className="podsite">{short(s.site)}</span>}<SlotBox s={s} /></Fragment>)}</div>)}</div></div>)}
   </>;
 }
 function DEView({ de, host }: { de: DoubleElim; host?: string }) {

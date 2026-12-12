@@ -365,7 +365,27 @@ function tickConfTournaments(w: SportWorld): boolean {
 }
 
 // ---------------------------------------------------------------- March Madness (76 teams from 2027)
-const REGIONS = ['East', 'West', 'South', 'Midwest'];
+// 2027 sites (NCAA announcement). Regions are named for their regional city's part of the country.
+type Site = { name: string; lat: number; lon: number };
+const REGIONALS: Record<string, Site & { late: boolean }> = {
+  South: { name: 'Frost Bank Center, San Antonio', lat: 29.42, lon: -98.49, late: false },
+  West: { name: 'Crypto.com Arena, Los Angeles', lat: 34.04, lon: -118.27, late: false },
+  East: { name: 'Madison Square Garden, New York', lat: 40.75, lon: -73.99, late: true },
+  Midwest: { name: 'T-Mobile Center, Kansas City', lat: 39.1, lon: -94.58, late: true },
+};
+// first/second rounds: Thu/Sat sites and Fri/Sun sites
+const POD_SITES: (Site & { late: boolean })[] = [
+  { name: 'Dickies Arena, Fort Worth', lat: 32.75, lon: -97.33, late: false },
+  { name: 'CHI Health Center, Omaha', lat: 41.26, lon: -95.94, late: false },
+  { name: 'PPG Paints Arena, Pittsburgh', lat: 40.44, lon: -80.0, late: false },
+  { name: 'Spokane Arena, Spokane', lat: 47.66, lon: -117.43, late: false },
+  { name: 'Spectrum Center, Charlotte', lat: 35.23, lon: -80.84, late: true },
+  { name: 'KFC Yum! Center, Louisville', lat: 38.25, lon: -85.76, late: true },
+  { name: 'Target Center, Minneapolis', lat: 44.98, lon: -93.27, late: true },
+  { name: 'Golden 1 Center, Sacramento', lat: 38.58, lon: -121.49, late: true },
+];
+const OPENING_SITES: Site[] = [{ name: 'UD Arena, Dayton', lat: 39.76, lon: -84.19 }, { name: 'INTRUST Bank Arena, Wichita', lat: 37.69, lon: -97.34 }];
+const siteDist = (w: SportWorld, id: string, x: Site) => { const A = w.schools[id]; return Math.hypot(A.lat - x.lat, (A.lon - x.lon) * 0.8); };
 function selectHoops(w: SportWorld) {
   const cal = calendar('hoops', w.season) as any;
   const auto = Object.values(w.post.confChamps);
@@ -393,6 +413,12 @@ function selectHoops(w: SportWorld) {
   const roundDays = cal.rounds as number[];
   const labels = ['First round', 'Second round', 'Sweet 16', 'Elite Eight'];
   const regionSlots: Record<string, Slot>[] = [];
+  const open = Object.keys(REGIONALS), REGIONS: string[] = [];
+  for (let ri = 0; ri < 4; ri++) {
+    const one = lines[0][ri].id!;
+    open.sort((a, b) => siteDist(w, one, REGIONALS[a]) - siteDist(w, one, REGIONALS[b]));
+    REGIONS[ri] = open.shift()!;
+  }
   REGIONS.forEach((reg, ri) => {
     const teams: (string | undefined)[] = [];
     const orRefs: Record<number, number> = {};
@@ -406,7 +432,10 @@ function selectHoops(w: SportWorld) {
     const slots = buildSE(`R-${reg}-`, Array.from({ length: 16 }, (_, i) => teams[i] ?? `TBD`), roundDays.slice(0, 4), (r) => labels[r], reg);
     for (const s of Object.values(slots)) { if (s.a === 'TBD') s.a = undefined; if (s.b === 'TBD') s.b = undefined; }
     // final four links
-    const top = slots[`R-${reg}-3-0`]; top.next = `F4-${ri < 2 ? 0 : 1}`; top.side = ri % 2 ? 'b' : 'a';
+    // overall 1 and 4 meet in one semifinal, 2 and 3 in the other
+    const top = slots[`R-${reg}-3-0`]; top.next = `F4-${ri === 0 || ri === 3 ? 0 : 1}`; top.side = ri < 2 ? 'a' : 'b';
+    const late = REGIONALS[reg].late;
+    for (const sl of Object.values(slots)) if (sl.round >= 2) { sl.site = REGIONALS[reg].name; sl.day = roundDays[sl.round] + (late ? 1 : 0); }
     for (const [seed, k] of Object.entries(orRefs)) {
       const target = Object.values(slots).find((s) => s.round === 0 && (s.seedA === +seed || s.seedB === +seed))!;
       (target as any)[`or${k}`] = true;
@@ -421,23 +450,45 @@ function selectHoops(w: SportWorld) {
     regionSlots.push(slots);
   });
   for (const s of regionSlots) Object.assign(bracket, s);
-  bracket['F4-0'] = { key: 'F4-0', day: roundDays[4], round: 4, label: 'Final Four', next: 'CH', side: 'a' };
-  bracket['F4-1'] = { key: 'F4-1', day: roundDays[4], round: 4, label: 'Final Four', next: 'CH', side: 'b' };
-  bracket['CH'] = { key: 'CH', day: roundDays[5], round: 5, label: 'National championship' };
+  // pods: each second-round game and the games that feed it go to one site, placed by protected seed (best first) nearest home
+  const pods = Object.values(bracket).filter((s) => s.round === 1).map((s) => {
+    const firsts = Object.values(bracket).filter((f) => f.round === 0 && f.next === s.key);
+    const seed = Math.min(...firsts.flatMap((f) => [f.seedA ?? 16, f.seedB ?? 16]));
+    const f = firsts.find((x) => x.seedA === seed || x.seedB === seed)!;
+    const id = f.seedA === seed ? f.a! : f.b!;
+    return { s, firsts, seed, id, col: REGIONS.indexOf(s.region!) };
+  }).sort((a, b) => a.seed - b.seed || a.col - b.col);
+  const used: Record<string, string[]> = {};
+  for (const p of pods) {
+    const ok = POD_SITES.filter((x) => (used[x.name] ?? []).length < 2 && !(used[x.name] ?? []).includes(p.s.region!));
+    const site = (ok.length ? ok : POD_SITES.filter((x) => (used[x.name] ?? []).length < 2)).sort((a, b) => siteDist(w, p.id, a) - siteDist(w, p.id, b))[0];
+    (used[site.name] ??= []).push(p.s.region!);
+    for (const sl of [p.s, ...p.firsts]) { sl.site = site.name; sl.day = roundDays[sl.round] + (site.late ? 1 : 0); }
+  }
+  for (const o of Object.values(bracket).filter((s) => s.round === -1)) {
+    const tgt = bracket[o.next!];
+    const pod = POD_SITES.find((x) => x.name === tgt.site)!;
+    const site = [...OPENING_SITES].sort((a, b) => Math.hypot(a.lat - pod.lat, a.lon - pod.lon) - Math.hypot(b.lat - pod.lat, b.lon - pod.lon))[0];
+    o.site = site.name;
+  }
+  bracket['F4-0'] = { key: 'F4-0', day: roundDays[4], round: 4, label: 'Final Four', next: 'CH', side: 'a', site: 'Ford Field, Detroit' };
+  bracket['F4-1'] = { key: 'F4-1', day: roundDays[4], round: 4, label: 'Final Four', next: 'CH', side: 'b', site: 'Ford Field, Detroit' };
+  bracket['CH'] = { key: 'CH', day: roundDays[5], round: 5, label: 'National championship', site: 'Ford Field, Detroit' };
   // fix seeds carried from opening round: winners take the slot's seed
   w.post.field = { seeds, lastFour: alS.slice(-4), firstOut };
   w.post.bracket = bracket;
   w.phase = 'postseason';
   const me = seeds.find((s) => s.id === w.user.schoolId);
+  const myOpen = Object.values(bracket).find((s) => s.round === -1 && (s.a === w.user.schoolId || s.b === w.user.schoolId));
+  const myPod = myOpen ? bracket[myOpen.next!] : Object.values(bracket).find((s) => s.round === 0 && (s.a === w.user.schoolId || s.b === w.user.schoolId));
   news(w, `Selection Sunday: the 76-team field is set. ${w.schools[seeds.find((s) => s.seed === 1)!.id].name} is the No. 1 overall seed.`);
-  inbox(w, 'NCAA', me ? `You're in: No. ${me.seed} seed, ${me.region}` : 'Left out of the field', me ? `${w.schools[w.user.schoolId].name} is the No. ${me.seed} seed in the ${me.region} region${me.opening ? ' and plays in the Opening Round (Dayton or Wichita)' : ''}.` : `${w.schools[w.user.schoolId].name} did not make the NCAA tournament.${firstOut.includes(w.user.schoolId) ? ' You were among the first four out.' : ''}`);
+  inbox(w, 'NCAA', me ? `You're in: No. ${me.seed} seed, ${me.region}` : 'Left out of the field', me ? `${w.schools[w.user.schoolId].name} is the No. ${me.seed} seed in the ${me.region} region${myOpen ? ` and plays in the Opening Round at ${myOpen.site}` : ''}. ${myPod ? `First and second rounds: ${myPod.site}.` : ''}` : `${w.schools[w.user.schoolId].name} did not make the NCAA tournament.${firstOut.includes(w.user.schoolId) ? ' You were among the first four out.' : ''}`);
 }
-const HOOPS_SITES: Record<number, string> = { [-1]: 'Opening round (Dayton or Wichita)', 0: 'First/second round site', 1: 'First/second round site', 2: 'Regional site', 3: 'Regional site', 4: 'Ford Field, Detroit', 5: 'Ford Field, Detroit' };
 function tickHoopsBracket(w: SportWorld): boolean {
   const b = w.post.bracket!; if (!b) return false;
   const changed = tickSlots(w, b, 'ncaa', (s) => {
     const better = (s.seedA ?? 16) <= (s.seedB ?? 16) ? s.a! : s.b!;
-    return { home: better, away: better === s.a ? s.b! : s.a!, neutral: true, site: HOOPS_SITES[s.round] };
+    return { home: better, away: better === s.a ? s.b! : s.a!, neutral: true, site: s.site ?? 'Neutral site' };
   });
   const ch = b.CH;
   if (ch.winner && !w.post.champion) {

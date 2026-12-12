@@ -65,7 +65,7 @@ export interface TeamRec { w: number; l: number; cw: number; cl: number; streak:
 /** One single-elimination bracket slot (conference tournaments and March Madness). */
 export interface Slot {
   key: string; a?: string; b?: string; seedA?: number; seedB?: number; gameId?: string; winner?: string;
-  day: number; round: number; label: string; region?: string; next?: string; side?: 'a' | 'b';
+  day: number; round: number; label: string; region?: string; next?: string; side?: 'a' | 'b'; site?: string;
 }
 export interface Series { a: string; b: string; host: string; wins: Record<string, number>; games: string[]; winner?: string; days: number[]; label: string }
 /** Postseason state for both sports (fields used by one sport stay empty in the other). */
