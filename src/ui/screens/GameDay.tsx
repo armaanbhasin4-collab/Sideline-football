@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useW, ls } from '../state';
 import { Field } from '../components/Field';
 import { Logo, SchoolLink, PlayerLink, Table, isLight } from '../components/common';
-import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl } from '../../sim/actions';
+import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl, reviewable, challengePlay, declinePenalty, declinePreview, setQuarterPlan } from '../../sim/actions';
 import { TodaysGames } from '../components/Watch';
 import { GameStatsTabs, Described, pname } from '../components/GameStats';
 import { StoryChips } from '../components/Stories';
@@ -148,11 +148,14 @@ function LiveGame() {
     if (until !== 'snap' && g.events.length - before > 1) { setAnimating(false); setRecap(g.events.slice(before)); }
   };
   // automatically run the opposite unit when it is not ours (coordinator spectating option)
+  const rv = !animating ? reviewable(w) : null;
+  const [letGo, setLetGo] = useState(-1);
+  const reviewOpen = !!rv && letGo !== rv.ev.n && (rv.canChallenge || rv.canDecline);
   useEffect(() => {
-    if (animating || g.phase === 'final') return;
+    if (animating || g.phase === 'final' || reviewOpen) return;
     // the other unit's snaps play out on the field one by one (or all at once, with a recap, in skip mode)
     if (need.kind === 'auto' && (autoOpp || g.watchMode)) { const snapByStep = g.watchMode || oppMode === 'watch'; const id = setTimeout(() => auto(snapByStep ? 'snap' : 'my-unit'), prefs.reducedMotion ? 10 : snapByStep ? 450 / prefs.animSpeed : 350); return () => clearTimeout(id); }
-  }, [need.kind, animating, autoOpp, g.events.length, g.watchMode, oppMode]);
+  }, [need.kind, animating, autoOpp, g.events.length, g.watchMode, oppMode, reviewOpen]);
   useEffect(() => { if (need.kind === 'offense' || need.kind === 'defense') return; setRecap(null); }, [g.possession]);
 
   const scheme = OFF_SCHEMES[userCtx.offScheme];
@@ -204,18 +207,23 @@ function LiveGame() {
               <p className="muted" style={{ fontSize: 13 }}>Every snap plays out on the field. Take the headset back whenever you want.</p>
               <div className="row"><button className="primary" onClick={() => { const r = takeControl(w); toast(r.msg, r.ok); bump(); }}>Take control</button>
                 <SpeedPicker /></div></div>
-            : <CallPanel />}
+            : <>{reviewOpen && rv && <ReviewCard />}<CallPanel /></>}
           <div className="card" style={{ marginTop: 10 }}>
             <h3>Simulation</h3>
             <label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={autoOpp} onChange={(e) => setAutoOpp(e.target.checked)} /> Auto-run plays I don't control (return control when my unit is up)</label>
             <div className="row" style={{ marginTop: 6, fontSize: 13 }}><span>When the other unit is on the field:</span><div className="seg"><button className={oppMode === 'watch' ? 'on' : ''} onClick={() => setOppMode('watch')}>Watch each play</button><button className={oppMode === 'skip' ? 'on' : ''} onClick={() => setOppMode('skip')}>Skip ahead + recap</button></div><SpeedPicker /></div>
             <div className="row" style={{ marginTop: 6 }}>
               <button className="small" disabled={final} onClick={() => auto('snap')}>Next play (AI)</button>
+              <button className="small" disabled={final} onClick={() => auto('my-unit')} title="The staff calls everything until your unit is back on the field">To my next snap</button>
               <button className="small" disabled={final} onClick={() => auto('possession')}>Sim possession</button>
-              <button className="small" disabled={final} onClick={() => auto('quarter')}>Sim quarter</button>
+              <button className="small" disabled={final} onClick={() => auto('quarter')}>End of quarter</button>
+              <button className="small" disabled={final} onClick={() => auto('half')}>{g.quarter <= 2 ? 'To halftime' : 'End of regulation'}</button>
+              <button className="small" disabled={final || g.quarter > 4} onClick={() => auto('two-min')}>To the 2:00 mark</button>
               <button className="small" disabled={final} onClick={() => auto('game')}>Sim to end</button>
               <button className="small" onClick={() => save('manual', 'Midgame save')}>Save midgame</button>
             </div>
+            <div className="row qplan" style={{ marginTop: 8, fontSize: 13 }}><span>I call:</span>{[1, 2, 3, 4, 5].map((q) => { const on = !g.userQuarters || g.userQuarters.includes(q); return <button key={q} className={`small ${on ? 'primary' : ''}`} disabled={final || g.watchMode} onClick={() => { const cur = g.userQuarters ?? [1, 2, 3, 4, 5]; const r = setQuarterPlan(w, on ? cur.filter((x) => x !== q) : [...cur, q]); toast(r.msg, r.ok); bump(); }}>{q === 5 ? 'OT' : `Q${q}`}</button>; })}
+              <span className="muted" style={{ fontSize: 12 }}>Quarters you switch off are called by your staff, then the headset comes back.</span></div>
             <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
           </div>
           <LiveLeaders />
@@ -273,6 +281,7 @@ function LiveGame() {
             <button className="small" onClick={() => snap({ off: { concept: 'inside_zone', formation: 'single12', tempo: 'milk', special: 'kneel' } })}>Kneel</button></div>
           {prefs.detail === 'basic' ? <div className="callgrid">{BASIC_OFF.map((b) => { const avail = scheme.concepts.some((c) => CONCEPTS[c].cat === b.cat); return <button key={b.cat} className={offSel && CONCEPTS[offSel.concept].cat === b.cat ? 'sel' : read?.recommendation.startsWith(b.cat.replace('_', ' ')) ? 'rec' : ''} onClick={() => pickOffCat(b.cat)}><b>{b.name}</b><span>{avail ? b.desc : 'Not in playbook (unfamiliar)'}</span></button>; })}</div>
             : <AdvancedOff />}
+          {prefs.detail === 'basic' && offSel && <PlayList cat={CONCEPTS[offSel.concept].cat} />}
           {favorites.length > 0 && <div className="row" style={{ marginTop: 6, fontSize: 12 }}>★ {favorites.map((f) => <button key={f} className="small" onClick={() => setOffSel({ concept: f, formation: formationFor(userCtx.offScheme, f, (a) => a[0]), tempo })}>{CONCEPTS[f].name}</button>)}</div>}
           {offSel && <div className="row" style={{ marginTop: 8 }}><span style={{ fontSize: 13 }}>Selected: <b>{CONCEPTS[offSel.concept].name}</b> from {FORMATIONS[offSel.formation].name}</span>
             <button className="small ghost" onClick={() => { const f = favorites.includes(offSel.concept) ? favorites.filter((x) => x !== offSel.concept) : [...favorites, offSel.concept].slice(-8); setFavorites(f); ls.set('sideline-favs', JSON.stringify(f)); }}>{favorites.includes(offSel.concept) ? '★ unfavorite' : '☆ favorite'}</button></div>}
@@ -284,6 +293,31 @@ function LiveGame() {
         </>}
       </div>
     );
+  }
+  function ReviewCard() {
+    const r = rv!; const e = r.ev;
+    const preview = r.canDecline ? declinePreview(w) : null;
+    const mine = e.review && e.review.benefits === user;
+    return <div className="card reviewcard">
+      <span className="eyebrow">{r.canDecline ? 'Penalty' : 'Close call'}</span>
+      {r.canDecline && e.penalty && <><h3 style={{ margin: '4px 0' }}>{e.penalty.name} on {w.schools[e.penalty.on].abbr}</h3>
+        <p style={{ fontSize: 13, margin: '4px 0' }}><b>Accept:</b> {e.penalty.yards > 0 ? `${e.penalty.yards} yards` : `${-e.penalty.yards} yards back`} — the play is wiped out.</p>
+        {preview && <p style={{ fontSize: 13, margin: '4px 0' }}><b>Decline:</b> <Described text={preview} /></p>}
+        <div className="row"><button className="primary small" onClick={() => setLetGo(e.n)}>Accept the penalty</button><button className="small" onClick={() => { const res = declinePenalty(w); toast(res.msg, res.ok); setLetGo(-1); play(res.event); }}>Decline</button></div></>}
+      {mine && e.review && <div style={{ marginTop: r.canDecline ? 10 : 0 }}><h3 style={{ margin: '4px 0' }}>{e.review.label}</h3>
+        <p className="muted" style={{ fontSize: 13, margin: '4px 0' }}>Replay angle from the booth: <i>{e.review.hint}</i></p>
+        {r.canChallenge ? <div className="row"><button className="primary small" onClick={() => { const res = challengePlay(w); toast(res.msg, res.ok); setLetGo(e.n); play(res.event ?? null); }}>{g.userControls!.gameMgmt ? 'Throw the challenge flag' : 'Ask the head coach to challenge'}</button><button className="small" onClick={() => setLetGo(e.n)}>Let it go</button>
+          <span className="muted" style={{ fontSize: 12 }}>{(g.challenges ?? { home: 1, away: 1 })[user === g.homeId ? 'home' : 'away']} challenge left · losing costs a timeout</span></div>
+          : <p className="muted" style={{ fontSize: 12 }}>{r.why} <button className="small" onClick={() => setLetGo(e.n)}>OK</button></p>}</div>}
+    </div>;
+  }
+  function PlayList({ cat }: { cat: OffCategory }) {
+    const list = Object.values(CONCEPTS).filter((c) => c.cat === cat).sort((a, b) => +scheme.concepts.includes(b.id) - +scheme.concepts.includes(a.id));
+    return <div className="playlist"><span className="eyebrow">{BASIC_OFF.find((b) => b.cat === cat)?.name} plays</span>
+      <div className="playlist-row">{list.map((c) => { const inst = scheme.concepts.includes(c.id); const form = offSel?.concept === c.id ? offSel.formation : formationFor(userCtx.offScheme, c.id, (a) => a[0]);
+        return <button key={c.id} className={`playchip ${offSel?.concept === c.id ? 'sel' : ''} ${inst ? '' : 'unfam'}`} onClick={() => setOffSel({ concept: c.id, formation: form, tempo })}><b>{c.name}</b><small>{FORMATIONS[form]?.name}{inst ? '' : ' · not installed'}</small></button>; })}</div>
+      {offSel && CONCEPTS[offSel.concept].cat === cat && CONCEPTS[offSel.concept].formations.length > 1 && <div className="row" style={{ fontSize: 12, marginTop: 4 }}>Formation: {CONCEPTS[offSel.concept].formations.map((f) => <button key={f} className={`small ${offSel.formation === f ? 'primary' : ''}`} onClick={() => setOffSel({ ...offSel, formation: f })}>{FORMATIONS[f]?.name ?? f}{scheme.formations.includes(f) ? '' : '*'}</button>)}</div>}
+    </div>;
   }
   function SituationHeader({ isOff }: { isOff: boolean }) {
     const myScore = user === g.homeId ? g.score.home : g.score.away, opScore = user === g.homeId ? g.score.away : g.score.home;

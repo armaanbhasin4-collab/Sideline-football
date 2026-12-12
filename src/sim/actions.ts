@@ -5,7 +5,7 @@ import { unitOfPos, DEFAULT_ST_PLAN } from './types';
 import { userCoach, userSchool, autoDepth } from './world';
 import { changeScheme, normalizeAlloc } from './practice';
 import { OFF_SCHEMES, DEF_SCHEMES, CONCEPTS, FORMATIONS } from './engine/playbook';
-import { currentNeed, step, other, simulateToEnd, type MgmtInput } from './engine/game';
+import { currentNeed, step, other, simulateToEnd, type MgmtInput, type StepInput } from './engine/game';
 import { aiFourth } from './engine/ai';
 import { applyGameResult, createLive, resolveGameDay, rulesetFor, userGameToday, withRng } from './season';
 import { makeOffer, scoutEst, userControls, commitsTo, classLimit, rebuildBoards } from './recruiting';
@@ -230,6 +230,7 @@ export function userNeed(w: WorldState): UserNeed {
   const n = currentNeed(g, rulesetFor(w));
   const uc = g.userControls!;
   if (n.kind === 'final') return { kind: 'final' };
+  if (g.userQuarters && !g.userQuarters.includes(Math.min(g.quarter, 5))) return { kind: 'auto' }; // the staff has this quarter
   if (n.kind === 'kickoff') return n.kicking === g.userTeam && uc.special ? { kind: 'special-kickoff', onsideAllowed: uc.gameMgmt } : { kind: 'auto' };
   if (n.kind === 'pat') {
     if (n.team === g.userTeam && uc.gameMgmt && !n.mustGoForTwo) return { kind: 'mgmt-pat' };
@@ -290,8 +291,95 @@ export function userSnap(w: WorldState, req: SnapRequest, expectN: number): Resu
   // the opponent's pre-chosen call (from prepareSnap) is used if it exists for this snap
   let off = req.off, def = req.def;
   if (g.pending && g.pending.n === g.events.length) { off = off ?? g.pending.off; def = def ?? g.pending.def; }
-  const ev = step(g, { off, def, mgmt, offCaller: req.off ? 'user' : undefined, defCaller: req.def ? 'user' : undefined }, expectN, rulesetFor(w));
+  const ev = snapStep(g, { off, def, mgmt, offCaller: req.off ? 'user' : undefined, defCaller: req.def ? 'user' : undefined }, rulesetFor(w));
   return { ok: true, msg: ev?.result ?? '', event: ev };
+}
+
+// ---------- replay challenges and declined penalties ----------
+// The state just before the last snap is kept in memory (not in saves) so a challenge or a declined
+// penalty can re-resolve that same snap with the same random draws, changing only the disputed part.
+const SNAPS = new WeakMap<LiveGameState, { n: number; json: string; input: StepInput }>();
+function snapStep(g: LiveGameState, input: StepInput, r: ReturnType<typeof rulesetFor>) {
+  const { ctx: _c, events: _e, ...rest } = g;
+  SNAPS.set(g, { n: g.events.length, json: JSON.stringify(rest), input });
+  return step(g, input, g.events.length, r);
+}
+function restoreSnap(g: LiveGameState, snap: { n: number; json: string }) {
+  const saved = JSON.parse(snap.json);
+  for (const k of Object.keys(g)) if (k !== 'ctx' && k !== 'events' && !(k in saved)) delete (g as any)[k];
+  Object.assign(g, saved);
+  g.events.length = snap.n;
+}
+/** The last play, if it can still be reviewed (nothing but an end-of-quarter marker since). */
+export function reviewable(w: WorldState): { ev: PlayEvent; canChallenge: boolean; canDecline: boolean; why?: string } | null {
+  const g = w.live; if (!g || !g.userTeam) return null;
+  const snap = SNAPS.get(g); if (!snap) return null;
+  const ev = g.events[snap.n];
+  if (!ev || g.events.slice(snap.n + 1).some((e) => e.kind !== 'end')) return null;
+  if (ev.review?.outcome || ev.penalty?.declined) return null;
+  const us = g.userTeam === g.homeId ? 'home' : 'away';
+  const left = (g.challenges ?? { home: 1, away: 1 })[us];
+  const canChallenge = !!ev.review && ev.review.benefits === g.userTeam && left > 0 && g.timeouts[us] > 0 && !g.watchMode;
+  const canDecline = !!ev.penalty?.live && ev.penalty.on !== g.userTeam && !g.watchMode;
+  const why = ev.review && ev.review.benefits === g.userTeam && !canChallenge ? (left <= 0 ? 'No challenges left.' : g.timeouts[us] <= 0 ? 'A challenge needs a timeout in reserve.' : undefined) : undefined;
+  if (!canChallenge && !canDecline && !why) return null;
+  return { ev, canChallenge, canDecline, why };
+}
+/** Throw the challenge flag on the last play. Head coaches decide; coordinators can ask. */
+export function challengePlay(w: WorldState): Result {
+  const g = w.live; if (!g) return no('No live game.');
+  const rv = reviewable(w); if (!rv || !rv.canChallenge) return no(rv?.why ?? 'There is nothing to challenge.');
+  const snap = SNAPS.get(g)!;
+  const us = g.userTeam === g.homeId ? 'home' : 'away';
+  if (!g.userControls!.gameMgmt) {
+    const c = userCoach(w), hc = w.programs[g.userTeam!].staff.HC;
+    const trust = clamp(0.45 + (c.relationships[hc ?? ''] ?? 0) / 200 + ((c.lastEval?.score ?? 50) - 50) / 200, 0.15, 0.9);
+    const agreed = withRng(w, (r) => r.chance(trust));
+    w.user.recommendations.push({ day: w.day, text: `Asked the head coach to challenge "${rv.ev.review!.label}"; ${agreed ? 'the flag came out' : 'the flag stayed in the pocket'}.` });
+    if (!agreed) return no('The head coach waved you off and kept the challenge flag in his pocket.');
+  }
+  const label = rv.ev.review!.label;
+  if (rv.ev.review!.wrong) {
+    const old = rv.ev.review!;
+    restoreSnap(g, snap);
+    const nev = step(g, { ...snap.input, force: old.force }, snap.n, rulesetFor(w));
+    if (nev) { nev.review = { ...old, outcome: 'overturned' }; nev.result = `CHALLENGE WON — the ruling is overturned. ${nev.result}`; }
+    return { ok: true, msg: `Overturned! (${label})`, event: nev };
+  }
+  const ch = (g.challenges ??= { home: 1, away: 1 });
+  ch[us]--; g.timeouts[us]--;
+  rv.ev.review!.outcome = 'upheld';
+  rv.ev.result += ` [Challenged — the ruling stands; ${w.schools[g.userTeam!].abbr} loses a timeout.]`;
+  return { ok: false, msg: 'The ruling on the field stands. You lose the challenge and a timeout.' };
+}
+/** What the play would have been without the flag (for the accept/decline choice). */
+export function declinePreview(w: WorldState): string | null {
+  const g = w.live; if (!g) return null;
+  const snap = SNAPS.get(g); const rv = reviewable(w); if (!snap || !rv?.canDecline) return null;
+  const tmp = { ...JSON.parse(snap.json), ctx: { ...g.ctx }, events: g.events.slice(0, snap.n) } as LiveGameState;
+  const ev = step(tmp, { ...snap.input, force: 'no-flag' }, snap.n, rulesetFor(w));
+  if (!ev) return null;
+  const down = tmp.phase === 'scrimmage' ? `${tmp.down}${['', 'st', 'nd', 'rd', 'th'][tmp.down] ?? 'th'} & ${tmp.distance}` : '';
+  return `${ev.result}${down && tmp.possession === g.events[snap.n].offense ? ` → ${down}` : tmp.possession !== g.events[snap.n].offense ? ' → change of possession' : ''}`;
+}
+export function declinePenalty(w: WorldState): Result {
+  const g = w.live; if (!g) return no('No live game.');
+  const rv = reviewable(w); if (!rv?.canDecline) return no('There is no penalty to decline.');
+  const snap = SNAPS.get(g)!;
+  const pen = rv.ev.penalty!;
+  restoreSnap(g, snap);
+  const nev = step(g, { ...snap.input, force: 'no-flag' }, snap.n, rulesetFor(w));
+  if (nev) { nev.penalty = { ...pen, declined: true }; nev.result = `${pen.name} on ${w.schools[pen.on].abbr} — DECLINED. ${nev.result}`; delete nev.review; }
+  return { ok: true, msg: 'Penalty declined.', event: nev };
+}
+
+export type SimUntil = 'snap' | 'possession' | 'quarter' | 'half' | 'two-min' | 'game' | 'my-unit';
+/** Which quarters the user calls (1-4, 5 = overtime); the staff calls the rest. Empty/all = every quarter. */
+export function setQuarterPlan(w: WorldState, quarters: number[]): Result {
+  const g = w.live; if (!g) return no('No live game.');
+  const q = [...new Set(quarters.filter((x) => x >= 1 && x <= 5))].sort();
+  if (q.length === 5) delete g.userQuarters; else g.userQuarters = q;
+  return ok(q.length === 5 ? 'You are calling every quarter.' : q.length === 0 ? 'Your staff will call the rest of the game.' : `You call ${q.map((x) => (x === 5 ? 'OT' : `Q${x}`)).join(', ')}; the staff calls the rest.`);
 }
 
 /** Standing special-teams plan (kickoff style, punt style, kick/punt return strategy). */
@@ -307,17 +395,21 @@ export function setSTPlan(w: WorldState, patch: Partial<STPlan>): Result {
 }
 
 /** Delegated simulation using the same engine: AI fills every call (including the user's units). */
-export function simLive(w: WorldState, until: 'snap' | 'possession' | 'quarter' | 'game' | 'my-unit'): Result {
+export function simLive(w: WorldState, until: SimUntil): Result {
   const g = w.live; if (!g) return no('No live game.');
   const r = rulesetFor(w);
   const startPoss = g.possession, startQ = g.quarter;
+  const twoMin = () => (g.quarter === 2 || g.quarter === 4) && g.clock <= 120 && g.phase === 'scrimmage';
+  if (until === 'two-min' && twoMin()) return no('Already inside two minutes.');
   let guard = 0;
   while (g.phase !== 'final' && guard++ < 700) {
     if (until === 'my-unit' && guard > 1) { const need = userNeed(w); if (need.kind !== 'auto') break; }
-    step(g, {}, g.events.length, r);
+    if (until === 'two-min' && guard > 1 && twoMin()) break;
+    if (until === 'snap' || until === 'my-unit') snapStep(g, {}, r); else step(g, {}, g.events.length, r);
     if (until === 'snap') break;
     if (until === 'possession' && (g.possession !== startPoss)) break;
     if (until === 'quarter' && g.quarter !== startQ) break;
+    if (until === 'half' && g.quarter !== startQ && (g.quarter === 3 || g.quarter >= 5)) break;
   }
   return ok('Simulated.');
 }

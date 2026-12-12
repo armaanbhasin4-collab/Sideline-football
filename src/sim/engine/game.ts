@@ -1,6 +1,6 @@
 // The single authoritative football engine. Live games, skipped possessions and background games all
 // run through step(); presentation (animation, commentary, box score) is derived from PlayEvents.
-import type { DefCall, LiveGameState, OffCall, PlayEvent, AnimSpec, TeamGameStats, SeasonStats, OffCategory, KickType, PuntType, STPlan } from '../types';
+import type { DefCall, LiveGameState, OffCall, PlayEvent, AnimSpec, TeamGameStats, SeasonStats, OffCategory, KickType, PuntType, STPlan, ForceKind } from '../types';
 import { DEFAULT_ST_PLAN } from '../types';
 import { Rng, clamp, seedRng } from '../rng';
 import type { Ruleset } from '../../data/ruleset2026';
@@ -70,7 +70,7 @@ export interface MgmtInput {
   kick?: KickType; punt?: PuntType; /** run a fake out of the punt or field-goal formation */ fake?: boolean;
 }
 const planOf = (g: LiveGameState, team: string): STPlan => g.stPlan?.[team] ?? DEFAULT_ST_PLAN;
-export interface StepInput { off?: OffCall; def?: DefCall; mgmt?: MgmtInput; offCaller?: string; defCaller?: string }
+export interface StepInput { off?: OffCall; def?: DefCall; mgmt?: MgmtInput; offCaller?: string; defCaller?: string; force?: ForceKind }
 
 /** Home team attacks toward x=100 in odd quarters (and OT). */
 export function dirFor(g: LiveGameState, team: string): 1 | -1 {
@@ -94,6 +94,10 @@ const tempoRunoff = (t: OffCall['tempo'] | undefined, rng: Rng) => (t === 'hurry
 export function step(g: LiveGameState, input: StepInput, expectN: number, rules: Ruleset): PlayEvent | null {
   if (g.events.length !== expectN || g.phase === 'final') return null;
   const rng = new Rng(g.rng);
+  if (input.force) g.force = input.force; else delete g.force;
+  try { return stepInner(g, rng, input, rules); } finally { delete g.force; }
+}
+function stepInner(g: LiveGameState, rng: Rng, input: StepInput, rules: Ruleset): PlayEvent | null {
   if (g.ot.period === 0 && g.clock <= 0 && (g.phase === 'kickoff' || g.phase === 'scrimmage')) {
     const e = endOfPeriod(g, rng, rules); finish(g, e, rng); return e;
   }
@@ -122,6 +126,7 @@ export function step(g: LiveGameState, input: StepInput, expectN: number, rules:
       input = { ...input, off: offCall };
     }
     ev = doScrimmage(g, rng, input, need, rules);
+    if (!g.force) tagReview(g, ev);
   }
   if (!ev) return null;
   finish(g, ev, rng);
@@ -345,7 +350,7 @@ function doScrimmage(g: LiveGameState, rng: Rng, input: StepInput, need: Extract
   const defCall = input.def ?? aiDefCall(g, def, rng, rules);
   // pre-snap penalty
   const crowd = dc.homeBoost && !oc.emphO.includes('crowd_noise') ? 0.012 : 0;
-  if (rng.chance(0.022 + crowd)) {
+  if (rng.chance(0.022 + crowd) && g.force !== 'no-flag') {
     const offense = rng.chance(0.6);
     const ev = baseEvent(g, 'penalty', '');
     ev.offCall = offCall; ev.defCall = defCall;
@@ -367,6 +372,8 @@ function doScrimmage(g: LiveGameState, rng: Rng, input: StepInput, need: Extract
   }
   const r = resolvePlay(g, rng, offCall, defCall, false);
   const ev = r.ev;
+  if (g.force === 'first' && !r.turnover && r.gain < g.distance) adjustGain(g, r, g.distance - r.gain);
+  if (g.force === 'short' && !r.turnover && g.ballOn + r.gain >= 100) adjustGain(g, r, 99 - g.ballOn - r.gain);
   ev.offCaller = input.offCaller; ev.defCaller = input.defCaller;
   g.team[S].plays++;
   if (g.down === 3) g.team[S].thirdAtt++;
@@ -769,7 +776,7 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     // fumble
     const fumP = clamp(0.009 + (70 - (oc.pl[ballCarrier]?.r.car ?? 60)) / 2500 - (emph(oc.emphO, 'ball_security') ? 0.004 : 0) + (g.weather.rain ? 0.006 : 0), 0.003, 0.04);
     let turnover: Resolved['turnover'] = null;
-    if (!isTry && rng.chance(fumP) && rng.chance(0.5)) {
+    if (!isTry && rng.chance(fumP) && rng.chance(0.5) && g.force !== 'no-fumble') {
       turnover = 'fumble'; ev.turnover = 'fumble'; factor(emph(oc.emphO, 'ball_security') ? 'fumble despite ball-security work' : 'ball security broke down');
       addStat(g, ballCarrier, 'fumLost'); addStat(g, tackler, 'ff');
     }
@@ -781,6 +788,8 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     ev.result = `${oc.pl[ballCarrier]?.name ?? 'Runner'} ${y >= 0 ? `runs for ${y}` : `is stopped for a loss of ${-y}`}${tackler && !turnover ? `, tackled by ${dc.pl[tackler]?.name}` : ''}.${turnover ? ` FUMBLE — recovered by ${dc.abbr}.` : ''}`;
     ev.anim = { type: turnover ? 'fumble' : 'run', startX: absX(g.ballOn, ev.dirOffense), endX: absX(g.ballOn + y, ev.dirOffense), formation: form.id, coverage: cov.name, lateral: outside ? (rng.chance(0.5) ? 1 : -1) : 0 };
     res = { ev, gain: y, turnover, clockStops: oob && (g.clock <= 120 && (g.quarter === 2 || g.quarter >= 4)), elapsed: rng.int(4, 7), returnTd: false };
+    if (!isTry && !turnover && y > 3 && y < 100 - g.ballOn && rng.chance(0.02) && g.force !== 'no-flag') return holding(g, ev, rng, form.id);
+    if (!isTry && !turnover && y < 100 - g.ballOn && rng.chance(0.007) && g.force !== 'no-flag') personalFoul(g, ev, res, tackler ? dc.pl[tackler]?.name : undefined, 'Face mask');
     if (turnover) { const ret = Math.max(0, Math.round(rng.normal(2, 4))); res.retYds = ret; res.turnoverSpot = g.ballOn + y; ev.returnYards = ret; ev.anim.turnoverX = ev.anim.endX; ev.anim.endX = absX(g.ballOn + y - ret, ev.dirOffense); }
     return res;
   }
@@ -810,7 +819,7 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
       addStat(g, qb, 'sacked'); addStat(g, sacker, 'sacks'); addStat(g, sacker, 'tkl');
       g.team[side(g, def)].sacks++; g.team[S].yds -= loss; g.team[S].passYds -= loss;
       let turnover: Resolved['turnover'] = null;
-      if (rng.chance(0.09) && rng.chance(0.55)) { turnover = 'fumble'; ev.turnover = 'fumble'; addStat(g, sacker, 'ff'); addStat(g, qb, 'fumLost'); factor('strip sack'); }
+      if (rng.chance(0.09) && rng.chance(0.55) && g.force !== 'no-fumble') { turnover = 'fumble'; ev.turnover = 'fumble'; addStat(g, sacker, 'ff'); addStat(g, qb, 'fumLost'); factor('strip sack'); }
       ev.result = `${oc.pl[qb]?.name ?? 'QB'} SACKED by ${dc.pl[sacker!]?.name ?? 'the rush'} for a loss of ${loss}.${turnover ? ` FUMBLE — ${dc.abbr} recovers!` : ''}`;
       ev.anim = { type: turnover ? 'fumble' : 'sack', startX: absX(g.ballOn, ev.dirOffense), endX: absX(g.ballOn - loss, ev.dirOffense), formation: form.id, coverage: cov.name };
       const r: Resolved = { ev, gain: -loss, turnover, clockStops: false, elapsed: rng.int(5, 7), returnTd: false };
@@ -870,7 +879,8 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
   const defender = pickWeighted(rng, covDefs, (id) => dc.pl[id].r.cov + (dc.pl[id].pos === 'CB' ? 20 : dc.pl[id].pos === 'S' && depth >= 15 ? 25 : 0));
   ev.defender = defender;
   const start = absX(g.ballOn, ev.dirOffense);
-  if (roll < intP) {
+  const drop = g.force === 'drop';
+  if (roll < intP && !drop) {
     const intAt = Math.min(99, g.ballOn + Math.max(1, depth + Math.round(rng.normal(0, 3))));
     let ret = Math.max(0, Math.round(rng.normal(8, 11)));
     if (rng.chance(0.04)) ret += 40;
@@ -882,7 +892,7 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     ev.anim = { type: 'int', startX: start, catchX: absX(intAt, ev.dirOffense), turnoverX: absX(intAt, ev.dirOffense), endX: absX(Math.max(0, intAt - ret), ev.dirOffense), formation: form.id, coverage: cov.name };
     return { ev, gain: intAt - g.ballOn, turnover: 'int', clockStops: true, elapsed: rng.int(6, 9), returnTd: retTd, turnoverSpot: intAt, retYds: ret };
   }
-  if (roll < intP + comp) {
+  if ((roll < intP + comp && !drop) || (g.force === 'catch' && roll >= intP + comp)) {
     const air = isScreen ? Math.round(rng.normal(depth, 1.2)) : Math.max(-2, Math.round(rng.normal(depth, depth * 0.22 + 1.5)));
     const yacMean = isScreen ? 5 + (tr.agi - 65) / 10 + (blitz ? 2.5 : 0) : 3.2 + ((tr.spd + tr.agi) / 2 - 70) / 12 + sep * 0.35 + (cov.man && sep > 1 ? 1.5 : 0) - (B.s.tak - 70) / 18;
     let yac = Math.max(0, Math.round(rng.normal(yacMean, 3)));
@@ -897,16 +907,18 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     g.team[S].yds += y; g.team[S].passYds += y;
     ev.result = `${oc.pl[qb]?.name} complete to ${oc.pl[target]?.name ?? 'receiver'} for ${y}${y === 1 ? ' yard' : ' yards'}.`;
     // holding (accepted only if the gain was positive)
-    if (!isTry && y > 3 && rng.chance(0.022)) return holding(g, ev, rng, form.id);
+    if (!isTry && y > 3 && rng.chance(0.022) && g.force !== 'no-flag') return holding(g, ev, rng, form.id);
     const oob = rng.chance(isScreen ? 0.15 : 0.3);
     ev.anim = { type: 'pass', startX: start, catchX: absX(Math.min(100, Math.max(0, g.ballOn + air)), ev.dirOffense), endX: absX(g.ballOn + y, ev.dirOffense), formation: form.id, coverage: cov.name, routes: [concept.id] };
-    return { ev, gain: y, turnover: null, clockStops: oob && g.clock <= 120 && (g.quarter === 2 || g.quarter >= 4), elapsed: rng.int(5, 8), returnTd: false };
+    const done: Resolved = { ev, gain: y, turnover: null, clockStops: oob && g.clock <= 120 && (g.quarter === 2 || g.quarter >= 4), elapsed: rng.int(5, 8), returnTd: false };
+    if (!isTry && pressured && y < 100 - g.ballOn && rng.chance(0.04) && g.force !== 'no-flag') personalFoul(g, ev, done, undefined, 'Roughing the passer');
+    return done;
   }
   // incomplete (possibly DPI)
-  if (!isTry && rng.chance(dpiP)) {
+  if (!isTry && rng.chance(dpiP) && g.force !== 'no-flag') {
     const yds = Math.min(15, Math.max(5, depth), 100 - g.ballOn - 1);
     const S2 = side(g, def);
-    ev.kind = 'penalty'; ev.penalty = { on: def, yards: yds, name: 'Pass interference' };
+    ev.kind = 'penalty'; ev.penalty = { on: def, yards: yds, name: 'Pass interference', live: true };
     addStat(g, qb, 'passAtt', -1); addStat(g, target, 'tgt', -1);
     g.team[S2].penalties++; g.team[S2].penYds += yds;
     ev.result = `Pass interference on ${dc.pl[defender!]?.name ?? dc.abbr}. ${yds} yards, automatic first down.`;
@@ -917,6 +929,20 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     // force first down
     g.distance = Math.min(g.distance, yds);
     return r;
+  }
+  if (!isTry && rng.chance(pressured ? 0.03 : 0.012) && g.force !== 'no-flag') {
+    const rough = pressured;
+    const yds = Math.min(rough ? 15 : 5, 100 - g.ballOn - 1);
+    const S2 = side(g, def);
+    ev.kind = 'penalty'; ev.penalty = { on: def, yards: yds, name: rough ? 'Roughing the passer' : 'Defensive holding', live: true };
+    addStat(g, qb, 'passAtt', -1); addStat(g, target, 'tgt', -1);
+    g.team[S2].penalties++; g.team[S2].penYds += yds;
+    ev.result = rough ? `Incomplete, but ${dc.abbr} is flagged for roughing the passer. ${yds} yards, automatic first down.` : `Incomplete, but defensive holding on ${dc.pl[defender!]?.name ?? dc.abbr}. ${yds} yards, automatic first down.`;
+    factor(rough ? 'late hit on the quarterback' : 'defender grabbed the receiver off the line');
+    ev.yards = yds;
+    ev.anim = { type: 'pass', startX: start, catchX: absX(Math.min(100, g.ballOn + Math.max(1, depth)), ev.dirOffense), endX: absX(g.ballOn + yds, ev.dirOffense), formation: form.id };
+    g.distance = Math.min(g.distance, yds);
+    return { ev, gain: yds, turnover: null, clockStops: true, elapsed: rng.int(4, 7), returnTd: false };
   }
   if (rng.chance(0.35) && defender) { addStat(g, defender, 'pbu'); ev.result = `Pass to ${oc.pl[target]?.name ?? 'receiver'} broken up by ${dc.pl[defender]?.name}.`; }
   else ev.result = `${oc.pl[qb]?.name}'s pass to ${oc.pl[target]?.name ?? 'receiver'} falls incomplete.`;
@@ -929,17 +955,84 @@ function holding(g: LiveGameState, ev: PlayEvent, rng: Rng, form: string): Resol
   const S = side(g, off);
   // undo the completion stats and enforce 10 yards from the previous spot
   const y = ev.yards;
-  addStat(g, ev.passer, 'passCmp', -1); addStat(g, ev.passer, 'passYds', -y); addStat(g, ev.target, 'rec', -1); addStat(g, ev.target, 'recYds', -y);
+  if (ev.kind === 'run') {
+    addStat(g, ev.rusher, 'rushAtt', -1); addStat(g, ev.rusher, 'rushYds', -y);
+    g.team[S].yds -= y; g.team[S].rushYds -= y;
+  } else {
+    addStat(g, ev.passer, 'passCmp', -1); addStat(g, ev.passer, 'passYds', -y); addStat(g, ev.target, 'rec', -1); addStat(g, ev.target, 'recYds', -y);
+    addStat(g, ev.passer, 'passAtt', -1); addStat(g, ev.target, 'tgt', -1);
+    g.team[S].yds -= y; g.team[S].passYds -= y;
+  }
   addStat(g, ev.tackler, 'tkl', -1);
-  g.team[S].yds -= y; g.team[S].passYds -= y;
   const yds = Math.min(10, Math.floor(g.ballOn / 2));
-  ev.kind = 'penalty'; ev.penalty = { on: off, yards: -yds, name: 'Holding' }; ev.yards = -yds;
+  ev.kind = 'penalty'; ev.penalty = { on: off, yards: -yds, name: 'Holding', live: true }; ev.yards = -yds;
   g.team[S].penalties++; g.team[S].penYds += yds;
   ev.result = `Holding on ${ctxOf(g, off).abbr} wipes out a ${y}-yard gain. ${yds}-yard penalty, replay the down.`;
-  ev.factors.push('offensive line held to sustain the block');
+  ev.factors.push(ev.rusher ? 'a blocker held to spring the run' : 'offensive line held to sustain the block');
   ev.anim = { type: 'none', startX: absX(g.ballOn, ev.dirOffense), endX: absX(g.ballOn - yds, ev.dirOffense), formation: form };
   g.ballOn -= yds; g.distance += yds; g.down--; // replay down (advanceDown will add it back)
   return { ev, gain: 0, turnover: null, clockStops: true, elapsed: rng.int(5, 7), returnTd: false };
+}
+
+/** Replay review moved the spot: fix the gain and the box score. */
+function adjustGain(g: LiveGameState, r: Resolved, delta: number) {
+  const ev = r.ev, S = side(g, g.possession);
+  const old = r.gain, wasTd = g.ballOn + old >= 100;
+  r.gain += delta; ev.yards += delta;
+  const carrier = ev.kind === 'pass' ? ev.target : ev.rusher;
+  if (ev.kind === 'pass') { addStat(g, ev.passer, 'passYds', delta); addStat(g, ev.target, 'recYds', delta); g.team[S].passYds += delta; }
+  else { addStat(g, ev.rusher, 'rushYds', delta); g.team[S].rushYds += delta; }
+  g.team[S].yds += delta;
+  if (wasTd && g.ballOn + r.gain < 100) {
+    if (ev.kind === 'pass') { addStat(g, ev.passer, 'passTd', -1); addStat(g, ev.target, 'recTd', -1); } else addStat(g, carrier, 'rushTd', -1);
+  }
+  ev.result = ev.result.replace(`for ${old}`, `for ${r.gain}`);
+  ev.anim.endX = absX(g.ballOn + r.gain, ev.dirOffense);
+}
+
+/** 15-yard personal foul tacked onto the end of a play: automatic first down. */
+function personalFoul(g: LiveGameState, ev: PlayEvent, res: Resolved, who: string | undefined, name: string) {
+  const def = other(g, g.possession);
+  const yds = Math.min(15, Math.floor((100 - g.ballOn - res.gain) / 2)); // half the distance near the goal
+  if (yds < 1) return;
+  const S2 = side(g, def);
+  ev.penalty = { on: def, yards: yds, name, live: true };
+  g.team[S2].penalties++; g.team[S2].penYds += yds;
+  ev.result += ` FLAG: ${name}${who ? ` on ${who}` : ''}, ${yds} yards tacked on, automatic first down.`;
+  ev.factors.push(name === 'Face mask' ? 'tackler grabbed the face mask' : 'late hit on the quarterback');
+  res.gain += yds; res.clockStops = true;
+  ev.anim.endX = absX(g.ballOn + res.gain, ev.dirOffense);
+  g.distance = Math.min(g.distance, res.gain);
+}
+
+// ---------------- replay review ----------------
+function hash01(s: string): number { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
+/** Marks close calls a coach could challenge (or penalties a team could decline). Uses a hash, not the game RNG, so play outcomes are unchanged. */
+function tagReview(g: LiveGameState, ev: PlayEvent) {
+  const roll = hash01(`${g.seed}:${ev.n}:${g.events.length}:review`);
+  const truth = hash01(`${g.seed}:${g.events.length}:truth`);
+  const off = ev.offense, def = ev.defense;
+  let r: Omit<NonNullable<PlayEvent['review']>, 'hint' | 'wrong'> & { p: number } | null = null;
+  const incomplete = ev.kind === 'pass' && !ev.turnover && !ev.score && /incomplete|broken up/.test(ev.result);
+  if (ev.penalty?.live) r = { force: 'no-flag', benefits: ev.penalty.on, label: `${ev.penalty.name} flag`, p: 0.3 };
+  else if (ev.turnover === 'fumble') r = { force: 'no-fumble', benefits: off, label: 'Fumble — was he down first?', p: 0.35 };
+  else if (ev.turnover === 'int') r = { force: 'drop', benefits: off, label: 'Interception — did it hit the ground?', p: 0.25 };
+  else if (ev.score?.type === 'TD' && ev.ballOn + ev.yards >= 100 && (ev.kind === 'run' || ev.kind === 'pass') && 100 - ev.ballOn <= 12) r = { force: 'short', benefits: def, label: 'Touchdown — did the ball break the plane?', p: 0.25 };
+  else if (incomplete && roll < 0.18) r = { force: 'catch', benefits: off, label: 'Incomplete — was it a catch?', p: 0.32 };
+  else if (ev.kind === 'pass' && !ev.turnover && !ev.score && ev.yards > 6 && roll < 0.06) r = { force: 'drop', benefits: def, label: 'Catch — did he secure it?', p: 0.28 };
+  else if ((ev.kind === 'run' || ev.kind === 'pass' || ev.kind === 'scramble') && !ev.firstDown && !ev.turnover && ev.distance - ev.yards === 1 && roll < 0.6) r = { force: 'first', benefits: off, label: `Spot — short of the line to gain by inches`, p: 0.4 };
+  if (!r) return;
+  const wrong = truth < r.p;
+  const hints: Record<ForceKind, [string, string]> = {
+    'catch': ['The end-zone angle shows both feet down and control', 'One angle looks like a catch, another shows the ball moving'],
+    'drop': ['The ball clearly hits the turf before he controls it', 'Hard to tell — his hands look underneath it'],
+    'no-flag': ['The replay shows almost no contact', 'There was contact; it could go either way'],
+    'no-fumble': ['His knee looks down before the ball comes out', 'The ball looks loose right as he hits the ground'],
+    'first': ['The broadcast angle has the nose of the ball past the stick', 'It is going to be close — inches either way'],
+    'short': ['His knee touches at the 1 before the ball crosses', 'The ball looks like it just breaks the plane'],
+  };
+  const strong = wrong ? truth < r.p * 0.75 : truth > 0.85;
+  ev.review = { force: r.force, benefits: r.benefits, label: r.label, hint: hints[r.force][strong ? 0 : 1] + (strong ? '.' : '…'), wrong };
 }
 
 // ---------------- full simulation ----------------

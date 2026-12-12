@@ -269,13 +269,16 @@ export interface PlayEvent {
   passer?: string; rusher?: string; target?: string; tackler?: string; defender?: string; kicker?: string; returner?: string;
   turnover?: 'int' | 'fumble' | 'downs' | null; returnYards?: number;
   score?: { team: string; pts: number; type: string };
-  firstDown?: boolean; penalty?: { on: string; yards: number; name: string; declined?: boolean };
+  firstDown?: boolean; penalty?: { on: string; yards: number; name: string; declined?: boolean; live?: boolean };
+  /** a close call the replay booth could look at (benefits = team that would gain from an overturn) */
+  review?: { force: ForceKind; benefits: string; label: string; hint: string; wrong: boolean; outcome?: 'overturned' | 'upheld' | 'declined' };
   factors: string[];
   newBallOn: number; newDown: number; newDistance: number; newPossession: string;
   scoreAfter: { home: number; away: number };
   dirOffense: 1 | -1; // +1 = offense attacks toward x=100 on the display
   anim: AnimSpec;
 }
+export type ForceKind = 'catch' | 'drop' | 'no-flag' | 'no-fumble' | 'first' | 'short';
 export interface AnimSpec {
   type: 'run' | 'pass' | 'sack' | 'kick' | 'punt' | 'kickoff' | 'none' | 'kneel' | 'int' | 'fumble';
   startX: number; endX: number; // absolute field coords (0 = left goal line, 100 = right goal line)
@@ -320,4 +323,7 @@ export interface LiveGameState {
   memory: Record<string, Record<string, { n: number; y: number }>>; // per team: category -> results (AI learning within game)
   kickSpot: number; possStartClock: number;
   pending?: { n: number; off?: OffCall; def?: DefCall }; // AI call pre-chosen before the user's selection (never revealed)
+  challenges?: { home: number; away: number }; // coach's challenges left
+  userQuarters?: number[]; // quarters the user calls (5 = overtime); absent = every quarter
+  force?: ForceKind; // transient: a replay overturn / declined penalty being re-resolved
 }

@@ -628,3 +628,15 @@ button.link.pname small { margin-left: 5px; font: 600 11px var(--cond); color: v
   .sb-down b { font-size: 18px; }
   .scorebug-sticky .momentum em { display: none; }
 }
+
+/* replay review + play list */
+.reviewcard { border: 2px solid #f2b705; background: #fffbea; margin-bottom: 10px; }
+.reviewcard .eyebrow { color: #a66b00; }
+.playlist { margin-top: 10px; padding: 8px 10px; background: #f4f7f5; border-radius: 10px; }
+.playlist-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.playchip { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 10px; background: #fff; border: 1.5px solid #cfd8d3; border-radius: 8px; text-align: left; }
+.playchip b { font: 700 14px/1.1 var(--cond); }
+.playchip small { font-size: 11px; color: #5d6b64; }
+.playchip.sel { border-color: var(--accent, #1f7a4d); box-shadow: 0 0 0 2px rgba(31,122,77,.2); }
+.playchip.unfam { opacity: .7; border-style: dashed; }
+.qplan .small { min-width: 38px; }
