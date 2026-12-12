@@ -6,6 +6,7 @@ import { Rng, clamp, seedRng } from './rng';
 import { ovr } from './players';
 import { nextId } from './world';
 import { STARTERS } from './engine/context';
+import { rivalry } from './venue';
 
 const STR = new Map<string, { day: number; v: number }>();
 /** Average rating of a team's healthy starters (cached per day). */
@@ -41,7 +42,8 @@ export function quickGame(w: WorldState, gameId: string) {
   if (g.status === 'final') return;
   const rng = new Rng(seedRng(`${w.seed}:${gameId}:quick`));
   const sh = teamStrength(w, g.homeId), sa = teamStrength(w, g.awayId);
-  const margin = (sh - sa) * 3.1 + (g.neutral ? 0 : 3) + rng.normal(0, 13);
+  const rv = rivalry(w, g.homeId, g.awayId); // rivalry games are closer than the rosters say
+  const margin = ((sh - sa) * 3.1 + (g.neutral ? 0 : 3)) * (1 - rv.upset * 0.5) + rng.normal(0, 13);
   const total = clamp(rng.normal(50, 11), 10, 105);
   let home = Math.round(clamp((total + margin) / 2, 0, 80)), away = Math.round(clamp((total - margin) / 2, 0, 80));
   const fix = (x: number) => (x === 1 ? 0 : x === 4 ? 3 : x === 5 ? 6 : x);

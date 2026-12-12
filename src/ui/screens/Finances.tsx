@@ -1,4 +1,5 @@
 import { useW, money } from '../state';
+import { Facilities } from '../components/Venue';
 import { userSchool, userCoach } from '../../sim/world';
 import { footballAllocation, committed, committedPeak, unitAllocation, available } from '../../sim/finance';
 import { rulesetFor } from '../../sim/season';
@@ -33,6 +34,7 @@ export function FinanceScreen() {
           {cs.map((x) => { const p = w.players[x.playerId] ?? w.prospects[x.playerId]; return <tr key={x.id}><td>{p ? `${p.first} ${p.last}` : x.playerId}</td><td>{x.unit}</td><td>{x.kind}</td><td className="num">{money(x.annual)}</td><td>{x.startSeason}–{x.endSeason}</td></tr>; })}
           {cs.length === 0 && <tr><td colSpan={5} className="muted">No active commitments.</td></tr>}</tbody></table></div></div>
       </div>
+      <div style={{ marginTop: 16 }}><Facilities /></div>
       <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>Revenue-sharing figures are game estimates based on the reported ~$20.5M first-year cap with annual growth; actual school budgets vary and aren't public in detail.</p>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RivalryTag } from '../components/Venue';
 import { useW, money, type Screen } from '../state';
 import { userCoach, userSchool } from '../../sim/world';
 import { pendingDecisions } from '../../sim/decisions';
@@ -94,6 +95,7 @@ export function Home() {
             {nextG && opp && sid ? <div className="matchup">
               <Logo id={nextG.awayId} size="lg" />
               <div style={{ display: 'grid', gap: 6, justifyItems: 'center' }}><span className="vs">{nextG.neutral ? 'VS' : 'AT'}</span><span className="when">{nextG.name ?? `Week ${nextG.week}`}<br />{dateLabel(nextG.day)}</span>
+                <RivalryTag a={nextG.homeId} b={nextG.awayId} />
                 {today ? <button className="go" onClick={() => go('game')}>Play the game</button> : <span className="when">{nextG.day - w.day} day{nextG.day - w.day === 1 ? '' : 's'} away</span>}</div>
               <Logo id={nextG.homeId} size="lg" />
             </div> : <div className="matchup"><span className="when">No game scheduled</span></div>}

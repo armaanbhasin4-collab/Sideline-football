@@ -9,6 +9,7 @@ import { GameStatsTabs, Described, pname } from '../components/GameStats';
 import { StoryChips } from '../components/Stories';
 import { ScoutReport } from '../components/Scouting';
 import { Booth, RoadShowCard, TvBadge } from '../components/Tv';
+import { CrowdPreview, CrowdLive, RivalryCard } from '../components/Venue';
 import { Pregame, PressConference, Momentum, bannerFor } from '../components/Broadcast';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
@@ -44,6 +45,8 @@ export function GameDay() {
               <button onClick={() => { const r = simUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Sim to final</button>
             </div> : <p>Advance the calendar to game day ({next.day - w.day} days).</p>}
             <div style={{ marginTop: 6 }}><TvBadge gameId={next.id} /></div>
+            <RivalryCard gameId={next.id} />
+            <CrowdPreview g={next} />
             {today && <RoadShowCard gameId={next.id} />}
             <RoleSummary />
             <div className="row" style={{ marginTop: 8 }}><button className="small" onClick={() => go('roster')}>Adjust depth chart & lineup</button></div>
@@ -234,6 +237,7 @@ function LiveGame() {
             <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
           </div>
           <GameplanCard />
+          <CrowdLive />
           <Booth />
           <Subs />
           <LiveLeaders />

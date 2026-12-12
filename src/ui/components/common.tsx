@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { RivalryTag } from './Venue';
 import { useW, money } from '../state';
 import type { Player, WorldState } from '../../sim/types';
 import { ovr, fullName, classLabel } from '../../sim/players';
@@ -182,7 +183,7 @@ export function SchoolProfile({ id }: { id: string }) {
           {!pr.history.length && <p className="muted">History begins with the {w.season} season (earlier records not modeled).</p>}
         </div>
         <div className="card"><h3>Schedule</h3>
-          <table><tbody>{games.map((g) => { const home = g.homeId === id; const opp = home ? g.awayId : g.homeId; const r = g.result; const res = r ? ((home ? r.home > r.away : r.away > r.home) ? 'W' : 'L') + ` ${home ? r.home : r.away}-${home ? r.away : r.home}` : dateLabel(g.day).slice(5); return <tr key={g.id}><td>{g.week < 99 ? `Wk ${g.week}` : g.name}</td><td>{home ? 'vs' : '@'} <SchoolLink id={opp} /></td><td className="num">{res}</td></tr>; })}</tbody></table>
+          <table><tbody>{games.map((g) => { const home = g.homeId === id; const opp = home ? g.awayId : g.homeId; const r = g.result; const res = r ? ((home ? r.home > r.away : r.away > r.home) ? 'W' : 'L') + ` ${home ? r.home : r.away}-${home ? r.away : r.home}` : dateLabel(g.day).slice(5); return <tr key={g.id}><td>{g.week < 99 ? `Wk ${g.week}` : g.name}</td><td>{home ? 'vs' : '@'} <SchoolLink id={opp} /> <RivalryTag a={id} b={opp} /></td><td className="num">{res}</td></tr>; })}</tbody></table>
         </div>
       </div>
       <div className="card" style={{ marginTop: 10 }}><h3>Banners</h3><SchoolBanners id={id} /></div>

@@ -19,7 +19,7 @@ export interface GameTeamCtx {
   tacticsO: number; tacticsD: number; tacticsHC: number; aggressiveness: number;
   stCoach?: number; // special teams coordinator teaching (kick/punt coverage and returns)
   plan?: { run: number; aggr: number; blitz: number };
-  homeBoost: number; form?: number; tendencies: Record<string, number>; // season offensive tendencies (scouting)
+  homeBoost: number; form?: number; crowd?: number; comms?: import('./noise').Comms; tendencies: Record<string, number>; // season offensive tendencies (scouting)
 }
 
 export function buildCtx(w: WorldState, schoolId: string, home: boolean): GameTeamCtx {

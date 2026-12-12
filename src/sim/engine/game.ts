@@ -1,5 +1,6 @@
 // The single authoritative football engine. Live games, skipped possessions and background games all
 // run through step(); presentation (animation, commentary, box score) is derived from PlayEvents.
+import { liveNoise, noiseRisk } from './noise';
 import type { DefCall, LiveGameState, OffCall, PlayEvent, AnimSpec, TeamGameStats, SeasonStats, OffCategory, KickType, PuntType, STPlan, ForceKind } from '../types';
 import { DEFAULT_ST_PLAN } from '../types';
 import { Rng, clamp, seedRng } from '../rng';
@@ -349,7 +350,10 @@ function doScrimmage(g: LiveGameState, rng: Rng, input: StepInput, need: Extract
   }
   const defCall = input.def ?? aiDefCall(g, def, rng, rules);
   // pre-snap penalty
-  const crowd = dc.homeBoost && !oc.emphO.includes('crowd_noise') ? 0.012 : 0;
+  // crowd noise: only the visiting offense hears it (loudness tracks the score and the quarter)
+  const noise = dc.homeBoost && dc.crowd ? liveNoise(dc.crowd, g.score[D] - g.score[S], g.quarter) : 0;
+  const risk = noise ? noiseRisk(noise, oc.comms, oc.pl[oc.depth.QB[0]]?.r.iq ?? 65, oc.emphO.includes('crowd_noise')) : null;
+  const crowd = risk ? risk.falseStart : dc.homeBoost && dc.crowd === undefined && !oc.emphO.includes('crowd_noise') ? 0.012 : 0;
   if (rng.chance(0.022 + crowd) && g.force !== 'no-flag') {
     const offense = rng.chance(0.6);
     const ev = baseEvent(g, 'penalty', '');
@@ -370,8 +374,11 @@ function doScrimmage(g: LiveGameState, rng: Rng, input: StepInput, need: Extract
     g.clockRunning = false;
     return ev;
   }
-  const r = resolvePlay(g, rng, offCall, defCall, false);
+  const bust = !!risk && risk.bust > 0 && rng.chance(risk.bust);
+  const r = resolvePlay(g, rng, offCall, defCall, false, { bust, noise });
   const ev = r.ev;
+  if (bust) ev.noiseBust = true;
+  if (oc.comms === 'wristband') r.elapsed += 3;
   if (g.force === 'first' && !r.turnover && r.gain < g.distance) adjustGain(g, r, g.distance - r.gain);
   if (g.force === 'short' && !r.turnover && g.ballOn + r.gain >= 100) adjustGain(g, r, 99 - g.ballOn - r.gain);
   ev.offCaller = input.offCaller; ev.defCaller = input.defCaller;
@@ -697,7 +704,7 @@ function pickWeighted(rng: Rng, ids: string[], w: (id: string) => number): strin
   return rng.weighted(ids, ids.map((id) => Math.max(0.1, w(id))));
 }
 
-function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefCall, isTry: boolean): Resolved {
+function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefCall, isTry: boolean, env: { bust?: boolean; noise?: number } = {}): Resolved {
   const off = g.possession, def = other(g, off);
   const oc = ctxOf(g, off), dc = ctxOf(g, def);
   const A = aggregate(oc), B = aggregate(dc);
@@ -746,6 +753,8 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
     if (blitz) mods += concept.vsBlitz * 0.6;
     if (cat === 'option' && emph(dc.emphD, 'option_defense')) mods -= 1;
     if (rz) mods -= 0.6;
+    if (env.bust) { mods -= 2.8; factor('crowd noise: the line never heard the call (missed assignment)'); }
+    if (oc.comms === 'silent' && env.noise) mods -= 0.25;
     let gapVacated = false;
     if (blitz && rng.chance(0.25)) { mods += 3.5; gapVacated = true; } else if (blitz) mods -= 0.8;
     let mean = 3.7 + diff + mods;
@@ -806,7 +815,7 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
   const pro = (A.ol.pbk * 0.85 + A.qb.iq * 0.15) * fatO + (emph(oc.emphO, 'pass_protection') ? 3 : 0) + form.passMod * 0.5;
   const rush = (B.dl.prs * 0.75 + B.lb.prs * 0.25) * fatD + blitzBonus + (emph(dc.emphD, 'pass_rush') ? 3 : 0);
   const timeF = quick ? -0.13 : isScreen ? -0.05 : depth >= 20 ? 0.09 : cat === 'play_action' ? (fooled ? -0.02 : 0.07) : 0.02;
-  const pressureP = clamp(0.19 + (rush - pro) / 60 + timeF, 0.04, 0.75);
+  const pressureP = clamp(0.19 + (rush - pro) / 60 + timeF + (oc.comms === 'silent' && env.noise ? 0.03 : 0), 0.04, 0.75);
   const pressured = rng.chance(pressureP);
   const S = side(g, off);
   // sack / scramble
@@ -866,8 +875,10 @@ function resolvePlay(g: LiveGameState, rng: Rng, offCall: OffCall, defCall: DefC
   if (emph(oc.emphO, 'two_minute') && g.clock < 150 && (g.quarter === 2 || g.quarter === 4)) sep += 0.5;
   const baseComp = isScreen ? 0.86 : depth <= 6 ? 0.76 : depth <= 12 ? 0.67 : depth <= 18 ? 0.6 : 0.43;
   let comp = baseComp + sep * 0.035 + (A.qb.tha - 70) * 0.006 + (pressured ? (isScreen ? 0.03 : -0.19) : 0) - (depth >= 18 ? g.weather.wind / 120 : 0) - (g.weather.rain ? 0.04 : 0);
-  comp = clamp(comp, 0.08, 0.95);
-  let intP = 0.021 + (depth > 15 ? 0.018 : 0) - sep * 0.004 + (pressured ? 0.024 : 0) - (A.qb.iq - 70) * 0.0008 + (isScreen ? -0.01 : 0);
+  if (oc.comms === 'signals') comp -= depth >= 12 ? 0.025 : 0.01; // simplified menu from the sideline
+  if (env.bust) { comp *= 0.45; sep -= 3; factor('crowd noise: the receiver ran the wrong route'); }
+  comp = clamp(comp, 0.04, 0.95);
+  let intP = 0.021 + (depth > 15 ? 0.018 : 0) - sep * 0.004 + (pressured ? 0.024 : 0) - (A.qb.iq - 70) * 0.0008 + (isScreen ? -0.01 : 0) + (env.bust ? 0.03 : 0);
   intP = clamp(intP, 0.004, 0.12);
   if (isTry) intP *= 0.5;
   const dpiP = !isScreen && depth >= 10 ? 0.022 : 0.006;

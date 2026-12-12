@@ -55,7 +55,7 @@ export function catScore(w: WorldState, sid: string, k: Cat, p?: Target): number
     case 'contender': return clamp(100 - eloRank * 0.75, 10, 99);
     case 'tradition': return clamp(s.prestige * 0.7 + pr.prestige * 0.3 + hist.filter((h) => /champ|CFP|title/i.test(h.postseason ?? '')).length * 3, 15, 99);
     case 'campus': return clamp(55 + hash(sid + 'campus') * 40 + (s.academic - 60) / 6, 30, 98);
-    case 'stadium': return clamp(Math.sqrt(s.capacity / 110000) * 70 + pr.fanSupport * 0.3, 15, 99);
+    case 'stadium': return clamp(Math.sqrt(s.capacity / 110000) * 70 + pr.fanSupport * 0.3 + (pr.venue?.stadium ?? 0), 15, 99);
     case 'pro': return clamp(pr.prestige * 0.6 + pr.facilities * 0.2 + (hc?.attrs.teaching ?? 50) * 0.25, 15, 99);
     case 'tv': return clamp((tier === 'power' ? 55 : tier === 'g5' ? 35 : 15) + pr.prestige * 0.4 + (sid === 'notre-dame' ? 12 : 0), 10, 99);
     case 'academic': return clamp(s.academic, 20, 99);

@@ -35,6 +35,7 @@ import { tvWeekly, tvAfterGame } from './tv';
 import { contractSeasonEnd } from './negotiate';
 import { scoutAfterGame, selfScout, scoutReport } from './scout';
 import { COVERAGES } from './engine/playbook';
+import { crowdLevel, liveNoise, aiComms, rivalryForm, venueWeekly, aiOffseasonBuild } from './venue';
 const COVERAGE_NAME = (k: string) => COVERAGES[k]?.name ?? k;
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony, addCeremony } from './honors';
 
@@ -200,7 +201,16 @@ export function createLive(w: WorldState, gameId: string): LiveGameState {
   live.stPlan = { [g.homeId]: plan(home, away), [g.awayId]: plan(away, home) };
   // the staff facing the user may break its own coverage tendency
   const sid = userSchool(w);
-  if (sid && (g.homeId === sid || g.awayId === sid)) { const ai = g.homeId === sid ? away : home; ai.avoidCov = selfScout(w, ai.id, gameId); }
+  const H = live.ctx.home, A = live.ctx.away; // newLiveGame copies the contexts: set game-day fields on the live copies
+  if (sid && (g.homeId === sid || g.awayId === sid)) { const ai = g.homeId === sid ? A : H; ai.avoidCov = selfScout(w, ai.id, gameId); }
+  // crowd noise for the visiting offense, and how each staff handles it
+  H.crowd = crowdLevel(w, g);
+  const noisy = liveNoise(H.crowd, 0, 1);
+  const commsFor = (c: typeof H) => c.id === sid ? (w.programs[c.id].comms ?? 'verbal') : aiComms(noisy, c.tacticsHC, `${w.seed}:${gameId}:comms:${c.id}`);
+  A.comms = commsFor(A); H.comms = sid === H.id ? (w.programs[H.id].comms ?? 'verbal') : 'verbal';
+  // rivalry: throw out the records
+  const rf = rivalryForm(w, g);
+  H.form = (H.form ?? 0) + rf.home; A.form = (A.form ?? 0) + rf.away;
   return live;
 }
 
@@ -299,6 +309,7 @@ function weeklySunday(w: WorldState) {
   const key = `sunday:${w.day}`;
   if (w.processed[key]) return; w.processed[key] = true;
   tvWeekly(w);
+  venueWeekly(w);
   for (const p of Object.values(w.players)) {
     if (p.injury) { p.injury.weeks--; if (p.injury.weeks <= 0) p.injury = null; }
     p.fatigue = Math.max(0, p.fatigue - 25);
@@ -818,6 +829,7 @@ export function rollover(w: WorldState) {
     }
     expireCommitments(w);
     offseasonFinances(w, rng);
+    aiOffseasonBuild(w, rng);
     realignOffseason(w, rng);
   }));
   // 7. next season

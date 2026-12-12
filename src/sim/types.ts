@@ -276,6 +276,7 @@ export interface PlayEvent {
   /** a close call the replay booth could look at (benefits = team that would gain from an overturn) */
   review?: { force: ForceKind; benefits: string; label: string; hint: string; wrong: boolean; outcome?: 'overturned' | 'upheld' | 'declined' };
   factors: string[];
+  noiseBust?: boolean; // the call was lost in crowd noise (wrong route or missed assignment)
   newBallOn: number; newDown: number; newDistance: number; newPossession: string;
   scoreAfter: { home: number; away: number };
   dirOffense: 1 | -1; // +1 = offense attacks toward x=100 on the display

@@ -4,6 +4,7 @@ import { Shield, SchoolLink } from './common';
 import { editSchool, moveConference, createExpansion, cancelExpansion, confMembers, MAX_CONF } from '../../sim/custom';
 import { realignment } from '../../sim/realign';
 import { userSchool } from '../../sim/world';
+import { setRival, rivalry } from '../../sim/venue';
 
 const confOptions = (w: ReturnType<typeof useW>['w']) => Object.values(w.conferences).sort((a, b) => (a.subdivision === b.subdivision ? a.name.localeCompare(b.name) : a.subdivision === 'FBS' ? -1 : 1));
 
@@ -47,6 +48,12 @@ export function TeamEditor({ initial }: { initial?: string }) {
       {pending && <span className="pill warn">Joins the {w.conferences[pending.to].short} in {pending.effective}</span>}
       <button className="primary" onClick={save}>Save changes</button>
     </div>
+    <div className="rivaledit"><span className="eyebrow">Rivals</span>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{s.rivals.filter((r) => w.schools[r]).map((r) => { const rv = rivalry(w, id, r); return <span key={r} className="pill rivalry">🔥 {w.schools[r].name} · {rv.label} · upset +{Math.round(rv.upset * 100)}% <button className="link" title="Remove" onClick={() => { setRival(w, id, r, false); bump(); }}>✕</button></span>; })}
+        {!s.rivals.length && <span className="muted small">None yet.</span>}
+        <select value="" onChange={(e) => { if (!e.target.value) return; const err = setRival(w, id, e.target.value, true); if (err) toast(err, false); else { toast(`${s.name} and ${w.schools[e.target.value].name} are now rivals`, true); bump(); } }}>
+          <option value="">+ Add a rival…</option>{Object.values(w.schools).filter((x) => x.id !== id && !s.rivals.includes(x.id)).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+      <p className="muted small">Rivalry games get louder crowds and a flame tag on the schedule, and the underdog plays above itself: the upset factor grows with how heated it is (mutual rivals, same conference, recent close games).</p></div>
     <p className="muted" style={{ fontSize: 12 }}>Name, colors and stadium change right away. A conference move (up or down a level) takes effect next season so this year's schedule stays intact. Changes stay in this career only.</p>
   </div>;
 }

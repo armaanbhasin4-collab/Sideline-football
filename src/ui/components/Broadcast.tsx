@@ -2,6 +2,8 @@
 import { SpeechPicker } from './Media';
 import { SeniorDayCard } from './Trophies';
 import { RoadShowCard, TvBadge } from './Tv';
+import { RivalryCard } from './Venue';
+import { pregameOdds } from '../../sim/venue';
 import { useState } from 'react';
 import { useW } from '../state';
 import { Logo } from './common';
@@ -31,6 +33,7 @@ export function bannerFor(w: WorldState, e: PlayEvent, user: string): { text: st
   if (e.turnover === 'int') return { text: 'INTERCEPTED!', sub: `${ab(e.defense)} · ${pname(w, e.defender)}`, tone: mine(e.defense) };
   if (e.turnover === 'fumble') return { text: 'FUMBLE!', sub: `${ab(e.defense)} ball`, tone: mine(e.defense) };
   if (e.turnover === 'downs') return { text: 'STOPPED ON 4TH DOWN', sub: `${ab(e.defense)} ball`, tone: mine(e.defense) };
+  if (e.noiseBust && !e.penalty) return { text: 'MISCOMMUNICATION', sub: `${ab(e.offense)} · the call got lost in the noise`, tone: mine(e.defense) };
   if (e.kind === 'fg') return { text: 'NO GOOD', sub: ab(e.offense), tone: mine(e.defense) };
   if (e.kind === 'sack') return { text: 'SACK!', sub: `${ab(e.defense)} · ${pname(w, e.tackler)}`, tone: mine(e.defense) };
   if (e.yards >= 25 && ['run', 'pass', 'scramble'].includes(e.kind)) return { text: `BIG PLAY +${e.yards}`, sub: `${ab(e.offense)} · ${who}`, tone: mine(e.offense) };
@@ -70,16 +73,18 @@ export function Pregame() {
   const g = w.live!;
   const H = w.schools[g.homeId], A = w.schools[g.awayId];
   const spread = (w.programs[g.homeId].elo + (w.games[g.gameId]?.neutral ? 0 : 55) - w.programs[g.awayId].elo) / 25;
-  const winP = 1 / (1 + Math.pow(10, -(spread * 25) / 400));
+  const odds = w.games[g.gameId] ? pregameOdds(w, w.games[g.gameId]) : null;
+  const winP = odds ? odds.adj : 1 / (1 + Math.pow(10, -(spread * 25) / 400));
   const line = Math.abs(spread) < 1 ? 'Pick’em' : `${spread > 0 ? H.abbr : A.abbr} −${(Math.round(Math.abs(spread) * 2) / 2).toFixed(1)}`;
   const rival = H.rivals?.includes(A.id) || A.rivals?.includes(H.id);
   const team = (id: string) => { const r = teamRecord(w, id), rk = rankOf(w, id); return <div className="pg-team"><Logo id={id} /><div><b>{rk && rk <= 25 ? <small>#{rk} </small> : null}{w.schools[id].name}</b><span className="muted">{r.w}-{r.l} · Off {Math.round(unitTalent(w, id, 'offense'))} · Def {Math.round(unitTalent(w, id, 'defense'))}</span></div></div>; };
   const watch = (id: string) => w.programs[id].roster.map((x) => w.players[x]).filter((p) => p && !p.injury && p.pos !== 'K' && p.pos !== 'P').sort((a, b) => ovr(b) + (b.pos === 'QB' ? 6 : 0) - ovr(a) - (a.pos === 'QB' ? 6 : 0)).slice(0, 3);
   const gm = w.games[g.gameId];
   return <div className="card pregame">
-    <div className="row"><span className="live-dot">PREGAME</span>{rival && <span className="pill bad">Rivalry game</span>}{gm?.kind !== 'regular' && gm?.name && <span className="pill good">{gm.name}</span>}<span className="grow" /><span className="muted small">{gm?.neutral ? 'Neutral site' : H.stadium} · {H.capacity.toLocaleString()} seats · {g.weather.temp}°F, wind {g.weather.wind} mph{g.weather.rain ? ', rain' : ''}</span></div>
+    <div className="row"><span className="live-dot">PREGAME</span>{rival && <span className="pill rivalry">🔥 {odds?.rivalry.label || 'Rivalry game'}</span>}{gm?.kind !== 'regular' && gm?.name && <span className="pill good">{gm.name}</span>}<span className="grow" /><span className="muted small">{gm?.neutral ? 'Neutral site' : H.stadium} · {H.capacity.toLocaleString()} seats · {g.weather.temp}°F, wind {g.weather.wind} mph{g.weather.rain ? ', rain' : ''}</span></div>
     <div className="pg-match">{team(g.awayId)}<span className="pg-at">{gm?.neutral ? 'vs' : 'at'}</span>{team(g.homeId)}</div>
     <div className="pg-line"><span>Line <b>{line}</b></span><span>Win probability <b>{H.abbr} {Math.round(winP * 100)}%</b> · {A.abbr} {Math.round((1 - winP) * 100)}%</span></div>
+    <RivalryCard gameId={g.gameId} />
     <div style={{ margin: '6px 0' }}><TvBadge gameId={g.gameId} /></div>
     <RoadShowCard gameId={g.gameId} />
     <SeniorDayCard />
