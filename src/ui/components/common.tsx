@@ -5,9 +5,11 @@ import { ovr, fullName, classLabel } from '../../sim/players';
 import { allRecords, rankOf, teamRecord } from '../../sim/season';
 import { dateLabel } from '../../data/ruleset2026';
 import { nilEstimate } from '../../sim/finance';
+import { potCeiling, potRead } from '../dash';
 import { PlayerStories } from './Stories';
 import { DevFocus, SkillTree } from './Skills';
 import { CoachBanners, SchoolBanners, SchoolRecords } from './Trophies';
+import { ScoutReport } from './Scouting';
 
 export function Logo({ id, sm, size }: { id: string; sm?: boolean; size?: 'lg' | 'xl' }) {
   const { w } = useW();
@@ -91,7 +93,7 @@ export function PlayerProfile({ id }: { id: string }) {
   const s = p.stats;
   return (
     <div>
-      <div className="row"><span className="pill blue">{p.pos}</span><b>{classLabel(p)}</b><span>OVR <b>{ovr(p)}</b></span>{p.schoolId && <SchoolLink id={p.schoolId} />}<span className="muted">{p.hometown}, {p.state}</span><span className="pill">generated</span>{p.injury && <span className="pill bad">Injured: {p.injury.desc} ({p.injury.weeks} wk)</span>}{p.portal !== 'none' && <span className="pill warn">Portal: {p.portal}</span>}</div>
+      <div className="row"><span className="pill blue">{p.pos}</span><b>{classLabel(p)}</b><span>OVR <b>{ovr(p)}</b></span><span title="Staff estimate of the OVR this player reaches if fully developed">Potential <b>{potRead(p)}</b> <span className="muted">(peak ≈{potCeiling(p)})</span></span>{p.schoolId && <SchoolLink id={p.schoolId} />}<span className="muted">{p.hometown}, {p.state}</span><span className="pill">generated</span>{p.injury && <span className="pill bad">Injured: {p.injury.desc} ({p.injury.weeks} wk)</span>}{p.portal !== 'none' && <span className="pill warn">Portal: {p.portal}</span>}</div>
       <div className="grid2" style={{ marginTop: 12 }}>
         <div className="card"><h3>Ratings</h3>
           {Object.entries(p.r).map(([k, v]) => <div key={k} className="slider" style={{ gridTemplateColumns: '110px 1fr 30px' }}><span className="muted">{R_LABEL[k]}</span><Bar v={v} /><span className="num">{v}</span></div>)}
@@ -169,6 +171,7 @@ export function SchoolProfile({ id }: { id: string }) {
         <span className="pill" title="Simulation estimate">Prestige {pr.prestige}</span><span className="pill">Momentum {pr.momentum}</span><span className="pill">Facilities {pr.facilities}</span><span className="pill">Academics {s.academic}</span>
         <span className="pill">{s.aid === 'need-based' ? 'Need-based aid (Ivy)' : s.aid === 'non-scholarship' ? 'Non-scholarship' : 'Scholarship'}</span>
         <span className="pill">Data confidence: {s.confidence}</span>
+        <button className="small ghost" onClick={() => go('world', `commissioner:${id}`)}>✎ Edit team</button>
       </div>
       <div className="grid2" style={{ marginTop: 10 }}>
         <div className="card"><h3>Staff</h3>
@@ -185,6 +188,7 @@ export function SchoolProfile({ id }: { id: string }) {
       <div className="card" style={{ marginTop: 10 }}><h3>Banners</h3><SchoolBanners id={id} /></div>
       <div className="card" style={{ marginTop: 10 }}><h3>Top players</h3><div className="row" style={{ fontSize: 13 }}>{top.map((p) => <span key={p.id}><PlayerLink id={p.id} /> <span className="muted">{p.pos} {ovr(p)}</span></span>)}</div>
         <button className="small" style={{ marginTop: 8 }} onClick={() => go('roster', id)}>View full roster</button></div>
+      <div style={{ marginTop: 10 }}><ScoutReport id={id} /></div>
       <SchoolRecords id={id} />
     </div>
   );

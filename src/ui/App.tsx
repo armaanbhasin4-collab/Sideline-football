@@ -82,7 +82,7 @@ export function App() {
 
   if (!w) return <NewCareer onStart={(nw, id) => { setW(nw); setSaveId(id); setScreen('home'); setTimeout(() => saveWorld(nw, `${id}:auto`, `${userCoach(nw).first} ${userCoach(nw).last}`, 'auto', nw.schools[userSchool(nw)!]?.name ?? '', userCoach(nw).job?.role ?? '').catch(() => {}), 50); }} onLoad={(lw, id) => { setW(lw); setSaveId(id); }} />;
 
-  const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); setMenu(false); window.scrollTo(0, 0); };
+  const go = (s: Screen, a?: string) => { setScreen(s); setArg(a); setMenu(false); setModal(null); window.scrollTo(0, 0); };
   const ctx = { w, tick, bump, go, screen, arg, toast, load, openPlayer: (id: string) => setModal({ kind: 'player', id }), openSchool: (id: string) => setModal({ kind: 'school', id }), openCoach: (id: string) => setModal({ kind: 'coach', id }), save, newCareer: async () => { await save('auto'); setW(null as any); setScreen('home'); }, prefs, setPrefs, watch: (c: Ceremony) => setCeremony(c), spectate: (id: string) => setSpect(id) };
   const c = userCoach(w), sid = userSchool(w);
   const rec = sid ? teamRecord(w, sid) : null;

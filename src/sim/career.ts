@@ -4,6 +4,7 @@ import { Rng, clamp } from './rng';
 import { authorityFor, hire, makeCoach, nextId, placeUser, releaseCoach, salaryFor, tierOf, userCoach, userSchool } from './world';
 import { addNews, sendInbox } from './news';
 import { allRecords, rankOf, rulesetFor, withRng } from './season';
+import { applyPackage, applyRetention } from './negotiate';
 import { ovr } from './players';
 import { OFF_POS, DEF_POS } from './types';
 import { userRunsStaff, staffPool, seedSearch } from './staff';
@@ -390,6 +391,7 @@ export function respondToOffer(w: WorldState, offerId: string, accept: boolean):
     if (v) v.candidates = v.candidates.filter((id) => id !== w.user.coachId);
     const u = userCoach(w);
     if (o.counter && u.job) { u.job.salary += o.counter; u.relationships[u.job.schoolId] = (u.relationships[u.job.schoolId] ?? 0) + 10; }
+    if (u.job) applyRetention(w, o);
     addNews(w, 'carousel', `${u.first} ${u.last} turns down ${s.name}.`, [o.schoolId], [u.id]);
     return `Declined ${s.name}.`;
   }
@@ -417,6 +419,7 @@ export function applyPendingMove(w: WorldState) {
   placeUser(w, o.schoolId, o.role as 'HC' | 'OC' | 'DC');
   const uj = u.job!;
   uj.salary = o.salary; uj.years = o.years; uj.buyout = o.buyout; uj.authority = o.authority;
+  applyPackage(w, o);
   if (displaced && displaced !== u.id) vacate(w, o.schoolId, 'POS');
   if (old) vacate(w, old.sid, old.role);
   w.user.pendingMove = undefined;

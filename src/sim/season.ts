@@ -31,6 +31,11 @@ import { seedBoard } from './actions';
 import { advanceBracket, autoBidsFor, bracketSize, cfpSite, confTitleGames, fbsPlayoffSize, fcsPlayoffSize, fcsSite } from './bracket';
 import { NY6, CELEBRATION_BOWL, semiPair, venueLabel } from '../data/venues';
 import { recordsAfterGame, recordsSeasonEnd, milestonesAfterGame, recordTitle, selectAllTeams } from './trophies';
+import { tvWeekly, tvAfterGame } from './tv';
+import { contractSeasonEnd } from './negotiate';
+import { scoutAfterGame, selfScout, scoutReport } from './scout';
+import { COVERAGES } from './engine/playbook';
+const COVERAGE_NAME = (k: string) => COVERAGES[k]?.name ?? k;
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony, addCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset {
@@ -59,7 +64,7 @@ export function startSeason(w: WorldState) {
       const avg = starters.reduce((a, p) => a + ovr(p), 0) / Math.max(1, starters.length);
       const fresh = 1500 + (avg - 58) * 22;
       pr.elo = pr.history.length ? pr.elo * 0.45 + fresh * 0.55 : fresh;
-      pr.tendencies = {}; pr.board = []; pr.classCommits = 0;
+      pr.tendencies = {}; pr.scout = {}; pr.scoutGames = 0; pr.board = []; pr.classCommits = 0;
     }
     for (const p of Object.values(w.players)) { if (!p.schoolId) continue; const o = ovr(p); p.ovrStart = o; if (!w.fastSim || p.schoolId === userSchool(w)) { const h = (p.ovrHist ??= []); if (!h.length || h[h.length - 1].s !== w.season) h.push({ s: w.season, o }); if (h.length > 6) h.shift(); } }
     if (!w.fastSim) { generateClass(w, w.season + 1, rng); rebuildBoards(w, rng, userSchool(w), userAuth(w)); } // fast-forward signs quick classes at rollover
@@ -193,6 +198,9 @@ export function createLive(w: WorldState, gameId: string): LiveGameState {
   // each AI staff picks its special teams plan for this matchup (the user's plan replaces theirs in startUserGame)
   const plan = (self: typeof home, opp: typeof home) => { const { why: _w, ...p } = aiSTPlan(self, opp, weather, new Rng(seedRng(`${w.seed}:${gameId}:st:${self.id}`))); return p; };
   live.stPlan = { [g.homeId]: plan(home, away), [g.awayId]: plan(away, home) };
+  // the staff facing the user may break its own coverage tendency
+  const sid = userSchool(w);
+  if (sid && (g.homeId === sid || g.awayId === sid)) { const ai = g.homeId === sid ? away : home; ai.avoidCov = selfScout(w, ai.id, gameId); }
   return live;
 }
 
@@ -249,11 +257,20 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
       const pr = w.programs[ctx.id];
       const t = live.tendencies[ctx.id] ?? {};
       for (const [k, v] of Object.entries(t)) if (k.startsWith('cat:')) pr.tendencies[k.slice(4)] = (pr.tendencies[k.slice(4)] ?? 0) + v;
+      scoutAfterGame(pr, t);
     }
   });
   const res = updateElo(w, g, live.score.home, live.score.away);
   if (!w.fastSim && res !== 0.5) skillsAfterWin(w, res === 1 ? g.homeId : g.awayId);
-  if (!w.fastSim) { recordsAfterGame(w, g, box); milestonesAfterGame(w, g); }
+  if (!w.fastSim) { recordsAfterGame(w, g, box); milestonesAfterGame(w, g); tvAfterGame(w, g); }
+  if (isUser && sid) {
+    const opp = g.homeId === sid ? live.ctx.away : live.ctx.home;
+    if (opp.avoidCov) {
+      const t = live.tendencies[opp.id] ?? {}, tot = Object.entries(t).filter(([k]) => k.startsWith('cov:')).reduce((a, [, v]) => a + v, 0) || 1;
+      const used = (t[`cov:${opp.avoidCov}`] ?? 0) / tot, season = scoutReport(w, opp.id).covs.find((c) => c.key === opp.avoidCov)?.pct ?? 0;
+      sendInbox(w, 'Quality control', `${w.schools[opp.id].abbr} broke tendency`, `They knew their own numbers too: ${COVERAGE_NAME(opp.avoidCov)} was ${Math.round(season * 100)}% of their calls on the season and ${Math.round(used * 100)}% against us.`, 'scouting');
+    }
+  }
   if (isUser && !w.fastSim) { storiesAfterGame(w, g.id, live.stats); storiesInjury(w); if (sid) feedAfterGame(w, live, sid); if (live.userTeam) judgeDirective(w, live); }
   if (isUser) {
     const won = (g.homeId === sid && res === 1) || (g.awayId === sid && res === 0);
@@ -281,6 +298,7 @@ function afterGameDay(w: WorldState) {
 function weeklySunday(w: WorldState) {
   const key = `sunday:${w.day}`;
   if (w.processed[key]) return; w.processed[key] = true;
+  tvWeekly(w);
   for (const p of Object.values(w.players)) {
     if (p.injury) { p.injury.weeks--; if (p.injury.weeks <= 0) p.injury = null; }
     p.fatigue = Math.max(0, p.fatigue - 25);
@@ -442,7 +460,7 @@ function runCalendarEvent(w: WorldState, ev: CalendarEvent) {
     case 'heisman': heismanCeremony(w); break;
     case 'portal-open': withRng(w, (rng) => portalStage(w, rng, 'open')); break;
     case 'portal-close': withRng(w, (rng) => portalStage(w, rng, 'close')); break;
-    case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => { seasonEndCareer(w, rng); skillsSeasonEnd(w); boostersSeasonEnd(w); if (!w.fastSim) coordinatorDepartures(w, rng); }); break;
+    case 'season-end': archiveSeason(w); w.phase = 'offseason'; withRng(w, (rng) => { seasonEndCareer(w, rng); skillsSeasonEnd(w); boostersSeasonEnd(w); contractSeasonEnd(w); if (!w.fastSim) coordinatorDepartures(w, rng); }); break;
     case 'draft-open': draftDecisionsOpen(w); break;
     case 'draft-deadline': draftDeadline(w); break;
     case 'nfl-draft': runDraft(w); break;

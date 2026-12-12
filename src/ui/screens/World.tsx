@@ -8,13 +8,14 @@ import { BoxView } from './GameDay';
 import type { GameRef, RealignMove } from '../../sim/types';
 import { realignment } from '../../sim/realign';
 import { toggleWatch } from '../../sim/actions';
+import { Commissioner } from '../components/Commissioner';
 
-type Tab = 'rankings' | 'standings' | 'scores' | 'postseason' | 'news' | 'history' | 'records' | 'realignment' | 'schools';
+type Tab = 'rankings' | 'standings' | 'scores' | 'postseason' | 'news' | 'history' | 'records' | 'realignment' | 'schools' | 'commissioner';
 
 export function WorldScreen() {
   const { w, arg, go, openSchool, spectate, toast, bump } = useW();
   const sid = userSchool(w);
-  const [tab, setTab] = useState<Tab>('rankings');
+  const [tab, setTab] = useState<Tab>(arg?.startsWith('commissioner') ? 'commissioner' : 'rankings');
   const [sub, setSub] = useState<'fbs' | 'fcs'>(sid && w.schools[sid].subdivision === 'FCS' ? 'fcs' : 'fbs');
   const [conf, setConf] = useState(sid ? w.schools[sid].conference : 'sec');
   const games = Object.values(w.games).filter((g) => g.season === w.season);
@@ -39,7 +40,7 @@ export function WorldScreen() {
   return (
     <div>
       <h2>National world — {w.season}</h2>
-      <div className="tabs">{(['rankings', 'standings', 'scores', 'postseason', 'news', 'history', 'records', 'realignment', 'schools'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="tabs">{(['rankings', 'standings', 'scores', 'postseason', 'news', 'history', 'records', 'realignment', 'schools', 'commissioner'] as Tab[]).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
       {tab === 'rankings' && <div className="card">
         <div className="tabs"><button className={sub === 'fbs' ? 'on' : ''} onClick={() => setSub('fbs')}>FBS Top 25</button><button className={sub === 'fcs' ? 'on' : ''} onClick={() => setSub('fcs')}>FCS Top 25</button></div>
         <table><thead><tr><th>#</th><th>Team</th><th>Conf</th><th className="num">Record</th><th className="num">PF</th><th className="num">PA</th></tr></thead><tbody>
@@ -79,7 +80,8 @@ export function WorldScreen() {
           </div>}</>}</div>}
       {tab === 'records' && <RecordBook />}
       {tab === 'realignment' && <Realignment />}
-      {tab === 'schools' && <div className="card"><input placeholder="Search all 266 programs…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 300 }} />
+      {tab === 'commissioner' && <Commissioner key={arg ?? ''} initial={arg?.startsWith('commissioner:') ? arg.slice(13) : undefined} />}
+      {tab === 'schools' && <div className="card"><input placeholder={`Search all ${Object.keys(w.schools).length} programs…`} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 300 }} />
         <div className="grid3" style={{ marginTop: 10 }}>{Object.values(w.schools).filter((s) => (s.name + s.nickname + s.state).toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60).map((s) => <button key={s.id} className="row" style={{ justifyContent: 'flex-start' }} onClick={() => openSchool(s.id)}><Logo id={s.id} sm /> {s.name} <span className="muted" style={{ fontSize: 12 }}>{recs[s.id].w}-{recs[s.id].l}</span></button>)}</div></div>}
     </div>
   );
@@ -119,7 +121,7 @@ function Realignment() {
   const conf = (id: string) => w.conferences[id]?.short ?? id;
   const row = (m: RealignMove, i: number) => <div key={i} className="move"><Logo id={m.schoolId} /><div><b><SchoolLink id={m.schoolId} logo={false} /></b>
     <small>{conf(m.from)} ({m.fromSub}) → {conf(m.to)} ({m.toSub}) · announced {m.announced}, effective {m.effective}</small></div>
-    <span className={`pill ${m.kind === 'power' ? 'warn' : 'good'}`}>{m.kind === 'power' ? 'Power move' : 'FCS → FBS'}</span></div>;
+    <span className={`pill ${m.kind === 'power' ? 'warn' : 'good'}`}>{m.kind === 'power' ? 'Power move' : m.kind === 'custom' ? 'Commissioner' : 'FCS → FBS'}</span></div>;
   const fbs = Object.values(w.schools).filter((s) => s.subdivision === 'FBS').length;
   return <div className="grid2">
     <div className="card"><h3>Announced moves</h3>{ra.pending.length ? <div className="moves">{ra.pending.map(row)}</div> : <p className="muted">No moves pending. Strong FCS programs with big stadiums and winning records get FBS invitations. Schools only move up: nobody drops from FBS to FCS.</p>}</div>

@@ -14,6 +14,7 @@ import type { GameRef } from '../../sim/types';
 import { TodaysGames } from '../components/Watch';
 import { LockerRoom } from '../components/Stories';
 import { Feed, GameplanCard } from '../components/Media';
+import { TvSchedule } from '../components/Tv';
 
 function Tile({ label, v, sub, meter, tone }: { label: string; v: string | number; sub?: string; meter?: number; tone?: 'good' | 'warn' | 'bad' }) {
   return <div className={`tile ${tone ?? ''}`}><span className="eyebrow">{label}</span><b>{v}</b>{sub && <small>{sub}</small>}
@@ -113,7 +114,7 @@ export function Home() {
       </div>}
       <Top25Strip />
       <LockerRoom />
-      {sid && <div className="grid2" style={{ marginTop: 16 }}><Feed /><GameplanCard /></div>}
+      {sid && <div className="grid2" style={{ marginTop: 16 }}><Feed /><div><GameplanCard /><div style={{ marginTop: 12 }}><TvSchedule /></div></div></div>}
       <Leaders />
       <div style={{ marginTop: 16 }}><TodaysGames compact /></div>
       {(() => {

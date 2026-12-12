@@ -235,7 +235,7 @@ export interface WorldState {
   realignment?: { pending: RealignMove[]; history: RealignMove[] };
   fastSim?: boolean; // fast-forwarding history: quick results, no user
 }
-export interface RealignMove { schoolId: string; from: string; to: string; fromSub: Subdivision; toSub: Subdivision; announced: number; effective: number; kind: 'reclassify' | 'power' }
+export interface RealignMove { schoolId: string; from: string; to: string; fromSub: Subdivision; toSub: Subdivision; announced: number; effective: number; kind: 'reclassify' | 'power' | 'custom' }
 
 export interface CfpReveal { n: number; day: number; final: boolean; top25: string[]; prev?: string[]; seeds: string[]; autoIn: string[]; lastIn: string[]; firstOut: string[]; recs?: Record<string, string> }
 export interface HeismanVote { id: string; schoolId: string; line: string; first: number; second: number; third: number; pts: number }

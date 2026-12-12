@@ -395,6 +395,9 @@ function doScrimmage(g: LiveGameState, rng: Rng, input: StepInput, need: Extract
   const memo = (g.memory[off] ??= {});
   const m = (memo[cat] ??= { n: 0, y: 0 }); m.n++; m.y += r.turnover ? -15 : r.gain;
   const dt = (g.tendencies[def] ??= {}); dt[`def:${defCall.emphasis}`] = (dt[`def:${defCall.emphasis}`] ?? 0) + 1;
+  // scouting counts (no random draws): coverages, fronts and pressure for the defense; formations for the offense
+  for (const k of [`cov:${defCall.coverage}`, `front:${defCall.front}`, `press:${defCall.pressure}`, `dsit:${bucket}:${defCall.coverage}`]) dt[k] = (dt[k] ?? 0) + 1;
+  t[`form:${offCall.formation}`] = (t[`form:${offCall.formation}`] ?? 0) + 1;
   // clock
   const elapsed = Math.min(g.clock, r.elapsed);
   if (g.ot.period === 0) { g.clock -= elapsed; g.team[S].top += elapsed; }

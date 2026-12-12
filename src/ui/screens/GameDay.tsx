@@ -7,6 +7,8 @@ import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame
 import { TodaysGames } from '../components/Watch';
 import { GameStatsTabs, Described, pname } from '../components/GameStats';
 import { StoryChips } from '../components/Stories';
+import { ScoutReport } from '../components/Scouting';
+import { Booth, RoadShowCard, TvBadge } from '../components/Tv';
 import { Pregame, PressConference, Momentum, bannerFor } from '../components/Broadcast';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
@@ -41,9 +43,13 @@ export function GameDay() {
               <button onClick={() => { const r = watchUserGame(w); toast(r.msg, r.ok); bump(); }}>📺 Watch the sim</button>
               <button onClick={() => { const r = simUserGame(w); toast(r.msg, r.ok); save('auto'); bump(); }}>Sim to final</button>
             </div> : <p>Advance the calendar to game day ({next.day - w.day} days).</p>}
+            <div style={{ marginTop: 6 }}><TvBadge gameId={next.id} /></div>
+            {today && <RoadShowCard gameId={next.id} />}
             <RoleSummary />
+            <div className="row" style={{ marginTop: 8 }}><button className="small" onClick={() => go('roster')}>Adjust depth chart & lineup</button></div>
           </> : <p>No remaining games this season.</p>}
         </div>
+        {next && <div style={{ gridColumn: '1 / -1' }}><ScoutReport id={next.homeId === sid ? next.awayId : next.homeId} /></div>}
         <STPlanCard />
         <TodaysGames />
         {last && <div className="card"><h3>Last game</h3><BoxView boxId={last.result!.boxId} /><button className="small" onClick={() => go('world', 'box:' + last.result!.boxId)}>Full box score</button></div>}
@@ -228,6 +234,7 @@ function LiveGame() {
             <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
           </div>
           <GameplanCard />
+          <Booth />
           <Subs />
           <LiveLeaders />
           <StoryChips playerIds={Object.keys(g.stats)} schoolIds={[g.homeId, g.awayId]} />

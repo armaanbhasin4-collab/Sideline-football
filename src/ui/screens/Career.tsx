@@ -1,5 +1,6 @@
 import { SkillTree, Departures } from '../components/Skills';
 import { RingCase } from '../components/Trophies';
+import { MyContract, NegotiationTable } from '../components/Contract';
 import { hcWins } from '../../sim/trophies';
 
 function Milestones() {
@@ -45,6 +46,7 @@ export function CareerScreen() {
       <Departures />
       <div className="tabs">{(['offers', 'job', 'skills', 'staff', 'board', 'history', 'legacy'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'offers' ? `Offers (${open.length})` : t === 'job' ? 'My job & evaluation' : t === 'skills' ? `Skills${(c.skillPts ?? 0) > 0 ? ` (${c.skillPts})` : ''}` : t === 'staff' ? 'Staff' : t === 'board' ? `Openings (${vacancies.length})` : t === 'history' ? 'History' : 'Retire & legacy'}</button>)}</div>
       {tab === 'skills' && <SkillTree coachId={c.id} />}
+      {tab === 'job' && <div style={{ marginBottom: 10 }}><MyContract /></div>}
       {tab === 'history' && <div style={{ marginBottom: 10 }}><RingCase coachId={c.id} /><Milestones /></div>}
       {tab === 'legacy' && <LegacyTab onDone={() => { bump(); save('auto'); go('home'); }} />}
       {tab === 'offers' && <>
@@ -54,6 +56,7 @@ export function CareerScreen() {
           <div className="row"><h3 style={{ margin: 0 }}>{o.role} — <SchoolLink id={o.schoolId} /></h3><span className="pill warn">expires {dateLabel(o.deadline)}</span><span className="grow" /><b>{money(o.salary)}/yr × {o.years}</b></div>
           <p style={{ fontSize: 13 }}>Authority: {describeAuthority(o.authority)}.<br />Head coach: {o.hcId ? <CoachLink id={o.hcId} /> : o.role === 'HC' ? 'you' : 'to be hired'} · Buyout {money(o.buyout)} · Starts {dateLabel(o.effectiveDay)}{o.counter ? ` · current school counter-offer: ${money(o.counter)}` : ''}</p>
           {o.notes.length > 0 && <ul style={{ fontSize: 13, margin: '0 0 8px', paddingLeft: 18 }}>{o.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+          <NegotiationTable o={o} />
           {confirmId === o.id ? <div className="row"><span className="warnbox">Accepting leaves {sid ? w.schools[sid].name : 'your current status'}; recruits and players may react. Confirm?</span><button className="primary" onClick={() => { act(respondJob(w, o.id, true)); setConfirmId(null); }}>Accept</button><button onClick={() => setConfirmId(null)}>Cancel</button></div>
             : <div className="row"><button className="primary" onClick={() => setConfirmId(o.id)}>Accept…</button><button onClick={() => act(respondJob(w, o.id, false))}>Decline</button></div>}
         </div>)}

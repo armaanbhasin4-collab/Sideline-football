@@ -64,7 +64,9 @@ export function devTrait(p: { pot: number; work: number }) {
   return { label: 'Normal', cls: 'dt-normal' };
 }
 /** Your own staff's read of a player's ceiling: close to the truth, with a little noise. */
-export function potRead(p: { id: string; pot: number }, blur = 4) {
+export function potRead(p: { id: string; pot: number }, blur = 4) { return grade(potCeiling(p, blur)); }
+/** The staff's estimate of the OVR a player reaches if every rating is developed to the max. */
+export function potCeiling(p: { id: string; pot: number }, blur = 4) {
   let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return grade(p.pot + ((((h >>> 0) % 1000) / 1000) * 2 - 1) * blur);
+  return Math.round(p.pot + ((((h >>> 0) % 1000) / 1000) * 2 - 1) * blur);
 }

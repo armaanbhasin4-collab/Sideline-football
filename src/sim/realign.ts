@@ -5,6 +5,7 @@ import type { RealignMove, WorldState } from './types';
 import type { Rng } from './rng';
 import { addNews, sendInbox } from './news';
 import { userSchool } from './world';
+import { materializeExpansion } from './custom';
 
 const G5 = ['aac', 'cusa', 'mac', 'mw', 'sbc', 'pac12'];
 
@@ -45,10 +46,11 @@ export function realignOffseason(w: WorldState, rng: Rng) {
     const s = w.schools[m.schoolId];
     w.schools[m.schoolId] = { ...s, conference: m.to, subdivision: m.toSub }; // copy: the bundled dataset stays untouched
     ra.history.push(m);
-    addNews(w, 'realignment', `${s.name} officially joins the ${w.conferences[m.to].name}${m.fromSub !== m.toSub ? ` and moves up to ${m.toSub}` : ''} for the ${next} season.`, [m.schoolId], []);
+    addNews(w, 'realignment', `${s.name} officially joins the ${w.conferences[m.to].name}${m.fromSub !== m.toSub ? ` and ${m.toSub === 'FBS' ? 'moves up' : 'moves'} to ${m.toSub}` : ''} for the ${next} season.`, [m.schoolId], []);
     if (m.schoolId === sid) sendInbox(w, 'Athletic Director', `Welcome to the ${w.conferences[m.to].short}`, `We play a ${w.conferences[m.to].short} schedule starting in ${next}. ${m.fromSub !== m.toSub ? 'Expect tougher opponents, more scholarships to fill and bigger revenue.' : 'The conference brings bigger games and more money.'}`, 'career');
   }
   ra.pending = ra.pending.filter((x) => x.effective > next);
+  materializeExpansion(w, rng); // user-created programs join before next season's schedule is drawn
   const moving = new Set(ra.pending.map((x) => x.schoolId));
 
   // 2. new announcements for the season after next

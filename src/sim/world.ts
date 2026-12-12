@@ -163,7 +163,7 @@ export function placeUser(w: WorldState, schoolId: string, role: 'HC' | 'OC' | '
   w.user.board = w.user.board.filter((id) => w.prospects[id]);
 }
 
-function initProgram(w: WorldState, rng: Rng, s: SchoolInfo): Program {
+export function initProgram(w: WorldState, rng: Rng, s: SchoolInfo): Program {
   const tier = tierOf(s);
   const prestige = s.prestige;
   const cap = RULESET_2026.finance.revShareCapPerInstitution;

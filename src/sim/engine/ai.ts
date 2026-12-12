@@ -144,7 +144,7 @@ export function aiDefCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   let covs = [...scheme.coverages];
   if (pressure === 'zero') covs = ['c0'];
   else if (pressure !== 'none') covs = covs.filter((x) => COVERAGES[x].man || x === 'c3').length ? covs.filter((x) => COVERAGES[x].man || x === 'c3') : covs;
-  const covW = covs.map((x) => (deepHeavy && COVERAGES[x].deep >= 2 ? 2 : 1) * (emphasis === 'run' && COVERAGES[x].deep <= 1 ? 1.5 : 1));
+  const covW = covs.map((x) => (deepHeavy && COVERAGES[x].deep >= 2 ? 2 : 1) * (emphasis === 'run' && COVERAGES[x].deep <= 1 ? 1.5 : 1) * (c.avoidCov === x && covs.length > 1 ? 0.3 : 1));
   const coverage = rng.weighted(covs, covW);
   return { front, coverage, pressure, emphasis, contain: edgeHeavy || (emphasis === 'run' && rng.chance(0.3)) };
 }

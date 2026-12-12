@@ -7,11 +7,11 @@ import { ovr, classLabel, fullName } from '../../sim/players';
 import { STARTERS, ROTATE } from '../../sim/engine/context';
 import { unitOfPos, type Pos, type Player } from '../../sim/types';
 import { Table, PlayerLink } from '../components/common';
-import { devTrait, potRead, gradeClass } from '../dash';
+import { devTrait, potRead, potCeiling, gradeClass } from '../dash';
 
 const Delta = ({ d }: { d: number }) => <span className={`delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`}>{d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : '–'}</span>;
 const Trait = ({ p }: { p: Player }) => { const t = devTrait(p); return <span className={`dtrait ${t.cls}`}>{t.label}</span>; };
-const Pot = ({ p }: { p: Player }) => { const g = potRead(p); return <span className={`grade ${gradeClass(g)}`}>{g}</span>; };
+export const Pot = ({ p }: { p: Player }) => { const g = potRead(p); return <span title="Potential: the OVR your staff thinks this player reaches if fully developed"><span className={`grade ${gradeClass(g)}`}>{g}</span> <span className="muted" style={{ fontSize: 11 }}>≈{potCeiling(p)}</span></span>; };
 
 const POSS: Pos[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'CB', 'S', 'K', 'P'];
 
@@ -42,9 +42,9 @@ export function Roster() {
         <div className="grid2">
           <div className="card">
             <div className="row"><h3 style={{ margin: 0 }}>{pos} — {STARTERS[pos]} starter{STARTERS[pos] > 1 ? 's' : ''}</h3><span className="grow" />{mine && <button className="small" onClick={() => { autoDepth(w, sid, [unit]); toast('Depth chart reset by ratings and health.'); bump(); }}>Auto-sort my unit</button>}</div>
-            <table><thead><tr><th>#</th><th>Player</th><th>Class</th><th className="num">OVR</th><th>Status</th><th /></tr></thead><tbody>
+            <table><thead><tr><th>#</th><th>Player</th><th>Class</th><th className="num">OVR</th><th>Potential</th><th>Status</th><th /></tr></thead><tbody>
               {order.map((id, i) => { const p = w.players[id]; if (!p) return null; return <tr key={id} className={i < STARTERS[pos] ? 'me' : ''}>
-                <td>{i + 1}</td><td><PlayerLink id={id} /></td><td>{classLabel(p)}</td><td className="num"><b>{ovr(p)}</b> <Delta d={ovr(p) - (p.ovrStart ?? ovr(p))} /></td>
+                <td>{i + 1}</td><td><PlayerLink id={id} /></td><td>{classLabel(p)}</td><td className="num"><b>{ovr(p)}</b> <Delta d={ovr(p) - (p.ovrStart ?? ovr(p))} /></td><td><Pot p={p} /></td>
                 <td>{p.injury ? <span className="pill bad">Out {p.injury.weeks}w</span> : p.fatigue > 30 ? <span className="pill warn">Fatigued</span> : p.portal !== 'none' ? <span className="pill warn">Portal: {p.portal}</span> : ''}</td>
                 <td>{mine && <><button className="small" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>▲</button> <button className="small" aria-label="Move down" disabled={i === order.length - 1} onClick={() => move(i, 1)}>▼</button></>}</td></tr>; })}
             </tbody></table>
