@@ -143,7 +143,10 @@ export interface Program {
   rotation: Partial<Record<Pos, number>>;
   board: string[]; // AI/staff recruiting board (prospect ids)
   classCommits: number;
+  gameplan?: GamePlan; // head coach's weekly direction to the coordinators
 }
+/** -1..1 each: run vs pass, aggressiveness (deep shots, fourth downs), blitz frequency. */
+export interface GamePlan { run: number; aggr: number; blitz: number; setBy?: string; week?: number }
 
 export interface SeasonRecord {
   season: number; w: number; l: number; cw: number; cl: number; pf: number; pa: number;

@@ -5,6 +5,7 @@ import { setScheme, setPlaycalling, unitAuthority } from '../../sim/actions';
 import { OFF_SCHEMES, DEF_SCHEMES, CONCEPTS, FORMATIONS, COVERAGES, FRONTS } from '../../sim/engine/playbook';
 import { buildCtx, schemeFit } from '../../sim/engine/context';
 import { userCoach } from '../../sim/world';
+import { GameplanCard } from '../components/Media';
 
 export function SchemeScreen() {
   const { w, bump, toast } = useW();
@@ -27,6 +28,7 @@ export function SchemeScreen() {
         <div className="row"><label><input type="checkbox" checked={w.user.callOffense} onChange={(e) => { const r = setPlaycalling(w, e.target.checked, w.user.callDefense); toast(r.msg, r.ok); bump(); }} /> I call the offense</label>
           <label><input type="checkbox" checked={w.user.callDefense} onChange={(e) => { const r = setPlaycalling(w, w.user.callOffense, e.target.checked); toast(r.msg, r.ok); bump(); }} /> I call the defense</label>
           <span className="muted" style={{ fontSize: 12 }}>Units you don't call are run by your coordinators (AI). You always make 4th-down, PAT and timeout decisions.</span></div></div>}
+      <div style={{ marginBottom: 14 }}><GameplanCard /></div>
       {!mine && <div className="warnbox" style={{ marginBottom: 10 }}>Read-only: the {unit} scheme belongs to the {unit === 'offense' ? 'offensive' : 'defensive'} coordinator.</div>}
       <div className="grid2">
         {schemes.map((s) => <div key={s.id} className="card" style={{ borderColor: s.id === cur ? '#2563eb' : undefined }}>

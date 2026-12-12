@@ -23,6 +23,7 @@ import { realignOffseason } from './realign';
 import { quickGame } from './quick';
 import { nilWeekly } from './nil';
 import { storiesWeekly, storiesAfterGame, storiesInjury } from './stories';
+import { feedWeekly, feedAfterGame, hcDirective, judgeDirective } from './media';
 import { seedBoard } from './actions';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony } from './honors';
 
@@ -226,7 +227,7 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
     }
   });
   const res = updateElo(w, g, live.score.home, live.score.away);
-  if (isUser && !w.fastSim) { storiesAfterGame(w, g.id, live.stats); storiesInjury(w); }
+  if (isUser && !w.fastSim) { storiesAfterGame(w, g.id, live.stats); storiesInjury(w); if (sid) feedAfterGame(w, live, sid); if (live.userTeam) judgeDirective(w, live); }
   if (isUser) {
     const won = (g.homeId === sid && res === 1) || (g.awayId === sid && res === 0);
     const opp = g.homeId === sid ? g.awayId : g.homeId;
@@ -258,7 +259,7 @@ function weeklySunday(w: WorldState) {
     p.fatigue = Math.max(0, p.fatigue - 25);
   }
   updateRankings(w);
-  if (!w.fastSim) { nilWeekly(w); withRng(w, (rng) => storiesWeekly(w, rng)); coordinatorTargets(w); }
+  if (!w.fastSim) { nilWeekly(w); withRng(w, (rng) => storiesWeekly(w, rng)); coordinatorTargets(w); withRng(w, (rng) => { feedWeekly(w, rng); hcDirective(w, rng); }); }
   const wk = Math.floor((w.day - rulesetFor(w).calendar.week1Day) / 7) + 1;
   if (wk === 5) resolvePromises(w);
   // depth charts: AI units keep depth current (user's units are user-owned unless delegated)

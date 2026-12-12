@@ -74,6 +74,7 @@ export function aiOffCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   const runEdge = (A.ol.rbk * 0.6 + A.rb.car * 0.4) - (B.dl.rsd * 0.55 + B.lb.rsd * 0.45);
   const passEdge = (A.qb.tha * 0.4 + A.wr.rte * 0.3 + A.ol.pbk * 0.3) - (B.cb.cov * 0.5 + B.s.cov * 0.25 + B.dl.prs * 0.25);
   mul(runs, Math.exp(runEdge / 25)); mul(passes, Math.exp(passEdge / 25));
+  if (c.plan) { mul(runs, Math.exp(0.45 * c.plan.run)); mul(['deep_pass', 'play_action'], Math.exp(0.35 * c.plan.aggr)); }
   // learn from this game
   const memo = g.memory[team] ?? {};
   for (const k of Object.keys(w) as OffCategory[]) {
@@ -138,6 +139,7 @@ export function aiDefCall(g: LiveGameState, team: string, rng: Rng, _rules: Rule
   const front = emphasis === 'pass' ? (scheme.fronts.includes('dime') && g.distance >= 10 ? 'dime' : scheme.fronts.includes('nickel') ? 'nickel' : 'base') : 'base';
   let blitzP = scheme.blitzRate * (g.down === 3 && g.distance >= 6 ? 1.5 : 1) * (screenHeavy ? 0.6 : 1);
   if (lateGame(g) && m > 7) blitzP *= 0.6;
+  if (c.plan) blitzP = Math.min(0.85, blitzP * Math.exp(0.5 * c.plan.blitz));
   const pressure: DefCall['pressure'] = rng.chance(blitzP) ? (rng.chance(0.12) ? 'zero' : rng.chance(0.35) ? 'db' : 'lb') : 'none';
   let covs = [...scheme.coverages];
   if (pressure === 'zero') covs = ['c0'];

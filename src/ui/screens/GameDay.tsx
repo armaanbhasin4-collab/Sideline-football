@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useW, ls } from '../state';
 import { Field } from '../components/Field';
 import { Logo, SchoolLink, PlayerLink, Table, isLight } from '../components/common';
+import { SpeechPicker, GameplanCard } from '../components/Media';
 import { userNeed, userSnap, simLive, startUserGame, finishUserGame, simUserGame, prepareSnap, setRotation, setSTPlan, watchUserGame, takeControl, reviewable, challengePlay, declinePenalty, declinePreview, setQuarterPlan } from '../../sim/actions';
 import { TodaysGames } from '../components/Watch';
 import { GameStatsTabs, Described, pname } from '../components/GameStats';
@@ -226,6 +227,7 @@ function LiveGame() {
               <span className="muted" style={{ fontSize: 12 }}>Quarters you switch off are called by your staff, then the headset comes back.</span></div>
             <p className="muted" style={{ fontSize: 12 }}>Simulated snaps use the same engine; your units are delegated to AI staff for those snaps.</p>
           </div>
+          <GameplanCard />
           <LiveLeaders />
           <StoryChips playerIds={Object.keys(g.stats)} schoolIds={[g.homeId, g.awayId]} />
           {g.halftimeDone === false && g.quarter === 3 && g.clock === 900 && <Halftime />}
@@ -357,6 +359,7 @@ function LiveGame() {
   function Halftime() {
     const rot = userCtx.rotation.DL ?? 0.4;
     return <div className="card" style={{ marginTop: 10 }}><h3>Halftime adjustments</h3>
+      <SpeechPicker when="halftime" />
       <p className="muted" style={{ fontSize: 13 }}>Fatigue: your offense {Math.round(g.fatigue[`${user}:off`] ?? 0)}, defense {Math.round(g.fatigue[`${user}:def`] ?? 0)} (halftime recovery applied).</p>
       {g.userControls!.defense && <div className="slider"><span>DL rotation</span><input type="range" min={0} max={100} value={rot * 100} onChange={(e) => { userCtx.rotation.DL = +e.target.value / 100; setRotation(w, 'DL', +e.target.value / 100); bump(); }} /><span>{Math.round(rot * 100)}%</span></div>}
       <button className="small" onClick={() => { g.halftimeDone = true; bump(); }}>Done</button></div>;

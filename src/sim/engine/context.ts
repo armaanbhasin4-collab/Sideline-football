@@ -17,6 +17,7 @@ export interface GameTeamCtx {
   conditioning: number; // 0..1
   tacticsO: number; tacticsD: number; tacticsHC: number; aggressiveness: number;
   stCoach?: number; // special teams coordinator teaching (kick/punt coverage and returns)
+  plan?: { run: number; aggr: number; blitz: number };
   homeBoost: number; form?: number; tendencies: Record<string, number>; // season offensive tendencies (scouting)
 }
 
@@ -43,7 +44,8 @@ export function buildCtx(w: WorldState, schoolId: string, home: boolean): GameTe
     conditioning,
     tacticsO: oc?.attrs.tactics ?? 50, tacticsD: dc?.attrs.tactics ?? 50, tacticsHC: hc?.attrs.tactics ?? 50,
     stCoach: coach(pr.staff.ST)?.attrs.teaching ?? 40,
-    aggressiveness: hc ? 0.35 + (hc.attrs.adaptability - 50) / 200 : 0.35,
+    aggressiveness: (hc ? 0.35 + (hc.attrs.adaptability - 50) / 200 : 0.35) + (pr.gameplan?.aggr ?? 0) * 0.1,
+    plan: pr.gameplan ? { run: pr.gameplan.run, aggr: pr.gameplan.aggr, blitz: pr.gameplan.blitz } : undefined,
     homeBoost: home ? 1 : 0, tendencies: { ...pr.tendencies },
   };
 }

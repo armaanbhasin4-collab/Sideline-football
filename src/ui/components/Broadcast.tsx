@@ -1,4 +1,5 @@
 // Broadcast touches for the live game: pregame show, big-play banners, momentum meter, press conference.
+import { SpeechPicker } from './Media';
 import { useState } from 'react';
 import { useW } from '../state';
 import { Logo } from './common';
@@ -77,6 +78,7 @@ export function Pregame() {
     <div className="row"><span className="live-dot">PREGAME</span>{rival && <span className="pill bad">Rivalry game</span>}{gm?.kind !== 'regular' && gm?.name && <span className="pill good">{gm.name}</span>}<span className="grow" /><span className="muted small">{gm?.neutral ? 'Neutral site' : H.stadium} · {H.capacity.toLocaleString()} seats · {g.weather.temp}°F, wind {g.weather.wind} mph{g.weather.rain ? ', rain' : ''}</span></div>
     <div className="pg-match">{team(g.awayId)}<span className="pg-at">{gm?.neutral ? 'vs' : 'at'}</span>{team(g.homeId)}</div>
     <div className="pg-line"><span>Line <b>{line}</b></span><span>Win probability <b>{H.abbr} {Math.round(winP * 100)}%</b> · {A.abbr} {Math.round((1 - winP) * 100)}%</span></div>
+    <SpeechPicker when="pregame" />
     <div className="pg-watch">{[g.awayId, g.homeId].map((id) => <div key={id}><span className="eyebrow">{w.schools[id].abbr} players to watch</span>{watch(id).map((p) => <button key={p.id} className="link pname" onClick={() => openPlayer(p.id)}>{p.first} {p.last}<small>{p.pos} · {ovr(p)}</small></button>)}</div>)}</div>
   </div>;
 }

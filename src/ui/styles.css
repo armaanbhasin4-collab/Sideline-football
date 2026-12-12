@@ -640,3 +640,18 @@ button.link.pname small { margin-left: 5px; font: 600 11px var(--cond); color: v
 .playchip.sel { border-color: var(--accent, #1f7a4d); box-shadow: 0 0 0 2px rgba(31,122,77,.2); }
 .playchip.unfam { opacity: .7; border-style: dashed; }
 .qplan .small { min-width: 38px; }
+
+/* speeches, game plan, feed */
+.speech { margin: 10px 0; padding: 10px 12px; background: #f4f7f5; border-radius: 10px; }
+.speech-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-top: 6px; }
+.speech-opts button { text-align: left; background: #fff; padding: 8px 10px; }
+.speech-opts button b { display: block; font: 700 15px/1.1 var(--cond); }
+.speech-opts button span { font-size: 12px; color: #5d6b64; font-style: italic; }
+.speech-read { margin: 6px 0 0; font-size: 14px; }
+.gameplan .seg button { font-size: 12px; }
+.feed .post { border-bottom: 1px solid #e6ece8; padding: 8px 0; }
+.feed .post:last-of-type { border-bottom: 0; }
+.feed .post p { margin: 4px 0; font-size: 14px; }
+.feed .post-h { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.feed .post-rival { background: #fff6f0; margin: 0 -10px; padding: 8px 10px; border-radius: 8px; }
+.small { font-size: 12px; }

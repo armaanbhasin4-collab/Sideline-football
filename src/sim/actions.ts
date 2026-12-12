@@ -15,6 +15,7 @@ import { retentionTalk, portalTotal, portalFit } from './portal';
 import { respondToOffer, expressInterest } from './career';
 import { clamp } from './rng';
 import { sendInbox } from './news';
+import { applyMotivation } from './media';
 import type { PlayEvent } from './types';
 
 export interface Result { ok: boolean; msg: string; event?: PlayEvent | null }
@@ -221,6 +222,7 @@ export function startUserGame(w: WorldState): Result {
   if (live.userControls.special) (live.stPlan ??= {})[sid] = { ...DEFAULT_ST_PLAN, ...(w.user.stPlan ?? {}) };
   g.status = 'live';
   w.live = live;
+  applyMotivation(w, live);
   return ok('Kickoff!');
 }
 
