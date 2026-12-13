@@ -2,6 +2,8 @@
 // coordinators (or the head coach's directive when you are a coordinator), and a social feed of beat
 // writers, national insiders, fans, players and opposing coaches, including call-outs you can answer.
 // Effects are small and land on game-day "form" (engine/game.ts prepEdge), morale, fan support and relationships.
+import { fbLine, fbPicks } from './picksfb';
+import { pickedAgainst } from './picks';
 import type { GamePlan, LiveGameState, WorldState } from './types';
 import { Rng, clamp, seedRng } from './rng';
 import { userCoach, userSchool, nextId } from './world';
@@ -61,7 +63,18 @@ export function speechFit(w: WorldState, g: LiveGameState, key: string, when: 'p
     switch (key) {
       case 'fire': fit = big ? 0.32 : p > 0.75 ? -0.05 : 0.12; read = big ? 'The building is shaking. They are ready to run through a wall.' : p > 0.75 ? 'A lot of energy for a game this lopsided; some guys are amped and sloppy.' : 'Good juice in the room.'; break;
       case 'focus': fit = p > 0.6 ? 0.2 : 0.08; read = p > 0.6 ? 'Business-like. Exactly what a favorite needs.' : 'Steady, but the room wanted more.'; break;
-      case 'underdog': fit = p < 0.4 ? 0.38 : p > 0.65 ? -0.2 : 0.05; read = p < 0.4 ? 'The chip on their shoulder is real. They believe.' : p > 0.65 ? 'Nobody bought it. You are the favorite, and they know it.' : 'It landed with some of them.'; break;
+      case 'underdog': {
+        // the room knows what the experts said this week
+        const pk = fbPicks(w, ref).picks, against = pk.filter((x) => x.team !== sid).length, share = pickedAgainst(pk, sid);
+        const line = fbLine(w, ref), dog = line.fav !== null && line.fav !== sid;
+        const told = `${against} of ${pk.length} picked against you`;
+        fit = share >= 0.75 && dog ? 0.38 : share >= 0.5 ? 0.22 : share <= 0.25 ? -0.2 : 0.02;
+        read = share >= 0.75 && dog ? `${told}, and you are getting ${line.spread} points. The chip on their shoulder is real. They believe.`
+          : share >= 0.5 ? `${told}. It landed: they have something to prove.`
+          : share <= 0.25 ? `Nobody bought it: ${against === 0 ? 'every expert picked you' : told}${line.fav === sid ? ` and you are favored by ${line.spread}` : ''}.`
+          : `${told}. It landed with some of them.`;
+        break;
+      }
       case 'respect': fit = p > 0.75 ? 0.25 : p < 0.4 ? -0.1 : 0.1; read = p > 0.75 ? 'No trap-game vibes. They are locked in.' : p < 0.4 ? 'Talking up a team that is already favored spooked a few guys.' : 'Measured. Fine.'; break;
       case 'family': fit = morale < 60 ? 0.3 : 0.12; read = morale < 60 ? 'Exactly what a frustrated locker room needed. They are together.' : 'A good reminder; the room is already close.'; break;
       case 'legacy': fit = ref.kind !== 'regular' || big ? 0.34 : -0.05; read = ref.kind !== 'regular' || big ? 'Seniors had tears in their eyes. This one matters and they feel it.' : 'A big speech for a normal Saturday; some eye-rolls.'; break;

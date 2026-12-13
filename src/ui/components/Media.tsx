@@ -1,3 +1,4 @@
+import { fbLine, fbPicks } from '../../sim/picksfb';
 import { useState } from 'react';
 import { useW } from '../state';
 import { userCoach, userSchool } from '../../sim/world';
@@ -12,10 +13,13 @@ export function SpeechPicker({ when }: { when: 'pregame' | 'halftime' }) {
   const given = g.speech?.[when];
   const hc = userCoach(w).job?.role === 'HC';
   if (g.watchMode) return null;
+  const ref = w.games[g.gameId], me = g.userTeam!;
+  const pk = ref ? fbPicks(w, ref).picks : [], vs = pk.filter((x) => x.team !== me).length;
+  const underdogNote = `This week: ${vs} of ${pk.length} experts picked against you${ref && fbLine(w, ref).fav === me ? ', and you are favored' : ''}.`;
   return <div className="speech">
     <span className="eyebrow">{when === 'pregame' ? 'Locker room before kickoff' : 'Halftime locker room'} · {hc ? 'your speech to the team' : 'your talk with the unit'}</span>
     {given ? <p className="speech-read"><b>“{SPEECHES.find((s) => s.key === given)?.line}”</b>{read && <><br /><span className="muted">{read}</span></>}</p>
-      : <div className="speech-opts">{SPEECHES.filter((s) => s.when.includes(when)).map((s) => <button key={s.key} onClick={() => { const r = giveSpeech(w, s.key, when); toast(r.msg, r.ok); setRead(r.msg); bump(); }}><b>{s.label}</b><span>“{s.line}”</span></button>)}</div>}
+      : <div className="speech-opts">{SPEECHES.filter((s) => s.when.includes(when)).map((s) => <button key={s.key} onClick={() => { const r = giveSpeech(w, s.key, when); toast(r.msg, r.ok); setRead(r.msg); bump(); }}><b>{s.label}</b><span>“{s.line}”</span>{s.key === 'underdog' && when === 'pregame' && <span className="muted small">{underdogNote}</span>}</button>)}</div>}
   </div>;
 }
 

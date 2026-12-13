@@ -12,6 +12,8 @@ import { LiveBase } from './LiveBase';
 import { saveWorld, exportWorld } from '../../store/db';
 import { Modal, Table, Bar, isLight } from '../../ui/components/common';
 import { H2HCard, seriesLabel } from '../../ui/components/H2H';
+import { OddsCard } from '../../ui/components/Odds';
+import { sportLine } from '../../sim/picks';
 
 const NAV: { s: SScreen; label: string; icon: string }[] = [
   { s: 'home', label: 'Home & Inbox', icon: '⌂' }, { s: 'schedule', label: 'Schedule', icon: '▦' }, { s: 'game', label: 'Game Day', icon: '◉' },
@@ -152,6 +154,8 @@ function NextGame({ g }: { g: SGame }) {
       <div><b style={{ fontSize: 18 }}><TeamName id={opp} logo={false} /></b><div className="muted small">{fmtDay(g.day)} · {where}{g.site ? ` · ${g.site}` : g.homeId !== sid ? '' : ` · ${w.schools[sid].venue}`}</div>
         <div className="small">{g.round ?? (g.conf ? 'Conference game' : 'Non-conference')}{w.schools[sid].rivals.includes(opp) ? <span className="pill bad" style={{ marginLeft: 6 }}>Rivalry</span> : null}</div>
         <div className="small">Their record {w.table[opp]?.w ?? 0}-{w.table[opp]?.l ?? 0} · team rating {teamOvr(w, opp)} vs your {teamOvr(w, sid)}</div></div></div>
+    {(() => { const o = sportLine(w.sport, w.seed, g.id, g.homeId, g.awayId, w.programs[g.homeId].elo, w.programs[g.awayId].elo, g.neutral);
+      return <OddsCard sport={w.sport} line={o.line} picks={o.picks} panel={o.panel} home={g.homeId} away={g.awayId} me={sid} abbr={(id) => w.schools[id]?.abbr ?? id} color={(id) => w.schools[id]?.colors[0] ?? '#334155'} />; })()}
     <H2HCard book={w.h2h} me={sid} opp={opp} myCoach={w.user.coachId} oppCoach={w.programs[opp]?.coachId}
       school={(id) => w.schools[id]?.abbr ?? id} coach={(id) => { const c = w.coaches[id]; return c ? `${c.first[0]}. ${c.last}` : 'Coach'; }} date={fmtDay} />
   </div>;

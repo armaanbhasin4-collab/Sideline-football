@@ -148,7 +148,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **107 tests pass** (28 files), including `tests/h2h.test.ts` (school, coach-vs-school and coach-vs-coach records from both sides; football and basketball games recorded from the start of the save), `tests/marquee.test.ts` (real 2026 neutral-site football games and rivalries on the schedule, booking and invitations, booked games landing on next season's schedule, multi-team basketball brackets, baseball showcases and series bookings), `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
+- `npm test`: **111 tests pass** (29 files), including `tests/picks.test.ts` (spreads, moneylines and totals; the stats model and guest picker; the underdog speech following the picks), `tests/h2h.test.ts` (school, coach-vs-school and coach-vs-coach records from both sides; football and basketball games recorded from the start of the save), `tests/marquee.test.ts` (real 2026 neutral-site football games and rivalries on the schedule, booking and invitations, booked games landing on next season's schedule, multi-team basketball brackets, baseball showcases and series bookings), `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -321,6 +321,22 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Recruiting:** a 12-player board with scholarship offers, eight official visits, weekly interest against a rival school, and commitments.
   - **Offseason:** seniors graduate and some players leave early for the NBA or MLB draft. Everyone else develops toward their potential.
   - **Program and job:** program prestige moves with results. The board sets a goal each season, so winning brings job offers and missing goals can get you fired.
+
+## Lines and expert picks
+
+Every game you play has a betting line and expert picks, not just the TV games.
+
+- **The line:** spread (baseball: the 1.5 run line), moneyline for both sides and an over/under, with the win chance behind them.
+  - **Win chance:** football uses the pregame odds, including the rivalry upset factor; basketball and baseball use the team ratings and home court/field.
+  - **Football total:** both teams' scoring this season, with blowouts capped and a 27-point prior.
+- **Picks:** each sport has its own studio panel, and every panel includes a stats model that follows the numbers.
+  - **Football:** The Saturday Slate, four analysts plus the Gridiron Index model.
+  - **Basketball:** the Hoops Desk. **Baseball:** the Diamond Report.
+  - **Road show:** when the traveling show is at your game, the Campus Countdown desk makes the picks instead, plus a guest picker, a celebrity alum of the home school who almost always picks the home team.
+- **Where you see it:**
+  - **Football:** the Game Day next-game card; Calendar rows show the line for games in the next week.
+  - **Basketball and baseball:** the next-game card.
+- **"Nobody believes in us":** this speech now depends on the picks. It works best when most experts picked against you and you are the underdog, and backfires when the experts picked you. The speech button shows how many picked against you this week.
 
 ## Head-to-head history
 

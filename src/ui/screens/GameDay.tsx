@@ -11,6 +11,8 @@ import { ScoutReport } from '../components/Scouting';
 import { Booth, RoadShowCard, TvBadge } from '../components/Tv';
 import { CrowdPreview, CrowdLive, RivalryCard } from '../components/Venue';
 import { H2HCard } from '../components/H2H';
+import { OddsCard } from '../components/Odds';
+import { fbLine, fbPicks } from '../../sim/picksfb';
 import { Pregame, PressConference, Momentum, bannerFor } from '../components/Broadcast';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
@@ -30,6 +32,15 @@ export function FbH2H({ me, opp }: { me: string; opp: string }) {
   const cname = (id: string) => { const c = w.coaches[id]; return c ? `${c.first[0]}. ${c.last}` : 'Coach'; };
   return <H2HCard book={w.h2h} me={me} opp={opp} myCoach={w.user.coachId} oppCoach={w.programs[opp]?.staff.HC ?? undefined}
     school={(id) => w.schools[id]?.abbr ?? id} coach={cname} date={dateLabel} />;
+}
+
+/** The line and the expert picks (the road show's desk and guest picker when it is in town). */
+export function FbOdds({ gameId, me }: { gameId: string; me?: string }) {
+  const { w } = useW();
+  const g = w.games[gameId]; if (!g) return null;
+  const { panel, picks, show } = fbPicks(w, g);
+  return <OddsCard sport="fb" line={fbLine(w, g)} picks={picks} panel={panel} show={show} home={g.homeId} away={g.awayId} me={me}
+    abbr={(id) => w.schools[id]?.abbr ?? id} color={(id) => w.schools[id]?.colors[0] ?? '#334155'} />;
 }
 
 export function GameDay() {
@@ -55,6 +66,7 @@ export function GameDay() {
             </div> : <p>Advance the calendar to game day ({next.day - w.day} days).</p>}
             <div style={{ marginTop: 6 }}><TvBadge gameId={next.id} /></div>
             <RivalryCard gameId={next.id} />
+            <FbOdds gameId={next.id} me={sid} />
             <FbH2H me={sid} opp={next.homeId === sid ? next.awayId : next.homeId} />
             <CrowdPreview g={next} />
             {today && <RoadShowCard gameId={next.id} />}

@@ -825,3 +825,17 @@ td.b, .num.b { font-weight: 800; }
 .h2h .h2htiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; }
 .h2h .tile b.good { color: #16a34a; } .h2h .tile b.bad { color: #dc2626; }
 .h2h .h2hrows td { padding: 3px 6px; border-bottom: 1px solid #f1f5f9; }
+
+/* Line and picks */
+.odds { border: 1px solid #dbeafe; background: linear-gradient(180deg, #f5f9ff, #fff); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 6px; }
+.odds.onshow { border-color: #fde68a; background: linear-gradient(180deg, #fffbeb, #fff); }
+.odds .oddsrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.odds .oddsrow b { white-space: nowrap; font-size: 14px; }
+.odds .oddsrow > div { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 6px 10px; display: grid; }
+.odds .oddsrow small { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.odds .pickbar { display: flex; height: 22px; border-radius: 999px; overflow: hidden; font-size: 12px; font-weight: 700; color: #fff; }
+.odds .pickbar span { display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.odds .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.odds .pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #eef2f7; border-radius: 10px; padding: 5px 8px; background: #fff; }
+.odds .pick.guest { border-color: #f59e0b; background: #fffbeb; }
+.odds .pickteam { color: #fff; font-weight: 800; font-size: 12px; border-radius: 6px; padding: 2px 8px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
