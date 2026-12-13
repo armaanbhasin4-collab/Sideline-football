@@ -62,6 +62,11 @@ describe('sport careers', () => {
     expect(new Set(slots.filter((x) => x.round === 2).map((x) => x.site)).size).toBe(4);
     for (const s of slots.filter((x) => x.round === 0)) expect(w.post.bracket![s.next!].site).toBe(s.site);
     expect(Object.keys(w.post.confChamps).length).toBe(Object.keys(w.confs).length);
+    // conference tournaments: the SEC runs a 16-team bracket with double byes for the top four
+    const sec = w.post.ctourn.sec;
+    expect(sec.champion).toBeTruthy();
+    const top4 = sec.teams.slice(0, 4);
+    for (const id of top4) expect(Object.values(sec.slots).filter((s) => s.a === id || s.b === id).sort((a, b) => a.round - b.round)[0].label).toBe('SEC quarterfinal');
     expect(w.post.champion).toBeTruthy();
     expect(w.post.final4!.length).toBe(4);
     const notes = startNextSeason(w);
@@ -75,6 +80,8 @@ describe('sport careers', () => {
     expect(sched.length).toBeGreaterThanOrEqual(48); expect(sched.length).toBeLessThanOrEqual(60);
     playSeason(w);
     expect(w.post.regionals!.length).toBe(16);
+    for (const ct of Object.values(w.post.ctourn)) expect(ct.champion).toBeTruthy();
+    expect(Object.values(w.post.ctourn).some((ct) => ct.pools && ct.pools.every((p) => p.de.champion))).toBe(true);
     expect(w.post.supers!.length).toBe(8);
     expect(w.post.cws!.final!.winner).toBeTruthy();
     expect(w.post.champion).toBe(w.post.cws!.final!.winner);

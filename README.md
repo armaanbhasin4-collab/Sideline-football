@@ -273,6 +273,24 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Basketball:** a 2026-27 calendar with about 31 games. That means non-conference games from November (with neutral-site holiday events), then conference play. Conference tournaments give out automatic bids.
   - **Baseball:** a 2027 calendar with about 56 games. Opening day is Feb. 19, followed by weekend three-game series, midweek games against nearby schools, ten conference weekends and conference tournaments.
   - **Both sports:** a weekly Top 25, a NET-style rating, conference standings and stat leaders.
+- **Conference tournaments:** every league plays one for its automatic bid, with its real format and site where known. Open **Postseason** and pick any conference to see its full bracket.
+  - **Basketball (March 2027):**
+    - SEC: 16 teams at Bridgestone Arena in Nashville, Mar 10-14; seeds 1-4 start in the quarterfinals.
+    - ACC: 15 of 18 teams at First Horizon Coliseum in Greensboro, Mar 9-13.
+    - Big Ten: all 18 at Gainbridge Fieldhouse in Indianapolis, Mar 9-14 (the shape of the 18-team bracket is estimated).
+    - Big 12: all 16 at T-Mobile Center in Kansas City, Mar 9-13.
+    - Big East: 11 teams at Madison Square Garden.
+    - Pac-12: nine teams at the MGM Grand Garden Arena, with a stepladder bracket.
+    - Also real sites for the Mountain West, WCC, A-10, American, MVC, Sun Belt, C-USA, MAC and Big West.
+    - Smaller leagues use typical neutral-site or campus formats.
+  - **Baseball (May 2027):**
+    - SEC: all 16 teams at the Hoover Met, May 25-30, single elimination with double byes for the top four.
+    - ACC: all 16 at Durham Bulls Athletic Park, May 25-30, same format.
+    - Big 12: in Surprise, Ariz. Big Ten: at Charles Schwab Field in Omaha.
+    - Pac-12: at Oregon State's Goss Stadium.
+    - Others: Sun Belt in Montgomery, the American in Clearwater, the Big East at Prasco Park, the ASUN at JetBlue Park, and more.
+    - Several leagues play four-team double-elimination pools with the pool winners meeting in a final.
+  - Formats not yet announced for 2027 are carried over from 2026 and labeled "format estimated" in the bracket view.
 - **March Madness:**
   - Selection Sunday is March 14, 2027. The field has **76 teams**: 12 Opening Round games in Dayton and Wichita (the 12 lowest automatic qualifiers and the 12 lowest at-large teams), then 64 teams in four regions.
   - Seeding follows an S-curve, with last four in and first four out. Overall seeds 1 and 4 meet in one national semifinal, 2 and 3 in the other.
@@ -310,6 +328,7 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Engines:** separate, simpler models than football's play-by-play: possessions in basketball, pitches in live baseball and plate appearances in background games. They are tuned to aggregate college numbers (about 72 points a team on 43% shooting; about 5.7 runs a team, a .298 average and a 19% strikeout rate), not to real team data.
   - **Not included:** transfer portal, NIL, staff hiring, facilities, NIT or CBI, conference-tournament double elimination (conference tournaments are single elimination), or bullpen fatigue between games.
   - **Bracket rules:** the committee's same-conference and geography rules are simplified.
+  - **Conference tournaments:** baseball formats with complex hybrid stages (such as the Big Ten's double-elimination stage feeding a single-elimination bracket) are simplified to single elimination with byes or to double-elimination pools.
   - **Sites:** the basketball sites are the announced 2027 sites in every season, including later ones. Baseball regionals and supers are on campus, and the College World Series is in Omaha.
   - **Data:** program prestige, colors and venue capacities are estimates. Baseball tournament dates other than opening day and Omaha follow the 2026 pattern.
 

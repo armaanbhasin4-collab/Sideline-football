@@ -71,13 +71,20 @@ export interface Series { a: string; b: string; host: string; wins: Record<strin
 /** Postseason state for both sports (fields used by one sport stay empty in the other). */
 export interface SPost {
   confChamps: Record<string, string>;
-  ctourn: Record<string, { teams: string[]; slots: Record<string, Slot>; site: string; champion?: string }>;
+  ctourn: Record<string, CTourn>;
   field?: { seeds: { id: string; seed: number; region: string; auto: boolean; opening?: boolean }[]; lastFour: string[]; firstOut: string[]; nationalSeeds?: string[] };
   bracket?: Record<string, Slot>;
   regionals?: { host: string; teams: string[]; de: DoubleElim; site: string; days: number[]; nseed: number }[];
   supers?: Series[];
   cws?: { brackets: { de: DoubleElim; days: number[] }[]; final?: Series };
   champion?: string; runnerUp?: string; final4?: string[];
+}
+/** A conference tournament: single elimination (with byes), or double-elimination pools feeding a final. */
+export interface CTourn {
+  teams: string[]; slots: Record<string, Slot>; site: string; champion?: string;
+  /** format summary shown in the UI, e.g. "16 teams · top 4 double byes" */
+  format?: string; city?: string; est?: boolean; campus?: boolean;
+  pools?: { de: DoubleElim; days: number[] }[];
 }
 /** Four-team double elimination (regionals and each Omaha bracket). */
 export interface DoubleElim { teams: string[]; games: { a: string; b: string; gameId?: string; winner?: string; loser?: string; label: string }[]; champion?: string; label: string }

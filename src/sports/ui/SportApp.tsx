@@ -380,7 +380,29 @@ function Bracket() {
   const cts = Object.entries(P.ctourn);
   return <>
     {w.sport === 'hoops' ? <HoopsBracket /> : <BaseBracket />}
-    {cts.length > 0 && <div className="card" style={{ marginTop: 14 }}><h3>Conference tournaments</h3><div className="ctgrid">{cts.map(([cid, ct]) => { const fin = Object.values(ct.slots).find((s) => !s.next); return <div key={cid} className={`ct ${cid === w.schools[w.user.schoolId].conf ? 'me' : ''}`}><b>{w.confs[cid].short}</b>{ct.champion ? <TeamName id={ct.champion} /> : <span className="muted small">{fin?.a && fin?.b ? `Final: ${w.schools[fin.a].abbr} vs ${w.schools[fin.b].abbr}` : 'In progress'}</span>}</div>; })}</div></div>}
+    {cts.length > 0 && <CTView />}
+  </>;
+}
+function CTView() {
+  const { w } = useS();
+  const cts = Object.entries(w.post.ctourn);
+  const mine = w.schools[w.user.schoolId].conf;
+  const [sel, setSel] = useState(w.post.ctourn[mine] ? mine : cts[0][0]);
+  const ct = w.post.ctourn[sel] ?? cts[0][1];
+  const c = w.confs[sel];
+  const slots = Object.values(ct.slots);
+  const R = Math.max(...slots.map((x) => x.round)) + 1;
+  const roundName = (r: number) => (r === R - 1 ? 'Final' : r === R - 2 ? 'Semifinals' : r === R - 3 ? 'Quarterfinals' : `Round ${r + 1}`);
+  return <>
+    <div className="card" style={{ marginTop: 14 }}><h3>Conference tournaments</h3><p className="muted small">Pick a conference to see its bracket.</p>
+      <div className="ctgrid">{cts.map(([cid, x]) => { const fin = Object.values(x.slots).find((s) => !s.next); return <div key={cid} onClick={() => setSel(cid)} style={{ cursor: 'pointer' }} className={`ct ${cid === mine ? 'me' : ''} ${cid === sel ? 'sel' : ''}`}><b>{w.confs[cid].short}</b>{x.champion ? <TeamName id={x.champion} /> : <span className="muted small">{fin?.a && fin?.b ? `Final: ${w.schools[fin.a].abbr} vs ${w.schools[fin.b].abbr}` : 'In progress'}</span>}</div>; })}</div></div>
+    <div className="card hbracket ctb" style={{ marginTop: 14 }}>
+      <div className="row"><h3 style={{ margin: 0 }}>{c.name} tournament</h3><span className="grow" />{ct.champion && <span className="pill good">Champion: {w.schools[ct.champion].name}</span>}</div>
+      <p className="small muted" style={{ margin: '4px 0 10px' }}>{ct.campus ? 'Campus sites (higher seed hosts)' : `${ct.site}${ct.city ? `, ${ct.city}` : ''}`} · {fmtDay(Math.min(...[...slots.map((x) => x.day), ...(ct.pools?.map((p) => p.days[0]) ?? [])]))} to {fmtDay(Math.max(...slots.map((x) => x.day)))} · {ct.format}{ct.est ? ' · format estimated' : ''}</p>
+      {ct.pools && <div className="grid2" style={{ marginBottom: 12 }}>{ct.pools.map((p, i) => <DEView key={i} de={p.de} />)}</div>}
+      <div className="rounds">{Array.from({ length: R }, (_, r) => <div key={r} className="round"><span className="muted small">{roundName(r)} · {fmtDay(slots.find((x) => x.round === r)!.day)}</span>{slots.filter((x) => x.round === r).sort((x, y) => +x.key.split('-').pop()! - +y.key.split('-').pop()!).map((x) => <SlotBox key={x.key} s={x} />)}</div>)}</div>
+      <p className="small muted">Seeds: {ct.teams.map((id, i) => `${i + 1} ${w.schools[id].abbr}`).join(' · ')}</p>
+    </div>
   </>;
 }
 function SlotBox({ s }: { s: Slot }) {

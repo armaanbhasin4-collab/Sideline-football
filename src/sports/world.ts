@@ -4,6 +4,7 @@ import { firstName, lastName } from '../sim/names';
 import { dayOf, dateLabel } from '../data/ruleset2026';
 import type { SportWorld, SportId, SGame, SGameKind, SPlayer, SProgram, SCoach, Slot, Series, DoubleElim, TeamRec, SBox, Recruit } from './types';
 import { sportSchools, sportFacts, sportTop25 } from './data';
+import { ctSpec } from './ctourney';
 import { genRoster, genPlayer, genRecruit, ovrOf, HOOPS_TEMPLATE, BASE_TEMPLATE, newId } from './gen';
 import { hoopsTeam, newHoopsGame, simHoopsQuiet, type HoopsLive } from './hoops/engine';
 import { baseTeam, newBaseGame, simBaseQuiet, baseOvr, type BaseLive } from './base/engine';
@@ -334,17 +335,111 @@ function confStandings(w: SportWorld, conf: string): string[] {
     .sort((a, b) => { const A = w.table[a], B = w.table[b]; const pa = A.cw / Math.max(1, A.cw + A.cl), pb = B.cw / Math.max(1, B.cw + B.cl); return pb - pa || power(w, b) - power(w, a); });
 }
 export { confStandings };
+/** A bracket as a tree: a leaf is a seed, a pair is a game. */
+type BNode = number | [BNode, BNode];
+function buildTree(prefix: string, teams: string[], root: BNode, dayOf: (r: number, R: number) => number, label: (r: number, R: number) => string): Record<string, Slot> {
+  const depth = (n: BNode): number => (typeof n === 'number' ? 0 : 1 + Math.max(depth(n[0]), depth(n[1])));
+  const R = depth(root), slots: Record<string, Slot> = {}, idx: number[] = Array(R).fill(0);
+  const walk = (n: [BNode, BNode], d: number, next?: string, side?: 'a' | 'b') => {
+    const r = R - 1 - d, key = `${prefix}${r}-${idx[r]++}`;
+    const s: Slot = { key, day: dayOf(r, R), round: r, label: label(r, R), next, side };
+    slots[key] = s;
+    n.forEach((c, i) => {
+      const sd = i ? 'b' : 'a';
+      if (typeof c === 'number') { if (sd === 'a') { s.a = teams[c - 1]; s.seedA = c; } else { s.b = teams[c - 1]; s.seedB = c; } }
+      else walk(c, d + 1, key, sd);
+    });
+  };
+  walk(root as [BNode, BNode], 0);
+  return slots;
+}
+/** Top four seeds wait for the quarterfinals, 5-8 for the second round (9 to 16 teams). */
+function ladderTree(k: number): BNode {
+  const q = (t: number): BNode => {
+    const lo = 8 + t, hi = 17 - t;
+    const low: BNode | null = hi <= k ? [lo, hi] : lo <= k ? lo : null;
+    const mid: BNode = low === null ? 9 - t : [9 - t, low];
+    return 9 - t <= k ? [t, mid] : t;
+  };
+  const root: BNode = [[q(1), q(4)], [q(2), q(3)]];
+  // past 16 teams the lowest seeds play in: 16 vs 17, 15 vs 18, ...
+  const ext = (n: BNode): BNode => (typeof n === 'number' ? (k > 16 && n >= 33 - k && n <= 16 ? [n, 33 - n] : n) : [ext(n[0]), ext(n[1])]);
+  return ext(root);
+}
+/** Stepladder: 1-2 wait for the semifinals, 3-4 for the quarterfinals (8 to 10 teams). */
+function stepTree(k: number): BNode {
+  const x5: BNode = k >= 9 ? [5, [8, 9]] : [5, 8];
+  const x6: BNode = k >= 10 ? [6, [7, 10]] : [6, 7];
+  return [[1, [4, x5]], [2, [3, x6]]];
+}
+/** "1-4 start in the quarterfinals · 5-8 in round 2 · 9-16 in round 1" from where each seed first plays. */
+function describeEntry(slots: Record<string, Slot>, k: number): string {
+  const all = Object.values(slots), R = Math.max(...all.map((x) => x.round)) + 1;
+  const entry = (seed: number) => Math.min(...all.filter((x) => x.seedA === seed || x.seedB === seed).map((x) => x.round));
+  const name = (r: number) => (r === R - 2 ? 'the semifinals' : r === R - 3 ? 'the quarterfinals' : `round ${r + 1}`);
+  const parts: string[] = []; let from = 1;
+  for (let sd = 1; sd <= k; sd++) if (sd === k || entry(sd + 1) !== entry(sd)) { parts.push(`${from === sd ? from : `${from}-${sd}`} start in ${name(entry(sd))}`); from = sd + 1; }
+  return parts.join(' · ');
+}
+const treeDepth = (n: BNode): number => (typeof n === 'number' ? 0 : 1 + Math.max(treeDepth(n[0]), treeDepth(n[1])));
+function ctTree(fmt: string, k: number): BNode | null {
+  if (fmt === 'ladder' && k >= 9) return ladderTree(k);
+  if (fmt === 'step' && k >= 8 && k <= 10) return stepTree(k);
+  return null;
+}
+/** First day of a conference's tournament (for knowing when tournaments start). */
+function ctPlan(w: SportWorld, cid: string) {
+  const cal = calendar(w.sport, w.season) as any, c = w.confs[cid];
+  const members = confStandings(w, cid).length;
+  const spec = ctSpec(w.sport, cid, c.tier, members);
+  const base = w.sport === 'hoops' ? cal.selection : cal.ctFinal;
+  const final = base + (spec.fin ?? (w.sport === 'hoops' ? cal.ctFinal[c.tier] - cal.selection : 0));
+  const k = Math.min(members, spec.n === 'all' ? members : spec.n);
+  let R: number;
+  const tree = ctTree(spec.fmt, k);
+  if (spec.fmt === 'pools') R = 5; // four DE days, then the final (or semis + final with four pools)
+  else if (spec.fmt === 'de4') R = 4;
+  else if (tree) R = treeDepth(tree);
+  else { let P = 1; while (P < k) P *= 2; R = Math.log2(P); }
+  const offs = spec.offsets && spec.offsets.length === R ? spec.offsets : Array.from({ length: R }, (_, r) => R - 1 - r);
+  const days = offs.map((o) => final - o);
+  return { spec, k, R, days, final, start: days[0] };
+}
 function setupConfTournaments(w: SportWorld) {
-  const cal = calendar(w.sport, w.season) as any;
   for (const c of Object.values(w.confs)) {
     const st = confStandings(w, c.id); if (st.length < 2) continue;
-    const k = w.sport === 'hoops' ? Math.min(st.length, c.tier === 'power' ? 16 : 12) : Math.min(st.length, 8);
+    const { spec, k, days } = ctPlan(w, c.id);
     const teams = st.slice(0, k);
-    let P = 1; while (P < k) P *= 2; const R = Math.log2(P);
-    const final = w.sport === 'hoops' ? cal.ctFinal[c.tier] : cal.ctFinal;
-    const days = Array.from({ length: R }, (_, r) => final - (R - 1 - r));
-    const site = w.sport === 'hoops' && c.tier !== 'power' && c.tier !== 'high' ? 'top seed' : `${c.short} Tournament`;
-    w.post.ctourn[c.id] = { teams, slots: buildSE(`ct-${c.id}-`, teams, days, (r, R2) => (r === R2 - 1 ? `${c.short} final` : r === R2 - 2 ? `${c.short} semifinal` : `${c.short} tournament`)), site };
+    const lab = (r: number, R2: number) => (r === R2 - 1 ? `${c.short} final` : r === R2 - 2 ? `${c.short} semifinal` : r === R2 - 3 ? `${c.short} quarterfinal` : `${c.short} tournament`);
+    const site = spec.fmt === 'campus' ? 'Campus sites' : spec.venue ?? `${c.short} Tournament`;
+    const base = { teams, site, city: spec.city, est: spec.est, campus: spec.fmt === 'campus' };
+    if (spec.fmt === 'pools' && k >= 8) {
+      const np = k >= 16 ? 4 : 2, per = Math.floor(k / np);
+      const field = teams.slice(0, np * per);
+      // snake the seeds into pools
+      const pools: string[][] = Array.from({ length: np }, () => []);
+      field.forEach((id, i) => { const row = Math.floor(i / np), col = row % 2 ? np - 1 - (i % np) : i % np; pools[col].push(id); });
+      const pdays = [days[0], days[1], days[2], days[2], days[3]];
+      const letters = 'ABCD';
+      const P = pools.map((t, i) => ({ de: { teams: t.slice(0, 4), games: [], label: `${c.short} Pool ${letters[i]}` } as DoubleElim, days: pdays }));
+      const slots = np === 2
+        ? { [`ct-${c.id}-0-0`]: { key: `ct-${c.id}-0-0`, day: days[4], round: 0, label: `${c.short} final` } as Slot }
+        : buildSE(`ct-${c.id}-`, ['', '', '', ''], [days[4], days[4]], (r) => (r ? `${c.short} final` : `${c.short} semifinal`));
+      for (const sl of Object.values(slots)) { sl.a = undefined; sl.b = undefined; sl.seedA = undefined; sl.seedB = undefined; sl.winner = undefined; }
+      if (np === 4) { const f = slots[`ct-${c.id}-1-0`]; f.day = days[4] + 1; }
+      w.post.ctourn[c.id] = { ...base, slots, pools: P, format: `${field.length} teams · ${np} double-elimination pools of ${per}, then ${np === 2 ? 'a one-game final' : 'semifinals and a final'}` };
+      continue;
+    }
+    if (spec.fmt === 'de4' && k >= 4) {
+      const pdays = [days[0], days[1], days[2], days[2], days[3]];
+      w.post.ctourn[c.id] = { ...base, teams: teams.slice(0, 4), slots: {}, pools: [{ de: { teams: teams.slice(0, 4), games: [], label: `${c.short} tournament` }, days: pdays }], format: '4 teams · double elimination' };
+      continue;
+    }
+    const tree = ctTree(spec.fmt, k);
+    const slots = tree ? buildTree(`ct-${c.id}-`, teams, tree, (r) => days[r], lab) : buildSE(`ct-${c.id}-`, teams, days, lab);
+    let byes = 0, P2 = 1; while (P2 < k) P2 *= 2; byes = P2 - k;
+    const format = tree ? `${k} teams · ${describeEntry(slots, k)}` : `${k} teams${byes === 1 ? ' · top seed gets a bye' : byes ? ` · top ${byes} get byes` : ''}${spec.fmt === 'campus' ? ' · higher seed hosts' : ''}`;
+    w.post.ctourn[c.id] = { ...base, slots, format };
   }
   w.phase = 'ctourn';
   news(w, `Conference tournament week: automatic bids are on the line.`);
@@ -353,12 +448,22 @@ function tickConfTournaments(w: SportWorld): boolean {
   let changed = false;
   for (const [cid, ct] of Object.entries(w.post.ctourn)) {
     if (ct.champion) continue;
+    if (ct.pools) {
+      for (const p of ct.pools) changed = tickDE(w, p.de, p.days, 'ctourn', null, ct.site) || changed;
+      const fin = Object.values(ct.slots).filter((s) => s.round === 0).sort((x, y) => x.key.localeCompare(y.key));
+      if (ct.pools.length > 1) ct.pools.forEach((p, i) => {
+        if (!p.de.champion) return;
+        const sl = ct.pools!.length === 2 ? fin[0] : fin[i >> 1];
+        const side = i % 2 ? 'b' : 'a';
+        if (side === 'a' && !sl.a) { sl.a = p.de.champion; sl.seedA = ct.teams.indexOf(p.de.champion) + 1; changed = true; }
+        if (side === 'b' && !sl.b) { sl.b = p.de.champion; sl.seedB = ct.teams.indexOf(p.de.champion) + 1; changed = true; }
+      });
+    }
     changed = tickSlots(w, ct.slots, 'ctourn', (s) => {
-      const lowSite = ct.site === 'top seed';
       const host = (s.seedA ?? 99) <= (s.seedB ?? 99) ? s.a! : s.b!;
-      return { home: host, away: host === s.a ? s.b! : s.a!, neutral: !lowSite, site: lowSite ? w.schools[host].venue : ct.site };
+      return { home: host, away: host === s.a ? s.b! : s.a!, neutral: !ct.campus, site: ct.campus ? w.schools[host].venue : ct.site };
     }) || changed;
-    const fin = Object.values(ct.slots).find((s) => !s.next);
+    const fin = Object.values(ct.slots).find((s) => !s.next) ?? (ct.pools?.length === 1 && ct.pools[0].de.champion ? { winner: ct.pools[0].de.champion } : undefined);
     if (fin?.winner) { ct.champion = fin.winner; w.post.confChamps[cid] = fin.winner; news(w, `${w.schools[fin.winner].name} wins the ${w.confs[cid].short} tournament and an automatic bid.`, [fin.winner]); changed = true; }
   }
   return changed;
@@ -626,11 +731,11 @@ function postTick(w: SportWorld): boolean {
   const cal = calendar(w.sport, w.season) as any;
   let changed = false;
   const regDone = !Object.values(w.games).some((g) => g.season === w.season && g.kind === 'regular' && g.status !== 'final');
-  const firstCT = w.sport === 'hoops' ? Math.min(...Object.values(w.confs).map((c) => (cal.ctFinal[c.tier] as number) - 3)) : cal.ctFinal - 3;
+  const firstCT = w.processed.ct || !regDone ? Infinity : Math.min(...Object.values(w.confs).filter((c) => confStandings(w, c.id).length >= 2).map((c) => ctPlan(w, c.id).start));
   if (w.phase === 'preseason' && w.day >= firstGameDay(w)) { w.phase = 'regular'; changed = true; }
   if ((w.phase === 'regular' || w.phase === 'preseason') && regDone && w.day >= firstCT - 1 && !w.processed.ct) { w.processed.ct = true; setupConfTournaments(w); changed = true; }
   if (w.phase === 'ctourn') changed = tickConfTournaments(w) || changed;
-  if (w.phase === 'ctourn' && w.day >= cal.selection && !w.processed.sel) {
+  if (w.phase === 'ctourn' && !w.processed.sel && (w.day > cal.selection || (w.day === cal.selection && Object.values(w.post.ctourn).every((c) => c.champion)))) {
     // any unfinished conference tournament: best remaining seed takes the bid
     for (const [cid, ct] of Object.entries(w.post.ctourn)) if (!ct.champion) { ct.champion = ct.teams[0]; w.post.confChamps[cid] = ct.teams[0]; }
     w.processed.sel = true;

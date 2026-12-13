@@ -817,3 +817,5 @@ td.b, .num.b { font-weight: 800; }
 .card.champion { border: 2.5px solid #e0b43c; background: linear-gradient(180deg, #fffaf0, #fff); }
 .sched td { vertical-align: middle; }
 .hbracket .podsite { font-size: 11px; font-weight: 600; color: var(--accent, #2563eb); margin-top: 4px; }
+.sportapp .ct.sel { outline: 2px solid var(--accent, #2563eb); }
+.ctb .rounds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); }
