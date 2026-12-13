@@ -38,6 +38,7 @@ import { COVERAGES } from './engine/playbook';
 import { crowdLevel, liveNoise, aiComms, rivalryForm, venueWeekly, aiOffseasonBuild } from './venue';
 const COVERAGE_NAME = (k: string) => COVERAGES[k]?.name ?? k;
 import { refreshInvites } from './marquee';
+import { recordFootballH2H } from './h2hfb';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony, addCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset {
@@ -241,6 +242,7 @@ export function applyGameResult(w: WorldState, live: LiveGameState) {
   w.boxes[box.id] = box;
   g.result = { home: live.score.home, away: live.score.away, ot: box.ot, boxId: box.id };
   g.status = 'final';
+  recordFootballH2H(w, g);
   w.counters.finals = (w.counters.finals ?? 0) + 1;
   // player stats & participation
   for (const [pid, st] of Object.entries(live.stats)) {

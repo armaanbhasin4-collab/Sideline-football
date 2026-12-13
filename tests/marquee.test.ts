@@ -14,7 +14,7 @@ describe('football marquee games and scheduling', () => {
     expect(aflac?.neutral).toBe(true); expect(aflac?.site).toContain('Mercedes-Benz');
     expect(find('tcu', 'north-carolina')?.site).toContain('Aviva');
     const cocktail = find('georgia', 'florida');
-    expect(cocktail?.neutral).toBe(true); expect(cocktail?.site).toContain('Atlanta');
+    expect(cocktail?.neutral).toBe(true); expect(cocktail?.site).toContain('Atlanta'); expect(cocktail?.week).toBe(10);
     expect(find('texas', 'oklahoma')?.site).toContain('Cotton Bowl');
     expect(validateSchedule(w, 2026, rulesetFor(w))).toEqual([]);
   });

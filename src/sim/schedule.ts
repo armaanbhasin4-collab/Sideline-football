@@ -71,6 +71,14 @@ export function generateSchedule(w: WorldState, r: Ruleset, rng: Rng): GameRef[]
     const available = [] as number[];
     for (let wk = Math.max(fw, lw - nRounds - 2 + 1); wk <= lw; wk++) available.push(wk);
     const weeks = rng.shuffle([...available]).slice(0, nRounds).sort((a, b) => a - b);
+    // play a protected rivalry's round on its traditional weekend (Florida–Georgia in late October, Red River in mid-October)
+    for (const [a, b, tw] of prot) {
+      if (!tw || !available.includes(tw)) continue;
+      const i = rounds.slice(0, nRounds).findIndex((rd) => rd.some(([h, x]) => (h === a && x === b) || (h === b && x === a)));
+      if (i < 0 || weeks[i] === tw) continue;
+      const j = weeks.indexOf(tw);
+      if (j >= 0) [rounds[i], rounds[j]] = [rounds[j], rounds[i]]; else weeks[i] = tw;
+    }
     for (let i = 0; i < nRounds; i++) {
       for (const [h, a] of rounds[i]) {
         if (count.get(h)! >= conf.confGames + 0 && odd && count.get(a)! >= conf.confGames) continue;

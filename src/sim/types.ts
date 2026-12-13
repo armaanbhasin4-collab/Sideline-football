@@ -236,6 +236,8 @@ export interface WorldState {
   fastSim?: boolean; // fast-forwarding history: quick results, no user
   /** the user's non-conference bookings and marquee invitations for an upcoming season */
   sched?: import('./booking').SchedPlan;
+  /** head-to-head records since the save began */
+  h2h?: import('./h2h').H2HBook;
 }
 export interface RealignMove { schoolId: string; from: string; to: string; fromSub: Subdivision; toSub: Subdivision; announced: number; effective: number; kind: 'reclassify' | 'power' | 'custom' }
 

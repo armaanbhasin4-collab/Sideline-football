@@ -10,6 +10,7 @@ import { StoryChips } from '../components/Stories';
 import { ScoutReport } from '../components/Scouting';
 import { Booth, RoadShowCard, TvBadge } from '../components/Tv';
 import { CrowdPreview, CrowdLive, RivalryCard } from '../components/Venue';
+import { H2HCard } from '../components/H2H';
 import { Pregame, PressConference, Momentum, bannerFor } from '../components/Broadcast';
 import { userGameToday, rulesetFor, rankOf } from '../../sim/season';
 import { BASIC_OFF, CONCEPTS, DEF_PRESETS, FORMATIONS, OFF_SCHEMES, DEF_SCHEMES, COVERAGES, FRONTS, conceptFor, formationFor } from '../../sim/engine/playbook';
@@ -22,6 +23,14 @@ import { dateLabel } from '../../data/ruleset2026';
 const clockStr = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
 const qLabel = (q: number) => (q <= 4 ? `Q${q}` : `OT${q - 4}`);
 const ord = (n: number) => ['', '1st', '2nd', '3rd', '4th'][n] ?? `${n}th`;
+
+/** Head-to-head history for the next opponent: school, your coach, and the opposing head coach. */
+export function FbH2H({ me, opp }: { me: string; opp: string }) {
+  const { w } = useW();
+  const cname = (id: string) => { const c = w.coaches[id]; return c ? `${c.first[0]}. ${c.last}` : 'Coach'; };
+  return <H2HCard book={w.h2h} me={me} opp={opp} myCoach={w.user.coachId} oppCoach={w.programs[opp]?.staff.HC ?? undefined}
+    school={(id) => w.schools[id]?.abbr ?? id} coach={cname} date={dateLabel} />;
+}
 
 export function GameDay() {
   const { w, bump, toast, prefs, save, go } = useW();
@@ -46,6 +55,7 @@ export function GameDay() {
             </div> : <p>Advance the calendar to game day ({next.day - w.day} days).</p>}
             <div style={{ marginTop: 6 }}><TvBadge gameId={next.id} /></div>
             <RivalryCard gameId={next.id} />
+            <FbH2H me={sid} opp={next.homeId === sid ? next.awayId : next.homeId} />
             <CrowdPreview g={next} />
             {today && <RoadShowCard gameId={next.id} />}
             <RoleSummary />

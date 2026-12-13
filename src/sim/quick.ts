@@ -1,3 +1,4 @@
+import { recordFootballH2H } from './h2hfb';
 // Quick results for fast-forwarded seasons: no play-by-play, just a score drawn from the two rosters
 // (calibrated to the full engine: about 3 points of margin per point of starter rating) and plausible
 // stat lines for the starters, so records, awards and histories still mean something.
@@ -63,6 +64,7 @@ export function quickGame(w: WorldState, gameId: string) {
   w.boxes[box.id] = box;
   g.result = { home, away, ot, boxId: box.id };
   g.status = 'final';
+  recordFootballH2H(w, g);
   w.counters.finals = (w.counters.finals ?? 0) + 1;
   for (const [pid, st] of Object.entries(box.players)) {
     const p = w.players[pid]; if (!p) continue;

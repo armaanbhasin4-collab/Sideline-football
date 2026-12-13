@@ -61,6 +61,8 @@ export interface SportWorld {
   table: Record<string, TeamRec>;
   /** the user's non-conference bookings and invitations for an upcoming season */
   sched?: import('../sim/booking').SchedPlan;
+  /** head-to-head records since the save began */
+  h2h?: import('../sim/h2h').H2HBook;
   /** multi-team events in progress this season (brackets filled in as games finish) */
   events?: Record<string, { name: string; site: string; slots: Record<string, Slot> }>;
 }

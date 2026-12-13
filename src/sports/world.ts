@@ -6,6 +6,7 @@ import type { SportWorld, SportId, SGame, SGameKind, SPlayer, SProgram, SCoach, 
 import { sportSchools, sportFacts, sportTop25 } from './data';
 import { ctSpec } from './ctourney';
 import { HOOPS_EVENTS, HOOPS_NEUTRAL, BASE_EVENTS, BASE_NEUTRAL, type HoopsEvent, type BaseEvent } from '../data/marquee';
+import { recordH2H, emptyBook } from '../sim/h2h';
 import { willAccept, type Site as BookSite, type SchedPlan } from '../sim/booking';
 import { genRoster, genPlayer, genRecruit, ovrOf, HOOPS_TEMPLATE, BASE_TEMPLATE, newId } from './gen';
 import { hoopsTeam, newHoopsGame, simHoopsQuiet, type HoopsLive } from './hoops/engine';
@@ -402,6 +403,10 @@ export function recordResult(w: SportWorld, g: SGame, L: HoopsLive | BaseLive) {
   const extra = L.sport === 'hoops' ? Math.max(0, L.period - 2) : Math.max(0, L.inning - 9);
   g.status = 'final';
   const user = g.homeId === w.user.schoolId || g.awayId === w.user.schoolId;
+  recordH2H((w.h2h ??= emptyBook()), {
+    season: g.season, day: g.day, home: g.homeId, away: g.awayId, hs, as, neutral: g.neutral, name: g.name ?? g.round,
+    homeCoaches: [w.programs[g.homeId].coachId], awayCoaches: [w.programs[g.awayId].coachId], coachBook: user,
+  });
   let boxId = '';
   if (user) {
     boxId = `b${g.id}`;

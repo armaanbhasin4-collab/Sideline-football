@@ -819,3 +819,9 @@ td.b, .num.b { font-weight: 800; }
 .hbracket .podsite { font-size: 11px; font-weight: 600; color: var(--accent, #2563eb); margin-top: 4px; }
 .sportapp .ct.sel { outline: 2px solid var(--accent, #2563eb); }
 .ctb .rounds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(140px, 1fr); }
+
+/* Head to head */
+.h2h { border: 1px solid var(--line, #e5e7eb); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 8px; background: linear-gradient(180deg, #f8fbff, #fff); }
+.h2h .h2htiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; }
+.h2h .tile b.good { color: #16a34a; } .h2h .tile b.bad { color: #dc2626; }
+.h2h .h2hrows td { padding: 3px 6px; border-bottom: 1px solid #f1f5f9; }

@@ -1,3 +1,4 @@
+import { seriesLabel } from '../components/H2H';
 import { useState } from 'react';
 import { RivalryTag } from '../components/Venue';
 import { useW } from '../state';
@@ -20,7 +21,7 @@ export function CalendarScreen() {
       {show === 'future' && sid && <FutureSchedule sid={sid} />}
       {show === 'future' ? null : show === 'mine' ? <div className="card"><table><thead><tr><th>Date</th><th>Wk</th><th>Opponent</th><th>Type</th><th className="num">Result</th><th /></tr></thead><tbody>
         {games.map((g) => { const home = g.homeId === sid; const opp = home ? g.awayId : g.homeId; const r = g.result; const mine = r ? (home ? r.home : r.away) : 0, th = r ? (home ? r.away : r.home) : 0;
-          return <tr key={g.id} className={g.day === w.day ? 'me' : ''}><td>{dateLabel(g.day)}</td><td>{g.week}</td><td>{g.neutral ? 'vs ' : home ? 'vs ' : '@ '}<SchoolLink id={opp} rank /> <RivalryTag a={sid!} b={opp} /></td><td>{g.name ?? (g.confGame ? 'Conference' : 'Non-conference')}{g.neutral && g.site && g.kind === 'regular' && <div className="muted small">{g.site}</div>}</td>
+          return <tr key={g.id} className={g.day === w.day ? 'me' : ''}><td>{dateLabel(g.day)}</td><td>{g.week}</td><td>{g.neutral ? 'vs ' : home ? 'vs ' : '@ '}<SchoolLink id={opp} rank /> <RivalryTag a={sid!} b={opp} />{seriesLabel(w.h2h, sid!, opp) && <div className="muted small">{seriesLabel(w.h2h, sid!, opp)}</div>}</td><td>{g.name ?? (g.confGame ? 'Conference' : 'Non-conference')}{g.neutral && g.site && g.kind === 'regular' && <div className="muted small">{g.site}</div>}</td>
             <td className="num">{r ? <b style={{ color: mine > th ? '#16a34a' : '#dc2626' }}>{mine > th ? 'W' : 'L'} {mine}-{th}{r.ot ? ` (${r.ot}OT)` : ''}</b> : g.day < w.day ? '—' : ''}</td>
             <td>{r && <button className="small" onClick={() => go('world', `box:${r.boxId}`)}>Box</button>}</td></tr>; })}
         {games.length === 0 && <tr><td colSpan={6} className="muted">No games scheduled.</td></tr>}

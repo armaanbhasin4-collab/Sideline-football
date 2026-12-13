@@ -148,7 +148,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **104 tests pass** (27 files), including `tests/marquee.test.ts` (real 2026 neutral-site football games and rivalries on the schedule, booking and invitations, booked games landing on next season's schedule, multi-team basketball brackets, baseball showcases and series bookings), `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
+- `npm test`: **107 tests pass** (28 files), including `tests/h2h.test.ts` (school, coach-vs-school and coach-vs-coach records from both sides; football and basketball games recorded from the start of the save), `tests/marquee.test.ts` (real 2026 neutral-site football games and rivalries on the schedule, booking and invitations, booked games landing on next season's schedule, multi-team basketball brackets, baseball showcases and series bookings), `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -321,6 +321,21 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Recruiting:** a 12-player board with scholarship offers, eight official visits, weekly interest against a rival school, and commitments.
   - **Offseason:** seniors graduate and some players leave early for the NBA or MLB draft. Everyone else develops toward their potential.
   - **Program and job:** program prestige moves with results. The board sets a goal each season, so winning brings job offers and missing goals can get you fired.
+
+## Head-to-head history
+
+Every sport keeps head-to-head records that start when your save starts. No history before the save is made up, and the fast-forwarded years before a legacy start are not counted.
+
+- **Where you see it:**
+  - **Football:** the Game Day next-game card. Calendar rows show the series record ("Series 2-1 (W2)").
+  - **Basketball and baseball:** the next-game card on Home and Game Day. Schedule rows show the series record.
+- **Four records for each opponent:**
+  - Your school against theirs: every meeting, including games played before you arrived during the save.
+  - You against their school, across every job you have held.
+  - You against their head coach, wherever either of you was coaching.
+  - Their head coach against your school.
+- **Recent meetings:** the last five, with season, date, score, home/away/neutral and the game's name (for example, a bowl, the Florida–Georgia game or a conference tournament round).
+- **Coach records** count games your school or your coach played; school-vs-school records count every game in the save.
 
 ## Marquee games and non-conference scheduling
 

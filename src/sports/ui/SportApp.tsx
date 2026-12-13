@@ -11,6 +11,7 @@ import { LiveHoops } from './LiveHoops';
 import { LiveBase } from './LiveBase';
 import { saveWorld, exportWorld } from '../../store/db';
 import { Modal, Table, Bar, isLight } from '../../ui/components/common';
+import { H2HCard, seriesLabel } from '../../ui/components/H2H';
 
 const NAV: { s: SScreen; label: string; icon: string }[] = [
   { s: 'home', label: 'Home & Inbox', icon: '⌂' }, { s: 'schedule', label: 'Schedule', icon: '▦' }, { s: 'game', label: 'Game Day', icon: '◉' },
@@ -151,6 +152,8 @@ function NextGame({ g }: { g: SGame }) {
       <div><b style={{ fontSize: 18 }}><TeamName id={opp} logo={false} /></b><div className="muted small">{fmtDay(g.day)} · {where}{g.site ? ` · ${g.site}` : g.homeId !== sid ? '' : ` · ${w.schools[sid].venue}`}</div>
         <div className="small">{g.round ?? (g.conf ? 'Conference game' : 'Non-conference')}{w.schools[sid].rivals.includes(opp) ? <span className="pill bad" style={{ marginLeft: 6 }}>Rivalry</span> : null}</div>
         <div className="small">Their record {w.table[opp]?.w ?? 0}-{w.table[opp]?.l ?? 0} · team rating {teamOvr(w, opp)} vs your {teamOvr(w, sid)}</div></div></div>
+    <H2HCard book={w.h2h} me={sid} opp={opp} myCoach={w.user.coachId} oppCoach={w.programs[opp]?.coachId}
+      school={(id) => w.schools[id]?.abbr ?? id} coach={(id) => { const c = w.coaches[id]; return c ? `${c.first[0]}. ${c.last}` : 'Coach'; }} date={fmtDay} />
   </div>;
 }
 
@@ -192,7 +195,7 @@ function Schedule() {
     <table className="sched"><thead><tr><th>Date</th><th>Opponent</th><th>Type</th><th>Result</th><th></th></tr></thead><tbody>{games.map((g) => {
       const opp = g.homeId === sid ? g.awayId : g.homeId, r = g.result;
       const won = r ? (g.homeId === sid) === (r.home > r.away) : null;
-      return <tr key={g.id}><td className="small">{fmtDay(g.day)}</td><td><span className="muted small">{g.neutral ? 'vs (N)' : g.homeId === sid ? 'vs' : '@'}</span> <TeamName id={opp} /></td><td className="small">{g.round ?? (g.conf ? 'Conf' : g.name ?? 'Non-conf')}{g.neutral && g.site && g.site !== 'Holiday tournament (neutral site)' && <div className="muted">{g.site}</div>}</td>
+      return <tr key={g.id}><td className="small">{fmtDay(g.day)}</td><td><span className="muted small">{g.neutral ? 'vs (N)' : g.homeId === sid ? 'vs' : '@'}</span> <TeamName id={opp} />{seriesLabel(w.h2h, sid, opp) && <div className="muted small">{seriesLabel(w.h2h, sid, opp)}</div>}</td><td className="small">{g.round ?? (g.conf ? 'Conf' : g.name ?? 'Non-conf')}{g.neutral && g.site && g.site !== 'Holiday tournament (neutral site)' && <div className="muted">{g.site}</div>}</td>
         <td>{r ? <b className={won ? 'good' : 'bad'}>{won ? 'W' : 'L'} {Math.max(r.home, r.away)}-{Math.min(r.home, r.away)}{r.extra ? (w.sport === 'hoops' ? ' OT' : ` (${9 + r.extra})`) : ''}</b> : <span className="muted">—</span>}</td>
         <td>{r?.boxId && w.boxes[r.boxId] && <button className="small" onClick={() => openBox(r.boxId)}>Box</button>}</td></tr>; })}</tbody></table>
     {Object.values(w.events ?? {}).filter((ev) => Object.values(ev.slots).some((x) => x.a === sid || x.b === sid)).map((ev) => <p key={ev.name} className="small"><b>{ev.name}</b> · {ev.site} · {fmtDay(Math.min(...Object.values(ev.slots).map((x) => x.day)))}: every team plays {Object.values(ev.slots).length > 4 ? 'three' : 'two'} games; later matchups depend on results.</p>)}

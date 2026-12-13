@@ -87,7 +87,7 @@ export interface SchedCtx {
   lastWeek: (id: string) => number;
 }
 /** Conference pairs that must meet every year (neutral-site rivalries such as Florida–Georgia). */
-export const protectedConfPairs = (w: WorldState, conf: string) => FB_NEUTRAL.filter((r) => w.schools[r.a]?.conference === conf && w.schools[r.b]?.conference === conf).map((r) => [r.a, r.b] as [string, string]);
+export const protectedConfPairs = (w: WorldState, conf: string) => FB_NEUTRAL.filter((r) => w.schools[r.a]?.conference === conf && w.schools[r.b]?.conference === conf).map((r) => [r.a, r.b, r.week] as [string, string, number | undefined]);
 const mark = (g: GameRef, name: string, venue: string) => { g.neutral = true; g.name = name; g.site = venue; };
 
 /** The user's bookings for this season (placed right after conference games). */
@@ -151,6 +151,10 @@ export function applyNeutralRivalries(w: WorldState, season: number, games: Game
       if (!ga && !gb) { g.day += (r.week - g.week) * 7; g.week = r.week; }
       else if (ga && !gb && freeAt(others(ga), g.week, [g, ga])) { const wk = g.week; ga.day += (wk - ga.week) * 7; ga.week = wk; g.day += (r.week - wk) * 7; g.week = r.week; }
       else if (gb && !ga && freeAt(others(gb), g.week, [g, gb])) { const wk = g.week; gb.day += (wk - gb.week) * 7; gb.week = wk; g.day += (r.week - wk) * 7; g.week = r.week; }
+      else if (ga && gb && ga !== gb && freeAt([...others(ga), ...others(gb)].filter((id) => id !== r.a && id !== r.b), g.week, [g, ga, gb])) {
+        // both busy: move both of their games to the open week and the rivalry onto its weekend
+        const wk = g.week; for (const x of [ga, gb]) { x.day += (wk - x.week) * 7; x.week = wk; } g.day += (r.week - wk) * 7; g.week = r.week;
+      }
       else if (ga && ga === gb) { const wk = g.week; ga.day += (wk - ga.week) * 7; ga.week = wk; g.day += (r.week - wk) * 7; g.week = r.week; }
     }
   }
