@@ -59,6 +59,10 @@ export interface SportWorld {
   live: any | null; // HoopsLive | BaseLive while a user game is being coached
   counters: Record<string, number>; processed: Record<string, boolean>;
   table: Record<string, TeamRec>;
+  /** the user's non-conference bookings and invitations for an upcoming season */
+  sched?: import('../sim/booking').SchedPlan;
+  /** multi-team events in progress this season (brackets filled in as games finish) */
+  events?: Record<string, { name: string; site: string; slots: Record<string, Slot> }>;
 }
 export interface TeamRec { w: number; l: number; cw: number; cl: number; streak: number; last: string[] }
 
@@ -66,6 +70,8 @@ export interface TeamRec { w: number; l: number; cw: number; cl: number; streak:
 export interface Slot {
   key: string; a?: string; b?: string; seedA?: number; seedB?: number; gameId?: string; winner?: string;
   day: number; round: number; label: string; region?: string; next?: string; side?: 'a' | 'b'; site?: string;
+  /** consolation brackets: where the loser goes */
+  loserNext?: string; loserSide?: 'a' | 'b';
 }
 export interface Series { a: string; b: string; host: string; wins: Record<string, number>; games: string[]; winner?: string; days: number[]; label: string }
 /** Postseason state for both sports (fields used by one sport stay empty in the other). */

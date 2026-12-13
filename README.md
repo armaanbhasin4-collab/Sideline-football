@@ -148,7 +148,7 @@ App-style dashboard: big screen titles, rounded cards, a team stat grid (prestig
 ## Verification (run on this build)
 
 - `npx tsc --noEmit`: clean. `vite build`: succeeds (one ~610 KB JS chunk).
-- `npm test`: **99 tests pass** (26 files), including `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
+- `npm test`: **104 tests pass** (27 files), including `tests/marquee.test.ts` (real 2026 neutral-site football games and rivalries on the schedule, booking and invitations, booked games landing on next season's schedule, multi-team basketball brackets, baseball showcases and series bookings), `tests/sports.test.ts` (basketball and baseball box-score realism, a full basketball season through the 76-team field, a full baseball season through regionals, supers and Omaha, and live coaching in both sports), `tests/venue.test.ts` (noise risk, busted calls on the road and hand signals, booster-funded construction raising recruit-facing grades, rivalry upset factor), `tests/round4.test.ts` (scouting percentages and self-scouting, TV slots and the road show, contract talks and incentives, team editor and an expansion season), `tests/bracket.test.ts` (4-, 12- and 24-team FBS and 12-, 16- and 24-team FCS seasons finish with a champion; no title games at 24; NY6 rotation at 4), `tests/trophies.test.ts` (All-Americans, record books, banners, rings, senior day), `tests/challenge.test.ts`, `tests/media.test.ts`, `tests/skills.test.ts` and `tests/draft_boosters.test.ts`. Earlier suites:, including `tests/career2.test.ts` (ladder, realignment, legacy handoff) and `tests/watch_nil.test.ts` (watch mode, spectating, the watch list stop, NIL offers, development tracking) `tests/autorecruit.test.ts` (the staff land commits with no input from you), `tests/stories_stats.test.ts` (drives account for every snap and touchdown; storylines start, take decisions and resolve) `tests/pitch.test.ts` (report card, calls, visits, home visits, coordinator targets) and `tests/scout_lists.test.ts` (top-5 priorities, scouting levels and gem/bust rates, Top 10/5/3 lists, live portal).
   - **Engine (`tests/engine.acceptance.test.ts`):**
     - Score equals the sum of scoring plays and the quarter line.
     - Downs, distance, ball position and clock stay legal.
@@ -322,12 +322,50 @@ Pick **Football, Basketball or Baseball** at the top of the new-career screen. E
   - **Offseason:** seniors graduate and some players leave early for the NBA or MLB draft. Everyone else develops toward their potential.
   - **Program and job:** program prestige moves with results. The board sets a goal each season, so winning brings job offers and missing goals can get you fired.
 
+## Marquee games and non-conference scheduling
+
+All three sports have real neutral-site events and let a head coach build the non-conference schedule.
+
+- **Your schedule:**
+  - **Football:** Calendar → Future schedule. Basketball and baseball: the Schedule screen.
+  - **What you book:** next season's non-conference games: home, away or neutral (baseball books three-game weekend series).
+  - **Will they sign?** Each opponent answers by prestige: anyone takes a home game at your place, a much stronger program won't come to you, and neutral sites work for programs at a similar level. You see the likely answer before you offer.
+  - **Who fills the rest:** open slots go to the athletic department. Protected non-conference rivals (Georgia–Georgia Tech) stay on.
+  - **Conference schedules:** opponents and dates are drawn fresh every season.
+- **Invitations:**
+  - Each season, event organizers invite programs at or above their level. Accept or decline from the same screen.
+  - Games your school is already under contract for (for example, Pitt–Wisconsin in Dublin in 2027) are added and locked.
+- **Football events:**
+  - Aflac Kickoff Game (Mercedes-Benz Stadium; Auburn–Baylor in 2026).
+  - Aer Lingus Classic in Dublin (TCU–North Carolina in 2026, Pitt–Wisconsin in 2027).
+  - Vegas Kickoff Classic (Miami–Utah in 2027) and Texas Kickoff (LSU–Houston in 2027).
+  - Duke's Mayo Classic (West Virginia–Virginia in 2026, Notre Dame–Wake Forest in 2027).
+  - Notre Dame's Shamrock Series, the AT&T Stadium opener (Oklahoma–SMU in 2027) and the Cricket MEAC/SWAC Challenge.
+- **Football neutral-site rivalries:**
+  - Florida–Georgia: Atlanta in 2026, Tampa in 2027, then back to Jacksonville. It is kept on the SEC schedule every year near its traditional weekend.
+  - Red River at the Cotton Bowl, and Army–Navy (MetLife Stadium in 2026, Philadelphia in 2027).
+  - The Bayou, State Fair, Magic City, Florida and Southern Heritage Classics.
+- **Basketball events (2026-27):**
+  - Champions Classic (United Center) and the CBS Sports Classic and Jimmy V Classic (Madison Square Garden).
+  - Hall of Fame Series in Las Vegas.
+  - Multi-team events: Maui, Battle 4 Atlantis, Players Era and Baha Mar. Each has full championship and consolation brackets, so every team plays every day.
+  - Neutral-site rivalries such as the Kansas–Missouri Border Showdown in Kansas City and Indiana–Kentucky at Lucas Oil Stadium.
+- **Baseball events (2027):**
+  - Shriners Children's College Showdown and both Amegy Bank College Baseball Series weekends at Globe Life Field.
+  - The Round Rock, Frisco, Jax, Orlando, Las Vegas and BRUCE BOLT classics.
+  - Neutral-site rivalries:
+    - Florida–FSU in Jacksonville.
+    - Georgia–Georgia Tech at Truist Park.
+    - The Governor's Cup at Trustmark Park.
+    - Clemson–South Carolina's Palmetto Series, with the middle game at a neutral park.
+
 ## Known limitations
 
 - **Basketball and baseball:**
   - **Engines:** separate, simpler models than football's play-by-play: possessions in basketball, pitches in live baseball and plate appearances in background games. They are tuned to aggregate college numbers (about 72 points a team on 43% shooting; about 5.7 runs a team, a .298 average and a 19% strikeout rate), not to real team data.
   - **Not included:** transfer portal, NIL, staff hiring, facilities, NIT or CBI, conference-tournament double elimination (conference tournaments are single elimination), or bullpen fatigue between games.
   - **Bracket rules:** the committee's same-conference and geography rules are simplified.
+  - **Marquee events:** after the announced years, fields are invited by prestige, and some details (such as the Navy–Notre Dame site rotation) are estimates.
   - **Conference tournaments:** baseball formats with complex hybrid stages (such as the Big Ten's double-elimination stage feeding a single-elimination bracket) are simplified to single elimination with byes or to double-elimination pools.
   - **Sites:** the basketball sites are the announced 2027 sites in every season, including later ones. Baseball regionals and supers are on campus, and the College World Series is in Omaha.
   - **Data:** program prestige, colors and venue capacities are estimates. Baseball tournament dates other than opening day and Omaha follow the 2026 pattern.

@@ -37,6 +37,7 @@ import { scoutAfterGame, selfScout, scoutReport } from './scout';
 import { COVERAGES } from './engine/playbook';
 import { crowdLevel, liveNoise, aiComms, rivalryForm, venueWeekly, aiOffseasonBuild } from './venue';
 const COVERAGE_NAME = (k: string) => COVERAGES[k]?.name ?? k;
+import { refreshInvites } from './marquee';
 import { cfpReveal, heismanFinalists, awardsShow, heismanCeremony, addCeremony } from './honors';
 
 export function rulesetFor(w: WorldState): Ruleset {
@@ -60,6 +61,7 @@ export function startSeason(w: WorldState) {
   const r = rulesetFor(w);
   withRng(w, (rng) => {
     for (const g of generateSchedule(w, r, rng)) w.games[g.id] = g;
+    refreshInvites(w, rng);
     for (const pr of Object.values(w.programs)) {
       const starters = pr.roster.map((id) => w.players[id]).filter(Boolean).sort((a, b) => ovr(b) - ovr(a)).slice(0, 24);
       const avg = starters.reduce((a, p) => a + ovr(p), 0) / Math.max(1, starters.length);

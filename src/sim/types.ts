@@ -234,6 +234,8 @@ export interface WorldState {
   honors?: SeasonHonors; // absent in saves from before rankings reveals
   realignment?: { pending: RealignMove[]; history: RealignMove[] };
   fastSim?: boolean; // fast-forwarding history: quick results, no user
+  /** the user's non-conference bookings and marquee invitations for an upcoming season */
+  sched?: import('./booking').SchedPlan;
 }
 export interface RealignMove { schoolId: string; from: string; to: string; fromSub: Subdivision; toSub: Subdivision; announced: number; effective: number; kind: 'reclassify' | 'power' | 'custom' }
 

@@ -2,7 +2,8 @@ import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import type { SportWorld, SBox, SPlayer, Slot, DoubleElim, Series, SGame } from '../types';
 import { SPORT_LABEL } from '../types';
 import { SportCtx, useS, TeamLogo, TeamName, pct, letter, type SScreen } from './ctx';
-import { runDay, userGameToday, startLive, simGame, userSchedule, nextUserGame, standingsFor, netRanks, rank, power, teamOvr, rosterOf, expectation, seasonSummary, startNextSeason, acceptOffer, openSlots, weeklyPoints, recruitFit, visitRecruit, rotationOf, teamFor, leaders, fmtDay, calendar } from '../world';
+import { runDay, userGameToday, startLive, simGame, userSchedule, nextUserGame, standingsFor, netRanks, rank, power, teamOvr, rosterOf, expectation, seasonSummary, startNextSeason, acceptOffer, openSlots, weeklyPoints, recruitFit, visitRecruit, rotationOf, teamFor, leaders, fmtDay, calendar, sportBookingSeason, sportSlots, sportBookingCheck, sportBook, sportCancel, sportAcceptInvite, sportDeclineInvite } from '../world';
+import type { Site as BookSite } from '../../sim/booking';
 import { ovrOf } from '../gen';
 import { HOOPS_LABEL } from '../hoops/engine';
 import { BASE_LABEL, PITCHES, FIELD_POS, autoOrder, baseOvr } from '../base/engine';
@@ -187,13 +188,41 @@ function Schedule() {
   const { w, openBox } = useS();
   const sid = w.user.schoolId;
   const games = userSchedule(w);
-  return <div className="card"><h3>{w.schools[sid].name} schedule</h3>
+  return <><div className="card"><h3>{w.schools[sid].name} schedule</h3>
     <table className="sched"><thead><tr><th>Date</th><th>Opponent</th><th>Type</th><th>Result</th><th></th></tr></thead><tbody>{games.map((g) => {
       const opp = g.homeId === sid ? g.awayId : g.homeId, r = g.result;
       const won = r ? (g.homeId === sid) === (r.home > r.away) : null;
-      return <tr key={g.id}><td className="small">{fmtDay(g.day)}</td><td><span className="muted small">{g.neutral ? 'vs (N)' : g.homeId === sid ? 'vs' : '@'}</span> <TeamName id={opp} /></td><td className="small">{g.round ?? (g.conf ? 'Conf' : g.name ?? 'Non-conf')}</td>
+      return <tr key={g.id}><td className="small">{fmtDay(g.day)}</td><td><span className="muted small">{g.neutral ? 'vs (N)' : g.homeId === sid ? 'vs' : '@'}</span> <TeamName id={opp} /></td><td className="small">{g.round ?? (g.conf ? 'Conf' : g.name ?? 'Non-conf')}{g.neutral && g.site && g.site !== 'Holiday tournament (neutral site)' && <div className="muted">{g.site}</div>}</td>
         <td>{r ? <b className={won ? 'good' : 'bad'}>{won ? 'W' : 'L'} {Math.max(r.home, r.away)}-{Math.min(r.home, r.away)}{r.extra ? (w.sport === 'hoops' ? ' OT' : ` (${9 + r.extra})`) : ''}</b> : <span className="muted">—</span>}</td>
-        <td>{r?.boxId && w.boxes[r.boxId] && <button className="small" onClick={() => openBox(r.boxId)}>Box</button>}</td></tr>; })}</tbody></table></div>;
+        <td>{r?.boxId && w.boxes[r.boxId] && <button className="small" onClick={() => openBox(r.boxId)}>Box</button>}</td></tr>; })}</tbody></table>
+    {Object.values(w.events ?? {}).filter((ev) => Object.values(ev.slots).some((x) => x.a === sid || x.b === sid)).map((ev) => <p key={ev.name} className="small"><b>{ev.name}</b> · {ev.site} · {fmtDay(Math.min(...Object.values(ev.slots).map((x) => x.day)))}: every team plays {Object.values(ev.slots).length > 4 ? 'three' : 'two'} games; later matchups depend on results.</p>)}
+    </div>
+    <FutureSchedule />
+  </>;
+}
+function FutureSchedule() {
+  const { w, bump, toast } = useS();
+  const sid = w.user.schoolId, season = sportBookingSeason(w);
+  const plan = w.sched?.season === season ? w.sched : { season, picks: [] as NonNullable<SportWorld['sched']>['picks'], invites: [] as NonNullable<SportWorld['sched']>['invites'] };
+  const [opp, setOpp] = useState(''); const [site, setSite] = useState<BookSite>('home'); const [q, setQ] = useState('');
+  const me = w.schools[sid];
+  const opts = Object.values(w.schools).filter((o) => o.id !== sid && o.conf !== me.conf && (!q || o.name.toLowerCase().includes(q.toLowerCase()))).sort((a, b) => w.programs[b.id].prestige - w.programs[a.id].prestige).slice(0, 60);
+  const check = opp ? sportBookingCheck(w, opp, site) : null;
+  const label = w.sport === 'hoops' ? `${season - 1}-${String(season).slice(2)}` : String(season);
+  const say = (m: string) => { toast(m); bump(); };
+  return <div className="card" style={{ marginTop: 14 }}><h3>{label} non-conference scheduling</h3>
+    <p className="muted small">Conference opponents and dates are drawn fresh each season. You choose up to {sportSlots(w)} non-conference {w.sport === 'hoops' ? 'games' : 'weekend series'}, plus any marquee invitations; the athletic department fills the rest.</p>
+    <table><tbody>{plan.picks.map((p, i) => <tr key={i}><td>{p.event ? <b>{p.venue}</b> : p.site === 'away' ? '@' : 'vs'} {p.opp ? <TeamName id={p.opp} /> : <span className="muted">field to be announced</span>}</td><td className="small">{p.event ? 'Marquee event' : p.site === 'home' ? 'Home' : p.site === 'away' ? 'Away' : 'Neutral'}{p.contract ? ' · contract' : ''}</td><td>{!p.contract && <button className="small" onClick={() => { sportCancel(w, i); say('Cancelled.'); }}>Cancel</button>}</td></tr>)}
+      {Array.from({ length: Math.max(0, sportSlots(w) - plan.picks.length) }, (_, i) => <tr key={`o${i}`}><td className="muted" colSpan={3}>Open slot</td></tr>)}</tbody></table>
+    {plan.invites.length > 0 && <><b>Invitations</b>{plan.invites.map((inv, i) => <div key={i} className="row" style={{ gap: 8, margin: '6px 0' }}><b>{inv.name}</b><span className="muted small">{inv.venue}</span>{inv.opp && <span>vs <TeamName id={inv.opp} /></span>}<span className="grow" /><button className="small primary" onClick={() => say(sportAcceptInvite(w, i))}>Accept</button><button className="small" onClick={() => { sportDeclineInvite(w, i); say('Declined.'); }}>Decline</button></div>)}</>}
+    <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+      <input placeholder="Search schools…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <select value={opp} onChange={(e) => setOpp(e.target.value)}><option value="">Choose an opponent</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.name} ({w.confs[o.conf]?.short}, prestige {Math.round(w.programs[o.id].prestige)})</option>)}</select>
+      <select value={site} onChange={(e) => setSite(e.target.value as BookSite)}><option value="home">Home</option><option value="away">Away</option>{w.sport === 'hoops' && <option value="neutral">Neutral site</option>}</select>
+      <button className="primary" disabled={!opp || plan.picks.length >= sportSlots(w)} onClick={() => { say(sportBook(w, opp, site)); setOpp(''); }}>Offer contract</button>
+    </div>
+    {check && <p className="small" style={{ color: check.ok ? '#16a34a' : '#dc2626' }}>{check.ok ? 'Likely yes: ' : 'Likely no: '}{check.why}</p>}
+  </div>;
 }
 
 // ---------------------------------------------------------------- Box scores

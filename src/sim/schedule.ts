@@ -2,7 +2,8 @@
 import type { GameRef, WorldState, SchoolInfo } from './types';
 import { Rng } from './rng';
 import type { Ruleset } from '../data/ruleset2026';
-import { nextId } from './world';
+import { nextId, userSchool } from './world';
+import { placeUserPicks, placeMarquee, applyNeutralRivalries, protectedConfPairs, type SchedCtx } from './marquee';
 
 export const weekDay = (r: Ruleset, week: number) => r.calendar.week1Day + (week - 1) * 7;
 
@@ -45,6 +46,7 @@ export function generateSchedule(w: WorldState, r: Ruleset, rng: Rng): GameRef[]
     played.add(key(home, away));
     const sh = w.schools[home], sa = w.schools[away];
     if (sh.subdivision !== sa.subdivision) { const f = sh.subdivision === 'FBS' ? home : away; fcsOpp.set(f, fcsOpp.get(f)! + 1); }
+    return g;
   };
   // conference games
   for (const conf of Object.values(w.conferences)) {
@@ -52,9 +54,18 @@ export function generateSchedule(w: WorldState, r: Ruleset, rng: Rng): GameRef[]
     const teams = rng.shuffle(Object.values(w.schools).filter((s) => s.conference === conf.id).map((s) => s.id));
     if (teams.length < 2) continue;
     const sample = w.schools[teams[0]];
-    const rounds = rng.shuffle(circleRounds(teams));
     const odd = teams.length % 2 === 1;
-    const nRounds = Math.min(rounds.length, conf.confGames + (odd ? 1 : 0));
+    const all = circleRounds(teams);
+    const nRounds = Math.min(all.length, conf.confGames + (odd ? 1 : 0));
+    // a fresh draw each season, keeping neutral-site rivalries (Florida–Georgia, Red River) on the schedule
+    const prot = protectedConfPairs(w, conf.id);
+    let rounds = rng.shuffle([...all]), best = -1;
+    for (let t = 0; t < 80 && prot.length; t++) {
+      const cand = rng.shuffle([...all]);
+      const has = prot.filter(([a, b]) => cand.slice(0, nRounds).some((rd) => rd.some(([h, x]) => (h === a && x === b) || (h === b && x === a)))).length;
+      if (has > best) { best = has; rounds = cand; }
+      if (has === prot.length) break;
+    }
     const fw = firstWeek(sample), lw = lastWeek(sample);
     // conference play occupies the back of the season, leaving early weeks for non-conference games
     const available = [] as number[];
@@ -70,6 +81,14 @@ export function generateSchedule(w: WorldState, r: Ruleset, rng: Rng): GameRef[]
       }
     }
   }
+  // the user's bookings, then marquee neutral-site games
+  const sid = w.fastSim ? null : userSchool(w);
+  const ctx: SchedCtx = {
+    add, free: (id, wk) => !busy.get(id)!.has(wk), room: (id) => count.get(id)! < target(w.schools[id]),
+    played: (a, b) => played.has(key(a, b)), lastWeek: (id) => lastWeek(w.schools[id]),
+  };
+  placeUserPicks(w, season, sid, ctx, rng);
+  placeMarquee(w, season, sid, ctx, rng);
   // protected non-conference rivalries first
   for (const s of Object.values(w.schools)) {
     for (const rid of s.rivals) {
@@ -156,6 +175,7 @@ export function generateSchedule(w: WorldState, r: Ruleset, rng: Rng): GameRef[]
       if (opp) add(id, opp, wk, false);
     }
   }
+  applyNeutralRivalries(w, season, games);
   return games;
 }
 

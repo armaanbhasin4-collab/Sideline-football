@@ -5,6 +5,8 @@ import { dayOf, dateLabel } from '../data/ruleset2026';
 import type { SportWorld, SportId, SGame, SGameKind, SPlayer, SProgram, SCoach, Slot, Series, DoubleElim, TeamRec, SBox, Recruit } from './types';
 import { sportSchools, sportFacts, sportTop25 } from './data';
 import { ctSpec } from './ctourney';
+import { HOOPS_EVENTS, HOOPS_NEUTRAL, BASE_EVENTS, BASE_NEUTRAL, type HoopsEvent, type BaseEvent } from '../data/marquee';
+import { willAccept, type Site as BookSite, type SchedPlan } from '../sim/booking';
 import { genRoster, genPlayer, genRecruit, ovrOf, HOOPS_TEMPLATE, BASE_TEMPLATE, newId } from './gen';
 import { hoopsTeam, newHoopsGame, simHoopsQuiet, type HoopsLive } from './hoops/engine';
 import { baseTeam, newBaseGame, simBaseQuiet, baseOvr, type BaseLive } from './base/engine';
@@ -111,8 +113,8 @@ function roundRobin(ids: string[], rng: Rng): [string, string][][] {
 const dist = (w: SportWorld, a: string, b: string) => { const A = w.schools[a], B = w.schools[b]; return Math.hypot(A.lat - B.lat, (A.lon - B.lon) * 0.8); };
 
 /** Pair every team once for a non-conference date: nearby, similar-level opponents when possible. */
-function pairNonConf(w: SportWorld, rng: Rng, played: Set<string>, nearby: boolean): [string, string][] {
-  const ids = rng.shuffle(Object.keys(w.programs));
+function pairNonConf(w: SportWorld, rng: Rng, played: Set<string>, nearby: boolean, skip?: Set<string>): [string, string][] {
+  const ids = rng.shuffle(Object.keys(w.programs).filter((id) => !skip?.has(id)));
   const used = new Set<string>(), out: [string, string][] = [];
   for (const a of ids) {
     if (used.has(a)) continue;
@@ -137,11 +139,47 @@ export function buildSchedule(w: SportWorld) {
   const byConf: Record<string, string[]> = {};
   for (const s of Object.values(w.schools)) (byConf[s.conf] ??= []).push(s.id);
   const played = new Set<string>();
+  const busy: Record<number, Set<string>> = {};
+  const B = (d: number) => (busy[d] ??= new Set());
+  const met = (a: string, b: string) => { played.add(`${a}|${b}`); played.add(`${b}|${a}`); };
+  const plan = w.sched?.season === season ? w.sched : undefined;
+  const sid = w.user.schoolId;
+  w.events = {};
   if (w.sport === 'hoops') {
     const cal = calendar('hoops', season) as ReturnType<typeof calendar> & { nonconf: number[]; neutral: number[]; confRounds: number[] };
+    // marquee events and neutral-site rivalries first
+    for (const ev of HOOPS_EVENTS) {
+      const day0 = dayOf(season - 1, ev.date[0], ev.date[1]);
+      const days = ev.kind === 'mte' ? (ev.size === 8 ? [day0, day0 + 1, day0 + 2] : [day0, day0 + 1]) : [day0];
+      const teams = eventField(w, ev, season, rng, plan).filter((id) => days.every((d) => !B(d).has(id)));
+      const site = `${ev.venue}, ${ev.city}`;
+      if (ev.kind === 'pair') {
+        for (let i = 0; i + 1 < teams.length; i += 2) { addGame(w, season, day0, teams[i], teams[i + 1], 'regular', { neutral: true, site, name: ev.name }); B(day0).add(teams[i]).add(teams[i + 1]); met(teams[i], teams[i + 1]); }
+      } else if (teams.length >= 4) {
+        const field = teams.slice(0, teams.length >= 8 ? 8 : 4).sort((a, b) => power(w, b) - power(w, a));
+        w.events[ev.id] = { name: ev.name, site, slots: mteSlots(ev, field, days) };
+        for (const d of days) for (const id of field) B(d).add(id);
+      }
+    }
+    for (const r of HOOPS_NEUTRAL) {
+      if (r.seasons && !r.seasons.includes(season)) continue;
+      if (!w.programs[r.a] || !w.programs[r.b] || !r.date) continue;
+      const d = dayOf(season - 1, r.date[0], r.date[1]);
+      if (B(d).has(r.a) || B(d).has(r.b)) continue;
+      addGame(w, season, d, r.a, r.b, 'regular', { neutral: true, site: `${r.venue}, ${r.city}`, name: r.name }); B(d).add(r.a).add(r.b); met(r.a, r.b);
+    }
+    // the user's bookings on open non-conference dates
+    const open = rng.shuffle(cal.nonconf.filter((d) => !cal.neutral.includes(d)));
+    for (const pk of plan?.picks ?? []) {
+      if (pk.event || !w.programs[pk.opp] || played.has(`${sid}|${pk.opp}`)) continue;
+      const d = open.find((x) => !B(x).has(sid) && !B(x).has(pk.opp)); if (d === undefined) continue;
+      const home = pk.site === 'away' ? pk.opp : sid;
+      addGame(w, season, d, home, home === sid ? pk.opp : sid, 'regular', pk.site === 'neutral' ? { neutral: true, site: pk.venue ?? 'Neutral site' } : {});
+      B(d).add(sid).add(pk.opp); met(sid, pk.opp);
+    }
     for (const d of cal.nonconf) {
       const neutral = cal.neutral.includes(d);
-      for (const [h, a] of pairNonConf(w, rng, played, false)) addGame(w, season, d, h, a, 'regular', neutral ? { neutral: true, site: 'Holiday tournament (neutral site)' } : {});
+      for (const [h, a] of pairNonConf(w, rng, played, false, B(d))) addGame(w, season, d, h, a, 'regular', neutral ? { neutral: true, site: 'Holiday tournament (neutral site)' } : {});
     }
     for (const ids of Object.values(byConf)) {
       const single = roundRobin(ids, rng);
@@ -150,18 +188,149 @@ export function buildSchedule(w: SportWorld) {
     }
   } else {
     const cal = calendar('base', season) as any;
+    const wk = (k: number) => [0, 1, 2].map((d) => cal.weekends[k] + d);
+    const freeWk = (k: number, ...ids: string[]) => wk(k).every((d) => ids.every((id) => !B(d).has(id)));
+    const take = (k: number, ...ids: string[]) => { for (const d of wk(k)) for (const id of ids) B(d).add(id); };
+    // showcase weekends at MLB and minor-league parks
+    for (const ev of BASE_EVENTS) {
+      const teams = eventField(w, ev, season, rng, plan).filter((id) => freeWk(ev.weekend, id));
+      const field = teams.slice(0, ev.size >= 6 && teams.length >= 6 ? 6 : 4);
+      if (field.length < 4) continue;
+      take(ev.weekend, ...field);
+      const rr = roundRobin(field, rng).slice(0, 3);
+      rr.forEach((r, i) => { for (const [h, a] of r) { addGame(w, season, cal.weekends[ev.weekend] + i, h, a, 'regular', { neutral: true, site: `${ev.venue}, ${ev.city}`, name: ev.name }); met(h, a); } });
+    }
+    // neutral-site rivalries: a midweek game at a pro park, or a series with the middle game there
+    for (const r of BASE_NEUTRAL) {
+      if (!w.programs[r.a] || !w.programs[r.b] || !r.date) continue;
+      const target = dayOf(season, r.date[0], r.date[1]);
+      const [venue, city] = r.venues?.[season] ?? [r.venue, r.city];
+      if ((r.games ?? 1) >= 3) {
+        const k = [0, 1, 2, 3].sort((x, y) => Math.abs(cal.weekends[x] - target) - Math.abs(cal.weekends[y] - target)).find((x) => freeWk(x, r.a, r.b));
+        if (k === undefined) continue;
+        take(k, r.a, r.b); met(r.a, r.b);
+        addGame(w, season, cal.weekends[k], r.a, r.b, 'regular', { name: r.name });
+        addGame(w, season, cal.weekends[k] + 1, r.b, r.a, 'regular', { neutral: true, site: `${venue}, ${city}`, name: r.name });
+        addGame(w, season, cal.weekends[k] + 2, r.b, r.a, 'regular', { name: r.name });
+      } else {
+        const d = (cal.midweek as number[]).slice().sort((x, y) => Math.abs(x - target) - Math.abs(y - target))[0];
+        if (B(d).has(r.a) || B(d).has(r.b)) continue;
+        addGame(w, season, d, r.a, r.b, 'regular', { neutral: true, site: `${venue}, ${city}`, name: r.name }); B(d).add(r.a).add(r.b);
+      }
+    }
+    // the user's series bookings
+    for (const pk of plan?.picks ?? []) {
+      if (pk.event || !w.programs[pk.opp] || played.has(`${sid}|${pk.opp}`)) continue;
+      const k = rng.shuffle([0, 1, 2, 3]).find((x) => freeWk(x, sid, pk.opp)); if (k === undefined) continue;
+      take(k, sid, pk.opp); met(sid, pk.opp);
+      const home = pk.site === 'away' ? pk.opp : sid;
+      for (let d = 0; d < 3; d++) addGame(w, season, cal.weekends[k] + d, home, home === sid ? pk.opp : sid, 'regular', { name: 'Series' });
+    }
     // four non-conference weekend series, then ten conference weekends
-    for (let k = 0; k < 4; k++) for (const [h, a] of pairNonConf(w, rng, played, false)) for (let d = 0; d < 3; d++) addGame(w, season, cal.weekends[k] + d, h, a, 'regular', { name: `Series` });
+    for (let k = 0; k < 4; k++) for (const [h, a] of pairNonConf(w, rng, played, false, B(cal.weekends[k]))) for (let d = 0; d < 3; d++) addGame(w, season, cal.weekends[k] + d, h, a, 'regular', { name: `Series` });
     for (const ids of Object.values(byConf)) {
       const single = roundRobin(ids, rng);
       let rounds = single; while (rounds.length < 10) rounds = [...rounds, ...single.map((r) => r.map(([h, a]) => [a, h] as [string, string]))];
       rounds.slice(0, 10).forEach((r, i) => { for (const [h, a] of r) for (let d = 0; d < 3; d++) addGame(w, season, cal.weekends[4 + i] + d, h, a, 'regular', { conf: true }); });
     }
     // midweek games against nearby schools
-    for (const d of cal.midweek) for (const [h, a] of pairNonConf(w, rng, new Set(), true)) addGame(w, season, d, h, a, 'regular', { name: 'Midweek' });
+    for (const d of cal.midweek) for (const [h, a] of pairNonConf(w, rng, new Set(), true, B(d))) addGame(w, season, d, h, a, 'regular', { name: 'Midweek' });
   }
   w.rng = rng.state;
   for (const id of Object.keys(w.programs)) w.table[id] = { w: 0, l: 0, cw: 0, cl: 0, streak: 0, last: [] };
+  refreshSportInvites(w);
+}
+
+// ---------------------------------------------------------------- marquee events and the user's bookings
+/** The teams in an event this season: the announced field, a returning pool, or invited programs. */
+function eventField(w: SportWorld, ev: HoopsEvent | BaseEvent, season: number, rng: Rng, plan?: SchedPlan): string[] {
+  const sid = w.user.schoolId;
+  const fixed = ev.teams[season];
+  if (fixed) return fixed.filter((id) => w.programs[id]);
+  const size = 'kind' in ev ? (ev.kind === 'pair' ? ev.size * 2 : ev.size) : ev.size;
+  const mine = plan?.picks.find((p) => p.event === ev.id);
+  const pool = 'pool' in ev && ev.pool ? ev.pool.filter((id) => w.programs[id]) : null;
+  if (pool && pool.length === 4) { const k = season % 3; return [[0, 1, 2, 3], [0, 2, 1, 3], [0, 3, 1, 2]][k].map((i) => pool[i]); }
+  const out: string[] = [];
+  if (mine) { out.push(sid); if (mine.opp) out.push(mine.opp); }
+  const cands = rng.shuffle(Object.keys(w.programs).filter((id) => id !== sid && !out.includes(id) && w.programs[id].prestige >= ev.minPrestige - 8)).sort((a, b) => w.programs[b].prestige - w.programs[a].prestige).slice(0, size * 3);
+  for (const id of rng.shuffle(cands)) { if (out.length >= size) break; out.push(id); }
+  return out;
+}
+/** Bracket for a multi-team event: every team plays every day (championship and consolation sides). */
+function mteSlots(ev: HoopsEvent, t: string[], days: number[]): Record<string, Slot> {
+  const id = ev.id, S: Record<string, Slot> = {};
+  const mk = (key: string, day: number, round: number, label: string, x: Partial<Slot> = {}) => (S[key] = { key, day, round, label: `${ev.name}: ${label}`, ...x });
+  if (t.length === 4) {
+    mk(`${id}-0-0`, days[0], 0, 'semifinal', { a: t[0], b: t[3], seedA: 1, seedB: 4, next: `${id}-1-0`, side: 'a', loserNext: `${id}-1-1`, loserSide: 'a' });
+    mk(`${id}-0-1`, days[0], 0, 'semifinal', { a: t[1], b: t[2], seedA: 2, seedB: 3, next: `${id}-1-0`, side: 'b', loserNext: `${id}-1-1`, loserSide: 'b' });
+    mk(`${id}-1-0`, days[1], 1, 'championship'); mk(`${id}-1-1`, days[1], 1, 'third place');
+    return S;
+  }
+  const qf: [number, number][] = [[0, 7], [3, 4], [1, 6], [2, 5]];
+  qf.forEach(([a, b], i) => mk(`${id}-0-${i}`, days[0], 0, 'quarterfinal', { a: t[a], b: t[b], seedA: a + 1, seedB: b + 1, next: `${id}-1-${i >> 1}`, side: i % 2 ? 'b' : 'a', loserNext: `${id}-c-${i >> 1}`, loserSide: i % 2 ? 'b' : 'a' }));
+  for (const i of [0, 1]) {
+    mk(`${id}-1-${i}`, days[1], 1, 'semifinal', { next: `${id}-2-0`, side: i ? 'b' : 'a', loserNext: `${id}-2-1`, loserSide: i ? 'b' : 'a' });
+    mk(`${id}-c-${i}`, days[1], 1, 'consolation', { next: `${id}-2-2`, side: i ? 'b' : 'a', loserNext: `${id}-2-3`, loserSide: i ? 'b' : 'a' });
+  }
+  mk(`${id}-2-0`, days[2], 2, 'championship'); mk(`${id}-2-1`, days[2], 2, 'third place'); mk(`${id}-2-2`, days[2], 2, 'fifth place'); mk(`${id}-2-3`, days[2], 2, 'seventh place');
+  return S;
+}
+function tickEvents(w: SportWorld): boolean {
+  let changed = false;
+  for (const ev of Object.values(w.events ?? {})) changed = tickSlots(w, ev.slots, 'regular', (s) => ({ home: s.a!, away: s.b!, neutral: true, site: ev.site })) || changed;
+  return changed;
+}
+export const sportEvents = () => (/** for the UI */ { hoops: HOOPS_EVENTS, base: BASE_EVENTS });
+export const sportBookingSeason = (w: SportWorld) => w.season + 1;
+export const sportSlots = (w: SportWorld) => (w.sport === 'hoops' ? 6 : 4);
+const splan = (w: SportWorld): SchedPlan => { const season = sportBookingSeason(w); if (!w.sched || w.sched.season !== season) w.sched = { season, picks: [], invites: [] }; return w.sched; };
+export function sportBookingCheck(w: SportWorld, opp: string, site: BookSite) {
+  const sid = w.user.schoolId;
+  if (w.schools[opp].conf === w.schools[sid].conf) return { ok: false, why: 'Conference opponents are already on the schedule.' };
+  if (w.sport === 'base' && site === 'neutral') return { ok: false, why: 'Neutral-site baseball weekends are organized events; accept an invitation instead.' };
+  return willAccept(w.programs[sid].prestige, w.programs[opp].prestige, site);
+}
+export function sportBook(w: SportWorld, opp: string, site: BookSite): string {
+  const p = splan(w);
+  if (p.picks.length >= sportSlots(w)) return 'Your non-conference slate is full. Cancel one first.';
+  if (p.picks.some((x) => x.opp === opp)) return `${w.schools[opp].name} is already booked.`;
+  const c = sportBookingCheck(w, opp, site);
+  if (!c.ok) return `${w.schools[opp].name} declined: ${c.why}`;
+  p.picks.push({ opp, site });
+  return `Booked for ${w.sport === 'hoops' ? `${p.season - 1}-${String(p.season).slice(2)}` : p.season}: ${site === 'away' ? 'at' : 'vs'} ${w.schools[opp].name}${w.sport === 'base' ? ' (three-game series)' : ''}.`;
+}
+export function sportCancel(w: SportWorld, i: number) { const p = w.sched; if (p && !p.picks[i]?.contract) p.picks.splice(i, 1); }
+export function sportAcceptInvite(w: SportWorld, i: number): string {
+  const p = w.sched; const inv = p?.invites[i]; if (!p || !inv) return '';
+  if (p.picks.length >= sportSlots(w)) return 'Your non-conference slate is full. Cancel one first.';
+  p.picks.push({ opp: inv.opp, site: 'neutral', event: inv.event, venue: inv.venue }); p.invites.splice(i, 1);
+  return `You're in the ${inv.name} at ${inv.venue}.`;
+}
+export function sportDeclineInvite(w: SportWorld, i: number) { w.sched?.invites.splice(i, 1); }
+/** After a schedule is drawn: contracts and invitations for next season. */
+function refreshSportInvites(w: SportWorld) {
+  const sid = w.user.schoolId, season = w.season + 1, p = splan(w);
+  const events: (HoopsEvent | BaseEvent)[] = w.sport === 'hoops' ? HOOPS_EVENTS : BASE_EVENTS;
+  for (const ev of events) {
+    const t = ev.teams[season]; if (!t || !t.includes(sid) || p.picks.some((x) => x.event === ev.id)) continue;
+    const i = t.indexOf(sid), partner = 'kind' in ev && ev.kind === 'pair' ? t[i % 2 ? i - 1 : i + 1] ?? '' : '';
+    p.picks.push({ opp: partner, site: 'neutral', event: ev.id, venue: `${ev.venue}, ${ev.city}`, contract: true });
+  }
+  if (p.invites.length) return;
+  const me = w.programs[sid].prestige;
+  const rng = rngOf(w);
+  const open = events.filter((ev) => !ev.teams[season] && !('pool' in ev && ev.pool) && me >= ev.minPrestige - 6 && !p.picks.some((x) => x.event === ev.id));
+  for (const ev of rng.shuffle(open).slice(0, 2)) {
+    let opp = '';
+    if ('kind' in ev && ev.kind === 'pair') {
+      const pool = Object.keys(w.programs).filter((id) => id !== sid && w.schools[id].conf !== w.schools[sid].conf && Math.abs(w.programs[id].prestige - me) <= 15 && w.programs[id].prestige >= ev.minPrestige - 6);
+      if (!pool.length) continue; opp = pool[rng.int(0, pool.length - 1)];
+    }
+    p.invites.push({ event: ev.id, name: ev.name, venue: `${ev.venue}, ${ev.city}`, opp });
+  }
+  w.rng = rng.state;
+  if (p.invites.length) inbox(w, 'Athletic Director', 'Marquee event invitations', p.invites.map((x) => `${x.name} at ${x.venue}${x.opp ? ` vs ${w.schools[x.opp].name}` : ''}.`).join(' ') + ' Accept or decline on the Schedule screen.');
 }
 
 // ---------------------------------------------------------------- playing a game
@@ -316,7 +485,11 @@ function tickSlots(w: SportWorld, slots: Record<string, Slot>, kind: SGameKind, 
   for (const s of Object.values(slots)) {
     if (s.gameId && !s.winner) {
       const g = w.games[s.gameId];
-      if (g.status === 'final') { const win = g.result!.home > g.result!.away ? g.homeId : g.awayId; advanceSlot(slots, s, win, win === s.a ? s.seedA : s.seedB); changed = true; }
+      if (g.status === 'final') {
+        const win = g.result!.home > g.result!.away ? g.homeId : g.awayId; advanceSlot(slots, s, win, win === s.a ? s.seedA : s.seedB); changed = true;
+        const lose = win === s.a ? s.b! : s.a!, ln = s.loserNext ? slots[s.loserNext] : undefined;
+        if (ln) { if (s.loserSide === 'a') { ln.a = lose; ln.seedA = win === s.a ? s.seedB : s.seedA; } else { ln.b = lose; ln.seedB = win === s.a ? s.seedB : s.seedA; } }
+      }
     }
   }
   for (const s of Object.values(slots)) {
@@ -729,7 +902,7 @@ function crown(w: SportWorld) {
 // ---------------------------------------------------------------- the daily loop
 function postTick(w: SportWorld): boolean {
   const cal = calendar(w.sport, w.season) as any;
-  let changed = false;
+  let changed = tickEvents(w);
   const regDone = !Object.values(w.games).some((g) => g.season === w.season && g.kind === 'regular' && g.status !== 'final');
   const firstCT = w.processed.ct || !regDone ? Infinity : Math.min(...Object.values(w.confs).filter((c) => confStandings(w, c.id).length >= 2).map((c) => ctPlan(w, c.id).start));
   if (w.phase === 'preseason' && w.day >= firstGameDay(w)) { w.phase = 'regular'; changed = true; }
